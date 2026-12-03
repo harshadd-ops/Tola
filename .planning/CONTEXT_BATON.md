@@ -1,0 +1,70 @@
+# TOLA DETERMINISTIC CONTEXT BATON (CROSS-PROMPT MEMORY)
+
+> **Purpose:** Read FIRST at the start of every prompt/wave/restart, and updated LAST at the end of every checkpoint (`CP-XX-Y`) and prompt (`01`–`14`). Guarantees **zero context loss** across subagents, context compactions, and rate-limit recoveries during unattended overnight execution.
+
+---
+
+## 1. Execution Mode & Sovereign Autonomy Rules
+- **Mode:** `OVERNIGHT_UNATTENDED_AUTOPILOT = true`
+- **Zero Human Blocking Rule:** Do **NOT** call `AskQuestion` or pause on interactive skill gates (`war-room-council` roster confirmation, `unslop` direction pause, `impeccable` prompt confirmation, `ralph-loop` single-task stop, or `gsd` interactive discuss). Instead, convene the **Blue vs. Red Council + 11-Seat Supreme Pantheon**, resolve every architectural/product/design fork using scraped `[S#]` evidence + benchmarks, record the decision here in `CONTEXT_BATON.md`, and **continue autonomously without stopping**.
+- **Fresh-Context Subagent Rule:** Delegate heavy research waves, War Room debates, per-service builds, and UI redline passes to focused `Task` subagents (max 3–4 concurrent per wave), passing them `.planning/CONTEXT_BATON.md`, `.planning/SKILL_COUNCIL_LEDGER.md`, and the active prompt file path so the main orchestrator context stays lean across all 14 prompts.
+
+---
+
+## 2. Non-Negotiable Domain & Mathematical Invariants
+1. **Product Identity:** **Tola** (*तोला · তোলা · ತೊಲ*) — *"Two signatures on every gram."* Dual-signed (Jeweller + Karigar) gold job-work ledger for Tech4Bharat · GAVS 2026 (PS 2.2, Jeweltech / Agentic AI) engineered for **100 immediate live shop pilots**.
+2. **Zero-AI-Math Iron Law:** **LLMs/AI NEVER compute gram, milligram, fineness, wastage, tax, or rupee math.** `crates/tola-ledger-core` (integer `mg`/`ug`, fineness `ppt` per mille, wastage `bps` basis points, money `paise`) owns 100% of calculations. Every AI output uses deterministic tool outputs + immutable `{{slot}}` placeholders + `after_model_callback` Zero-Unsanctioned-Digit verification + Human-in-the-Loop cryptographic signature gates.
+3. **Canonical Story Anchor (Must Always Verify Green Alongside Live Unscripted Flows):**
+   - **Order #14:** Plain 22K (`916 ‰`) bangles, wastage norm `2.50%` (`250 bps`).
+   - **Issue:** `40.000 g` (`40,000 mg`) → **Return:** piece `38.120 g` (`38,120 mg`) + scrap `0.500 g` (`500 mg`).
+   - **Wastage:** allowed `1,000 mg`; actual loss `1,380 mg` → **Variance flag:** `+380 mg` (`≈ ₹5,188`).
+   - **Dispute Resolution:** agreed adjustment `130 mg` → `250 mg` gross (`229 mg` fine) remains on Rafiq's balance.
+   - **Settlement:** labour `₹4,800` + `5%` SAC `9988` GST `₹240` (when GST-registered; `₹0` under Sec 9(4) when unregistered) → UPI intent `₹5,040`.
+4. **Design Lineage ("Gold is Light, Never Yellow Fill"):**
+   - Counter Alabaster (`#fcfcfc` canvas, `#ffffff` surface, 1px crisp hairlines, `#141414` ink, `#7a5208` gold-ink `6.91:1`, `#4658c8` indigo) & Hallmark Obsidian (`#0b0c0f` dark canvas, `color-scheme: dark`).
+   - Blurred light arc (`ember #f9730c → amber #ffb053 → 24K gold #f2c14e → periwinkle #a5bbfc → mist #f4f7ff`).
+   - Open SIL OFL fonts via self-hosted Fontsource ONLY (`Fraunces Variable`, `Figtree Variable`, `DM Mono` tabular numerals for every gram/rupee figure, `Mukta`, `Noto Sans Bengali`, `Noto Sans Kannada`, `Noto Sans Tamil`). Never use Sarvam's proprietary fonts (`Matter`, `Season Mix`) or logo.
+
+---
+
+## 3. Official Dec 4 AMA Ground Truth (CRITICAL — Overrides Old Oct 20 Timeline Guesses!)
+1. **Scale & Track Competition:** Thousands applied → **160 teams** in Prototype phase → **~50 teams** shortlisted across all 8 tracks (every PS represented) for the **25–27 Dec GAVS 3-Day Summit & 27 Dec Grand Finale at Bengaluru Palace** (investors + industry SMEs present). **Jeweltech ("dual tech" in ASR) has massive competition** — generic demos will be eliminated!
+2. **Hard Deadlines:**
+   - **Tomorrow 5:30 PM IST:** **Orange Caterpillar 2-Hour Masterclass** (NO RECORDING — focuses on ground-level thinking, constraints, boundaries, and edge cases).
+   - **5 Dec 2026:** Track-specific **Industry Mentor** allotted on HackCulture (1–2 sessions; strictly for domain/business/hardware-validation questions, never operational questions).
+   - **13 Dec 2026 (NOT 15 Dec!):** **HARD FINAL PROTOTYPE SUBMISSION DEADLINE** on HackCulture (2-step `Submit` editable draft → `Submit for Evaluation` final lock; GitHub Repo + PPT + working full product).
+   - **Team Size:** `1–4` members officially confirmed valid on HackCulture.
+3. **Lyzr AI is 100% OPTIONAL (Zero Point Deduction!):** Organizers confirmed 3× that Lyzr is completely optional, capped at $100 non-extensible credits, and lacks BYOM on student accounts. **Architectural Ruling:** Make **Google ADK (`google-adk`) + Google GenAI SDK (`google-genai`) + Sarvam AI + On-Device Android LiteRT-LM / ML Kit GenAI** Tola's **primary, unrestricted agentic engine**, keeping Lyzr strictly as an optional plug-in adapter with zero hard dependency!
+4. **How SMEs Will Score the 160 → 50 Cut (Rajiv, Manvendra & Nagsharan):**
+   - **Evaluated by real MSME / Jewellery Domain Experts**, not code-only graders.
+   - **"Completeness of solution, not just technical superiority"** — explicit proof that **all ground constraints, PS boundaries, and shop-floor edge cases** are solved.
+   - **TRL-6 Readiness Advantage:** Demonstrating **Technology Readiness Level 6** (system prototype verified in a realistic operational environment with hardware/scale + real workflows) explicitly boosts shortlisting!
+   - **NO TOY "DUMMY DATABASE" — USE REAL MARKET DATA:** Organizers explicitly warned against fake-looking dummy databases! Seed & calibrate Postgres with **real IBJA/MCX bullion rates, real HSN `7108`/`7113`/`7112` & SAC `9988` tax tables, real Legal Metrology Class II balance models & serial protocols, real cluster wastage norms from published field data `[S#]`, and a Live Field-Trial Mode** (while keeping synthetic/consented PII for DPDP compliance).
+
+---
+
+## 4. Baseline Repository State (Entering Prompt 01)
+- **Existing Assets to Salvage & Elevate:**
+  - `docs/` (56 shared product/design/engineering/AI/compliance/business docs) & `api/openapi.yaml` (OpenAPI 3.1 contract).
+  - `implementation/demo/` (working Next.js 16.4 + FastAPI + SQLite stage prototype + `adk_agents.py` + `bsa_certificate.py` + `gst_draft.py` + `seed/story.json` + pre-baked Sarvam audio/AI cache + unit/Playwright tests).
+  - `.war-room/tola-enterprise-validation/research-report.md` (initial statutory audit on CGST Rule 55 / Sec 9(4), Sec 194C TDS, MSMED 43B(h), Legal Metrology Class II `1 mg`, DPDP Rules 2025, BSA 2023 Sec 63, PM Vishwakarma Tranche 2).
+- **Gaps Being Solved Across Prompts 01–14:**
+  1. Exhaustive multi-platform social & field scraping (`250+` real cited sources across YouTube karigar vlogs, Reddit, X, LinkedIn, Instagram, Play Store ERP failures, balance manuals, police transit seizure rulings, arXiv/OpenAlex papers).
+  2. War Room Council validation of every real-world workflow nuance + War-Room-governed arbitration across **all 107+ installed skills**.
+  3. Industrial hardware scale connectivity + Mandatory Zero-Pan Check anti-tare-fraud + CameraX/LiteRT 7-segment OCR + ESP32-S3 bench rig & emulator.
+  4. Unified polyglot production monorepo: **Rust** (`crates/tola-ledger-core` → WASM + Android JNI + PyO3/FFI) + **Go** (`services/gateway-go` `< 15 ms` WebSocket dual-sign + offline sync + Postgres 16 RLS) + **Python** (`services/ai-adk` Google ADK + Google GenAI SDK + Sarvam + Lyzr) + **Next.js 16** GOAT frontend (`apps/web`) + **Kotlin Jetpack Compose** `< 8 MB` low-spec Android app (`apps/android`).
+
+---
+
+## 4. Rolling Handoff Log (Updated Automatically After Every Prompt `01`–`14`)
+- **Init (`2026-12-04`):** Context Baton, `PIPELINE_STATE.json`, `SKILL_COUNCIL_LEDGER.md`, and Prompts `00`–`15` initialized. Ready for `Prompt 01`.
+- **Prompt 01 (`COMPLETED` · `2026-12-04T03:00:00+05:30` · `research/handoffs/HANDOFF-01.md`):**
+  - Scraped & Python-validated **`432` globally unique, real `https://` URLs** (`S101`–`S618`) in `research/real-world-corpus/sources.jsonl` + `01`..`08` corpus files + `real-market-reference-data.json`.
+  - **Locked Ground-Truth Discoveries (`C-01`..`C-07`):**
+    1. **4 Wastage Modes (`C-01`):** `PercentOfGross`, `PercentOfFine`, `ExtraTouchPpt` (`916+30=946‰`, fixing `181 mg` `72g` dispute `[S150]`), `SetharamInKind` (`23/WBAAR/2022-23` `[S291]`); ban ambiguous *ratti* (`121.5 mg` vs `182 mg` `[S606]`).
+    2. **Instant Offline QR Rule 55 Safe-Transit Pass (`C-02`):** Must issue at `ISSUE` time (`CGST Rule 45/55`, 9 fields + live IBJA value, omitting vehicle plate per `Rule 138F` GoM heist rule `[S294]`; Kerala-only `>= ₹10L` `Rule 138F` `[S296]`; `SC Amit Sharma 2025` & `Sec 132(1)` stock-in-trade seizure shield `[S307]`).
+    3. **Workshop Ergonomics & Karkhana Hierarchy (`C-03`):** `40%` biometric fingerprint failure from Red Rouge (*lal masala*) & acid (`[S142]`–`[S144]`), `19 Lux` rooms (`[S105]`), `93.1–100.4 dBA` noise (`[S141]`), `55.3%` vision deficits (`[S138]`), 10-stage *ostagar* subcontracting (`Rule 45` endorsement `[S285]`).
+    4. **Primary Statutory Corrections (`C-04`):** `NPCI OC-185B` (`15.09.2025` `[S330]`): Jewellery MCC `5944` is **`₹2L/txn` (`₹6L/24h`)** (NOT `₹5L`), karigar P2P **`₹1L/24h`**; `HSN 7112` *nyara* dust is **`3%`** (`Notf. 09/2025-CT(Rate)` `[S288]`); `14-day` dispute window pauses `MSMED Sec 43B(h)` `15-day` clock (`[S316]`); PM Vishwakarma shows `79%` credit drop-off (`30L → 6.19L` `[S333]`).
+    5. **Hardware & Legal Metrology (`C-05`):** Legal Metrology Rules 2011 7th Schedule Heading A Para `5(3)(vi)(b)` (`[S265]`) proves external RS-232/USB interfaces need NOT be lead-sealed; parser must support Citizen/Aczet `LF CR` (`[S240]`), Essae/ViBRA `8N2` `/d` (`[S252]`), Sartorius `[d]` (`[S238]`), DB9 Pin 9 `+12V` (`[S230]`) / Pin 7 GND (`[S244]`), and **4-State Zero-Pan Lock (`ZPLP-1`)**.
+    6. **Polyglot Stack & License Redlines (`C-06`):** `Unicode NFC` (`76.6%` Devanagari mismatch `[S372]`) + RFC 8785 JCS + `TOLA-ED25519-STRICT` (`{zip215:false}` `[S456]`); `google-adk==2.15.1` (`google-genai<3.0`, preserve `NodeInterruptedError` in HITL `[S424]`); `sarvamai==0.1.50` (`saaras:v4` + `bulbul:v4-flash` `24kHz` Opus `[S443]`, **`₹16.48/mo`** cost); direct `jni 0.22.4` (`~6.98 MB` APK `[S470]`); block `GPL/AGPL` `ssocr`/`YOLOv8` (`[S412]`, `[S413]`).
+    7. **Real Market Data (`C-07`):** IBJA `03 Dec 2026 PM` (`999 ₹1,27,695/10g`, `916 ₹1,16,969/10g` `[S509]`), Oct 2026 BIS Hallmarking (`392` districts, `7` grades incl. `9K/375`, `₹75/article`, `15` named AHCs `[S517]`), GoI Jan 2026 TRL-6 matrix (`[S505]`).

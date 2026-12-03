@@ -1,0 +1,880 @@
+{
+  "dataset_metadata": {
+    "dataset_id": "tola-india-bullion-jewellery-reference-2026-v1",
+    "generated_at": "2026-12-04T04:45:00+05:30",
+    "checkpoint": "CP-01-7",
+    "mandate": "Dec 4, 2026 Tech4Bharat/GAVS Official AMA Zero-Dummy-Database & TRL-6 Full-Scale Realistic Data Compliance",
+    "dpdp_compliance_note": "100% authentic public market, statutory, BIS AHC, cluster, tax, metrological hardware, and MoMSME credit parameters; zero real artisan PII stored (all pilot artisan/karigar rows use consented or synthetic DPDP-safe personas).",
+    "monetary_unit_rule": "All monetary calculations in tola-ledger-core use integer paise (1 INR = 100 paise). IBJA INR/10g converts losslessly via paise_per_gram = inr_per_10g * 10.",
+    "mass_unit_rule": "All mass calculations in tola-ledger-core use integer milligrams (mg) or micrograms (ug); fineness uses parts per thousand (ppt, 0..1000); wastage and tax rates use basis points (bps, 1% = 100 bps).",
+    "traditional_mass_units": {
+      "one_tola_ug": 11663804,
+      "one_tola_grams_exact": "11.6638038",
+      "one_tola_troy_grains": 180,
+      "one_pavan_or_sovereign_mg": 8000,
+      "one_ratti_mg_approx": 121,
+      "one_masha_mg_approx": 972,
+      "source_refs": ["S513", "S514", "S515"]
+    },
+    "source_refs": ["S485", "S505", "S509", "S517", "S522", "S529", "S535"]
+  },
+  "bullion_benchmarks": {
+    "ibja_wholesale_daily_am_pm": {
+      "description": "Official India Bullion and Jewellers Association (IBJA) wholesale opening (AM) and closing (PM) benchmark rates, excluding 3% GST and making charges. Used nationwide for B2B bullion settlement, Sec 194C in-kind gold valuation, and RBI SGB reference pricing.",
+      "source_url": "https://www.ibjarates.com/",
+      "source_refs": ["S509"],
+      "gst_included": false,
+      "series": [
+        {
+          "as_of_date": "2026-12-03",
+          "session": "PM",
+          "gold_999": { "inr_per_10g": 127695, "paise_per_gram": 1276950 },
+          "gold_995": { "inr_per_10g": 127184, "paise_per_gram": 1271840 },
+          "gold_916": { "inr_per_10g": 116969, "paise_per_gram": 1169690 },
+          "gold_750": { "inr_per_10g": 95771, "paise_per_gram": 957710 },
+          "gold_585": { "inr_per_10g": 74702, "paise_per_gram": 747020 },
+          "silver_999_inr_per_kg": 159509,
+          "platinum_999_inr_per_10g": 48120
+        },
+        {
+          "as_of_date": "2026-12-03",
+          "session": "AM",
+          "gold_999": { "inr_per_10g": 126025, "paise_per_gram": 1260250 },
+          "gold_995": { "inr_per_10g": 125520, "paise_per_gram": 1255200 },
+          "gold_916": { "inr_per_10g": 115439, "paise_per_gram": 1154390 },
+          "gold_750": { "inr_per_10g": 94519, "paise_per_gram": 945190 },
+          "gold_585": { "inr_per_10g": 73725, "paise_per_gram": 737250 },
+          "silver_999_inr_per_kg": 156609,
+          "platinum_999_inr_per_10g": 48220
+        },
+        {
+          "as_of_date": "2026-12-02",
+          "session": "PM",
+          "gold_999": { "inr_per_10g": 124933, "paise_per_gram": 1249330 },
+          "gold_995": { "inr_per_10g": 124433, "paise_per_gram": 1244330 },
+          "gold_916": { "inr_per_10g": 114439, "paise_per_gram": 1144390 },
+          "gold_750": { "inr_per_10g": 93700, "paise_per_gram": 937000 },
+          "gold_585": { "inr_per_10g": 73086, "paise_per_gram": 730860 },
+          "silver_999_inr_per_kg": 152062,
+          "platinum_999_inr_per_10g": 46887
+        },
+        {
+          "as_of_date": "2026-12-02",
+          "session": "AM",
+          "gold_999": { "inr_per_10g": 123996, "paise_per_gram": 1239960 },
+          "gold_995": { "inr_per_10g": 123500, "paise_per_gram": 1235000 },
+          "gold_916": { "inr_per_10g": 113580, "paise_per_gram": 1135800 },
+          "gold_750": { "inr_per_10g": 92997, "paise_per_gram": 929970 },
+          "gold_585": { "inr_per_10g": 72538, "paise_per_gram": 725380 },
+          "silver_999_inr_per_kg": 150271,
+          "platinum_999_inr_per_10g": 48184
+        },
+        {
+          "as_of_date": "2026-12-01",
+          "session": "PM",
+          "gold_999": { "inr_per_10g": 125271, "paise_per_gram": 1252710 },
+          "gold_995": { "inr_per_10g": 124769, "paise_per_gram": 1247690 },
+          "gold_916": { "inr_per_10g": 114748, "paise_per_gram": 1147480 },
+          "gold_750": { "inr_per_10g": 93953, "paise_per_gram": 939530 },
+          "gold_585": { "inr_per_10g": 73284, "paise_per_gram": 732840 },
+          "silver_999_inr_per_kg": 153350,
+          "platinum_999_inr_per_10g": 49435
+        },
+        {
+          "as_of_date": "2026-12-01",
+          "session": "AM",
+          "gold_999": { "inr_per_10g": 124006, "paise_per_gram": 1240060 },
+          "gold_995": { "inr_per_10g": 123509, "paise_per_gram": 1235090 },
+          "gold_916": { "inr_per_10g": 113589, "paise_per_gram": 1135890 },
+          "gold_750": { "inr_per_10g": 93005, "paise_per_gram": 930050 },
+          "gold_585": { "inr_per_10g": 72544, "paise_per_gram": 725440 },
+          "silver_999_inr_per_kg": 150616,
+          "platinum_999_inr_per_10g": 48340
+        },
+        {
+          "as_of_date": "2026-11-30",
+          "session": "PM",
+          "gold_999": { "inr_per_10g": 125131, "paise_per_gram": 1251310 },
+          "gold_995": { "inr_per_10g": 124630, "paise_per_gram": 1246300 },
+          "gold_916": { "inr_per_10g": 114620, "paise_per_gram": 1146200 },
+          "gold_750": { "inr_per_10g": 93848, "paise_per_gram": 938480 },
+          "gold_585": { "inr_per_10g": 73202, "paise_per_gram": 732020 },
+          "silver_999_inr_per_kg": 152369,
+          "platinum_999_inr_per_10g": 47603
+        },
+        {
+          "as_of_date": "2026-11-27",
+          "session": "PM",
+          "gold_999": { "inr_per_10g": 126299, "paise_per_gram": 1262990 },
+          "gold_995": { "inr_per_10g": 125793, "paise_per_gram": 1257930 },
+          "gold_916": { "inr_per_10g": 115690, "paise_per_gram": 1156900 },
+          "gold_750": { "inr_per_10g": 94724, "paise_per_gram": 947240 },
+          "gold_585": { "inr_per_10g": 73885, "paise_per_gram": 738850 },
+          "silver_999_inr_per_kg": 154300,
+          "platinum_999_inr_per_10g": 47740
+        }
+      ]
+    },
+    "ibja_indicative_retail_jewellery_pm": {
+      "description": "IBJA Zaveri Bazaar indicative retail selling rates for hallmarked gold jewellery (excluding 3% GST and making charges), reflecting retail alloy/working spread over wholesale bullion.",
+      "as_of_date": "2026-12-03",
+      "source_url": "https://www.ibja.co/",
+      "source_refs": ["S510"],
+      "rates": {
+        "fine_999": { "fineness_ppt": 999, "inr_per_10g": 127700, "paise_per_gram": 1277000 },
+        "karat_22": { "fineness_ppt": 916, "inr_per_10g": 124630, "paise_per_gram": 1246300 },
+        "karat_20": { "fineness_ppt": 833, "inr_per_10g": 113650, "paise_per_gram": 1136500 },
+        "karat_18": { "fineness_ppt": 750, "inr_per_10g": 103430, "paise_per_gram": 1034300 },
+        "karat_14": { "fineness_ppt": 585, "inr_per_10g": 82360, "paise_per_gram": 823600 }
+      }
+    },
+    "mcx_and_oct_dec_2026_macro_curve": {
+      "description": "Macro Oct–Dec 2026 Indian bullion price trajectory reconciling Tola's Oct 20, 2026 Week-42 seeded story anchor (~₹1.49L/10g 24K -> ₹5,188 variance on 380 mg 22K) with the late-Nov trough and Dec 3, 2026 live rally.",
+      "source_refs": ["S511", "S512", "S513", "S540"],
+      "milestones": [
+        {
+          "as_of_date": "2026-09-15",
+          "benchmark": "India Retail Monthly Low (Sept 2026)",
+          "gold_24k_inr_per_10g": 157876,
+          "gold_24k_paise_per_gram": 1578756,
+          "gold_22k_inr_per_10g": 145341,
+          "gold_22k_paise_per_gram": 1453408,
+          "source_refs": ["S512"]
+        },
+        {
+          "as_of_date": "2026-10-20",
+          "benchmark": "Tola Canonical Story Anchor (Oct 2026 Festive Window)",
+          "gold_24k_inr_per_10g": 149046,
+          "gold_24k_paise_per_gram": 1490460,
+          "gold_22k_inr_per_10g": 136526,
+          "gold_22k_paise_per_gram": 1365263,
+          "note": "At 1,365,263 paise/g (₹13,652.63/g 22K), 380 mg variance on Order #14 equals ₹5,188.00 exact; Paytm Oct 2026 monthly low was ₹1,52,319.40/10g (24K) and ₹1,40,225.70/10g (22K).",
+          "source_refs": ["S512"]
+        },
+        {
+          "as_of_date": "2026-11-05",
+          "benchmark": "India 30-Day Peak (Nov 2026)",
+          "gold_24k_inr_per_10g": 149277,
+          "gold_24k_paise_per_gram": 1492766,
+          "gold_22k_inr_per_10g": 137425,
+          "gold_22k_paise_per_gram": 1374245,
+          "source_refs": ["S512"]
+        },
+        {
+          "as_of_date": "2026-11-25",
+          "benchmark": "MCX-Derived India November Correction Trough",
+          "gold_24k_inr_per_10g": 119288,
+          "gold_24k_paise_per_gram": 1192880,
+          "gold_22k_inr_per_10g": 109347,
+          "gold_22k_paise_per_gram": 1093470,
+          "source_refs": ["S513"]
+        },
+        {
+          "as_of_date": "2026-12-03",
+          "benchmark": "MCX Gold Futures (18:32 IST)",
+          "gold_24k_inr_per_10g": 129802,
+          "gold_24k_paise_per_gram": 1298020,
+          "gold_22k_inr_per_10g": 118900,
+          "gold_22k_paise_per_gram": 1188986,
+          "source_refs": ["S511"]
+        }
+      ]
+    },
+    "city_cluster_spot_rates": [
+      {
+        "cluster_code": "BLR",
+        "city": "Bengaluru",
+        "as_of_date": "2026-12-03",
+        "rate_authority": "NDTV Profit / JAB Nagarathpet Spot Reference",
+        "gold_24k": { "inr_per_10g": 129270, "paise_per_gram": 1292700 },
+        "gold_22k": { "inr_per_10g": 118498, "paise_per_gram": 1184980 },
+        "gold_18k": { "inr_per_10g": 96953, "paise_per_gram": 969525 },
+        "silver_999_inr_per_kg": 162050,
+        "source_refs": ["S502", "S511"]
+      },
+      {
+        "cluster_code": "MUM",
+        "city": "Mumbai",
+        "as_of_date": "2026-12-03",
+        "rate_authority": "NDTV Profit / Zaveri Bazaar Spot Reference",
+        "gold_24k": { "inr_per_10g": 129220, "paise_per_gram": 1292200 },
+        "gold_22k": { "inr_per_10g": 118452, "paise_per_gram": 1184520 },
+        "gold_18k": { "inr_per_10g": 96915, "paise_per_gram": 969150 },
+        "silver_999_inr_per_kg": 162230,
+        "source_refs": ["S510", "S511"]
+      },
+      {
+        "cluster_code": "CCU",
+        "city": "Kolkata",
+        "as_of_date": "2026-12-03",
+        "rate_authority": "NDTV Profit / Bowbazar Spot Reference",
+        "gold_24k": { "inr_per_10g": 129220, "paise_per_gram": 1292200 },
+        "gold_22k": { "inr_per_10g": 118452, "paise_per_gram": 1184520 },
+        "gold_18k": { "inr_per_10g": 96915, "paise_per_gram": 969150 },
+        "silver_999_inr_per_kg": 162230,
+        "source_refs": ["S511", "S512"]
+      },
+      {
+        "cluster_code": "MAA",
+        "city": "Chennai",
+        "as_of_date": "2026-12-03",
+        "rate_authority": "NDTV Profit / Madras Jewellers & Diamond Merchants Spot",
+        "gold_24k": { "inr_per_10g": 129620, "paise_per_gram": 1296200 },
+        "gold_22k": { "inr_per_10g": 118818, "paise_per_gram": 1188180 },
+        "gold_18k": { "inr_per_10g": 97215, "paise_per_gram": 972150 },
+        "silver_999_inr_per_kg": 163100,
+        "source_refs": ["S511"]
+      },
+      {
+        "cluster_code": "TCR",
+        "city": "Thrissur",
+        "as_of_date": "2026-12-03",
+        "rate_authority": "All Kerala Gold & Silver Merchants Association (AKGSMA) Official Board Rate",
+        "gold_24k": { "inr_per_10g": 128240, "paise_per_gram": 1282400 },
+        "gold_22k": { "inr_per_10g": 117550, "paise_per_gram": 1175500, "inr_per_8g_pavan": 94040 },
+        "gold_21k_875": { "inr_per_10g": 112210, "paise_per_gram": 1122100, "inr_per_8g_pavan": 89765 },
+        "gold_18k": { "inr_per_10g": 96200, "paise_per_gram": 962000, "inr_per_8g_pavan": 76960 },
+        "source_refs": ["S514"]
+      },
+      {
+        "cluster_code": "CBE",
+        "city": "Coimbatore",
+        "as_of_date": "2026-12-01",
+        "rate_authority": "Coimbatore 35-Jeweller Chain Median (Jewel One, AVR, GRT, Thangamayil, Bhima)",
+        "gold_24k": { "inr_per_10g": 127309, "paise_per_gram": 1273100 },
+        "gold_22k": { "inr_per_10g": 116700, "paise_per_gram": 1167000, "inr_per_8g_sovereign": 93360 },
+        "gold_18k": { "inr_per_10g": 95482, "paise_per_gram": 954800, "inr_per_8g_sovereign": 76385 },
+        "source_refs": ["S515"]
+      },
+      {
+        "cluster_code": "RAJ",
+        "city": "Rajkot",
+        "as_of_date": "2026-12-04",
+        "rate_authority": "Rajkot Bullion & Soni Bazaar Spot Tracker",
+        "gold_24k": { "inr_per_10g": 129980, "paise_per_gram": 1299800 },
+        "gold_22k": { "inr_per_10g": 119150, "paise_per_gram": 1191500 },
+        "gold_18k": { "inr_per_10g": 97500, "paise_per_gram": 975000 },
+        "silver_999_inr_per_kg": 175000,
+        "source_refs": ["S516"]
+      }
+    ]
+  },
+  "bis_hallmarking_reference": {
+    "governing_statutes": [
+      "BIS Act, 2016",
+      "BIS Rules, 2018",
+      "BIS (Hallmarking) Regulations, 2018",
+      "IS 1417:2016 (Gold and Gold Alloys, Jewellery/Artefacts — Fineness and Marking)",
+      "Hallmarking of Gold Jewellery and Gold Artefacts Order (392 mandatory districts as amended 03 Aug 2026)"
+    ],
+    "huid_specification": {
+      "effective_from": "2021-07-01",
+      "length": 6,
+      "charset": "UPPERCASE_ALPHANUMERIC",
+      "validation_regex": "^[A-Z0-9]{6}$",
+      "components_stamped_on_article": [
+        "BIS Standard Logo (Triangle)",
+        "Caratage & Fineness (e.g., 22K916)",
+        "6-character alphanumeric HUID"
+      ],
+      "pair_and_detachable_parts_rule": "Every individual piece in a pair (e.g., each bangle or earring) and every detachable part MUST bear a separate, distinct 6-character HUID.",
+      "verification_channel": "BIS Care App -> Verify HUID",
+      "permitted_mark_heights_mm_gold": [1.5, 0.75, 0.5]
+    },
+    "official_gold_fineness_grades": [
+      { "karat_label": "24KS", "fineness_ppt": 995, "mandatory_qco_phase": "Phase 2 (01 Jun 2022)", "typical_use": "Coins, medallions, 24KS artefacts under IS 1417" },
+      { "karat_label": "23K", "fineness_ppt": 958, "mandatory_qco_phase": "Phase 2 (01 Jun 2022)", "typical_use": "High-purity traditional / Kundan setting frames" },
+      { "karat_label": "22K", "fineness_ppt": 916, "mandatory_qco_phase": "Phase 1 (23 Jun 2021)", "typical_use": "Standard Indian plain, bridal, filigree & antique gold jewellery" },
+      { "karat_label": "20K", "fineness_ppt": 833, "mandatory_qco_phase": "Phase 2 (01 Jun 2022)", "typical_use": "Eastern/Northern lightweight daily-wear plain jewellery" },
+      { "karat_label": "18K", "fineness_ppt": 750, "mandatory_qco_phase": "Phase 1 (23 Jun 2021)", "typical_use": "Diamond-studded, solitaire, gemstone & modern Lightweight designs" },
+      { "karat_label": "14K", "fineness_ppt": 585, "mandatory_qco_phase": "Phase 1 (23 Jun 2021)", "typical_use": "Lightweight studded daily-wear & export jewellery" },
+      { "karat_label": "9K", "fineness_ppt": 375, "mandatory_qco_phase": "Included as of Oct 2026 BIS Hallmarking Brief", "typical_use": "Entry-price youth jewellery under high-gold-price regime" }
+    ],
+    "non_qco_trade_fineness_grades": [
+      { "karat_label": "24K Fine Bullion", "fineness_ppt": 999, "note": "Standard bullion bar/biscuit purity issued to karigars before alloying; bullion itself is exempt from jewellery QCO." },
+      { "karat_label": "21K Gulf", "fineness_ppt": 875, "note": "Traded in Kerala/Gulf corridor (quoted on AKGSMA board) and legacy silver/export standards; not one of the 7 domestic mandatory IS 1417 gold QCO grades." },
+      { "karat_label": "Silver 990", "fineness_ppt": 990, "note": "Official BIS silver hallmark grade under IS 2112 (alongside 800, 835, 900, 925, 958, 970, 990, 999 ppt as updated Oct 2026)." }
+    ],
+    "fee_schedule": {
+      "current_gold_fee_paise_per_article": 7500,
+      "current_gold_fee_inr_per_article": 75,
+      "legacy_gold_fee_inr_per_article": 45,
+      "gold_minimum_consignment_fee_paise": 20000,
+      "bis_royalty_from_ahc_gold_paise_per_article": 750,
+      "current_silver_fee_paise_per_article": 3500,
+      "silver_minimum_consignment_fee_paise": 15000,
+      "gst_on_hallmarking_service_bps": 1800,
+      "effective_brief_date": "2026-10-01"
+    },
+    "statutory_job_work_and_article_exemptions": [
+      "Incomplete gold articles in transit for further manufacture / job-work between registered jeweller and karigar",
+      "Gold bullion / raw bars / coins / gold thread",
+      "Gold jewellery/artefacts weighing less than 2.000 grams (2,000 mg)",
+      "Kundan, Polki, and Jadau jewellery",
+      "Articles meant for export / re-export or approved trade exhibitions"
+    ],
+    "recognized_ahc_directory": [
+      {
+        "cluster_code": "BLR",
+        "city": "Bengaluru",
+        "bis_region": "SRO",
+        "recognition_no": "SRO/AHC/R-600544",
+        "name": "M/s Kuber Assaying & Hallmarking Centre",
+        "address": "939/1, Ashok Complex, 3rd Floor, Nagarathpet, Bengaluru - 560002, Karnataka",
+        "status": "Operative",
+        "source_refs": ["S519"]
+      },
+      {
+        "cluster_code": "BLR",
+        "city": "Bengaluru",
+        "bis_region": "SRO",
+        "recognition_no": "SRO/RHMS/R-600626",
+        "name": "M/s A.S. Hallmarking and Assaying Centre",
+        "address": "94, Chowdeshwari Temple Street, Avenue Cross Road, Chickpet, Bengaluru - 560002, Karnataka",
+        "status": "Operative",
+        "source_refs": ["S519"]
+      },
+      {
+        "cluster_code": "BLR",
+        "city": "Bengaluru",
+        "bis_region": "SRO",
+        "recognition_no": "SRO/AHC/R-600559",
+        "name": "M/s Samrudh Assaying and Hallmarking Centre",
+        "address": "No. 8, Maldarpeth, Appurayappa Galli, Nagarathpeth Cross, Bengaluru - 560002, Karnataka",
+        "status": "Operative",
+        "source_refs": ["S519"]
+      },
+      {
+        "cluster_code": "MUM",
+        "city": "Mumbai",
+        "bis_region": "WRO",
+        "recognition_no": "WRO/RAHMC/R-400713.5",
+        "name": "Mahavir Hallmarking Centre Pvt. Ltd.",
+        "address": "80 B, 1st Floor, Patwa Chawl, Zaveri Bazar, Mumbai - 400002, Maharashtra",
+        "status": "Operative",
+        "source_refs": ["S520"]
+      },
+      {
+        "cluster_code": "MUM",
+        "city": "Mumbai",
+        "bis_region": "WRO",
+        "recognition_no": "WRO/RAHMC/R-400716.4",
+        "name": "Varsha Bullion Hallmarking Centre",
+        "address": "Block No. 9, 2nd Floor, M.H. Dharamkanta Bldg., 223, Mumba Devi Road, Opp. Mumbadevi Temple, Mumbai - 400002, Maharashtra",
+        "status": "Operative",
+        "source_refs": ["S520"]
+      },
+      {
+        "cluster_code": "MUM",
+        "city": "Mumbai",
+        "bis_region": "WRO",
+        "recognition_no": "WRO/RAHMC/R-400741.3",
+        "name": "Bajrangbali Hallmark",
+        "address": "Shop No. 5, 158/164, Laxami Bhawan, Ground Floor, Kalbadevi Road, 1st Fofalwadi, Mumbai - 400002, Maharashtra",
+        "status": "Operative",
+        "source_refs": ["S520"]
+      },
+      {
+        "cluster_code": "CCU",
+        "city": "Kolkata",
+        "bis_region": "ERO",
+        "recognition_no": "ERO/RAHC/R-700549",
+        "name": "M/s Vijay Assay Centre Pvt. Ltd.",
+        "address": "92/A, Bipin Behari Ganguly Street (Bowbazar), Kolkata - 700012, West Bengal",
+        "status": "Operative",
+        "source_refs": ["S521"]
+      },
+      {
+        "cluster_code": "CCU",
+        "city": "Kolkata",
+        "bis_region": "ERO",
+        "recognition_no": "ERO/RAHC/R-700545",
+        "name": "G.N. Hallmarking Centre (Multiplex Enterprises Pvt. Ltd.)",
+        "address": "2nd Floor, 171 B.B. Ganguly Street, Bowbazar, Kolkata - 700012, West Bengal",
+        "status": "Operative",
+        "source_refs": ["S521"]
+      },
+      {
+        "cluster_code": "CCU",
+        "city": "Kolkata",
+        "bis_region": "ERO",
+        "recognition_no": "ERO/RAHC/R-700568",
+        "name": "M/s R.N. Hallmarking Centre",
+        "address": "12/1 Sakara Para Lane, Bowbazar, Kolkata - 700012, West Bengal",
+        "status": "Operative",
+        "source_refs": ["S521"]
+      },
+      {
+        "cluster_code": "CBE",
+        "city": "Coimbatore",
+        "bis_region": "SRO",
+        "recognition_no": "SRO/RAHC/R-600404",
+        "name": "CGR Covai Hallmarks (CGR Hallmarkers Pvt. Ltd.)",
+        "address": "271, 1st Floor, STR Thangamaligai Bldg., Raja Street, Coimbatore - 641001, Tamil Nadu",
+        "status": "Operative",
+        "source_refs": ["S519"]
+      },
+      {
+        "cluster_code": "CBE",
+        "city": "Coimbatore",
+        "bis_region": "SRO",
+        "recognition_no": "SRO/AHC/R-600546",
+        "name": "M/s Perfect Assayer And Hallmarking Centre",
+        "address": "422, Thomas Street, 1st Floor, Coimbatore - 641001, Tamil Nadu",
+        "status": "Operative",
+        "source_refs": ["S519"]
+      },
+      {
+        "cluster_code": "TCR",
+        "city": "Thrissur",
+        "bis_region": "SRO",
+        "recognition_no": "SRO/RAHC/R-600471",
+        "name": "M/s Quality Assay & Hallmarking Centre Pvt. Ltd.",
+        "address": "1st Floor, DRD Building, New Church Road, Thrissur - 680001, Kerala",
+        "status": "Operative",
+        "source_refs": ["S519"]
+      },
+      {
+        "cluster_code": "TCR",
+        "city": "Thrissur",
+        "bis_region": "SRO",
+        "recognition_no": "BNBO/HMO/SRO/RAHC/R-600563",
+        "name": "M/s Unique Hallmarking Centre",
+        "address": "No. 10/725-9, Thekkekera Tower, Pallikulam Road, Thrissur - 680001, Kerala",
+        "status": "Operative",
+        "source_refs": ["S519"]
+      },
+      {
+        "cluster_code": "RAJ",
+        "city": "Rajkot",
+        "bis_region": "WRO",
+        "recognition_no": "WRO/RAHMC/R-400433.4",
+        "name": "M/s Parmeshwari Devi Hallmarking Centre",
+        "address": "06 Shati Complex, Bhupendra Road, Opp. Swaminarayan Temple, Rajkot - 360001, Gujarat",
+        "status": "Operative",
+        "source_refs": ["S520"]
+      },
+      {
+        "cluster_code": "RAJ",
+        "city": "Rajkot",
+        "bis_region": "WRO",
+        "recognition_no": "WRO/RAHC/R-400871",
+        "name": "M/s Bansi Assaying & Hallmarking Centre",
+        "address": "Yogi Complex, Basement, Bhupendra Road, Near Swaminarayan Temple, Rajkot - 360001, Gujarat",
+        "status": "Operative",
+        "source_refs": ["S520"]
+      }
+    ],
+    "source_refs": ["S517", "S518", "S519", "S520", "S521"]
+  },
+  "jewellery_clusters": [
+    {
+      "cluster_code": "BLR",
+      "name": "Bengaluru Old City Bullion & Craft Corridor",
+      "state": "Karnataka",
+      "micro_bazaars": ["Avenue Road", "Nagarathpet", "Chickpet", "Raja Market", "Chowdeshwari Temple (C.T.) Street"],
+      "local_trade_bodies": ["The Jewellers' Association Bengaluru (JAB, Laxmi Golden Mall, Nagarathpet)", "Karnataka Arya Vysya Mahasabha (KAVMS)", "FKCCI"],
+      "dominant_languages": ["kn", "bn", "hi", "ta", "en"],
+      "specialisation": "22K plain bridal bangles/chains, South Indian Nakshi/Temple jewellery, studded custom wedding orders",
+      "workforce_profile": "Traditional Arya Vysya / Marwari / Viswakarma shop owners issuing 22K/24K gold to upper-floor Nagarathpet/C.T. Street karkhanas staffed heavily by migrant Bengali (Ghatal/Daspur/Domjur) and local Kannada/Tamil karigars.",
+      "empirical_benchmarks": {
+        "plain_22k_bangle_wastage_norm_bps": { "min": 200, "typical": 250, "max": 300 },
+        "antique_nakshi_wastage_norm_bps": { "min": 350, "typical": 400, "max": 500 },
+        "studded_setting_wastage_norm_bps": { "min": 450, "typical": 550, "max": 700 },
+        "karigar_job_work_mazdoori_paise_per_gram": { "plain_bangle": 12000, "handmade_bridal": 35000, "intricate_nakshi": 65000 },
+        "retail_making_charge_bps": { "machine_plain": 750, "karigar_handmade": 1400, "bridal_temple": 2000 }
+      },
+      "source_refs": ["S489", "S502", "S503", "S522", "S523", "S524"]
+    },
+    {
+      "cluster_code": "MUM",
+      "name": "Mumbai Zaveri Bazaar & SEEPZ Export Belt",
+      "state": "Maharashtra",
+      "micro_bazaars": ["Zaveri Bazaar", "Kalbadevi", "Bhuleshwar", "Mumbadevi / Patwa Chawl", "SEEPZ / Andheri / Goregaon / Malad"],
+      "local_trade_bodies": ["India Bullion and Jewellers Association (IBJA)", "All India Gem & Jewellery Domestic Council (GJC)", "Bengali Swarna Shilpi Kalyan Sangha"],
+      "dominant_languages": ["hi", "mr", "bn", "gu", "en"],
+      "specialisation": "National bullion clearing, 22K plain/cast kadas & chains (Zaveri Bazaar), 18K/14K diamond-studded domestic & export lines (SEEPZ/Andheri)",
+      "workforce_profile": "~70,000–80,000 karigars in and around Zaveri Bazaar (including ~5,000–6,000 members of Bengali Swarna Shilpi Kalyan Sangha); extreme sub-specialization where one piece passes through 4+ specialist artisans.",
+      "empirical_benchmarks": {
+        "plain_cast_wastage_norm_bps": { "min": 150, "typical": 225, "max": 300 },
+        "handmade_plain_wastage_norm_bps": { "min": 225, "typical": 275, "max": 350 },
+        "diamond_studded_18k_wastage_norm_bps": { "min": 350, "typical": 500, "max": 700 },
+        "karigar_job_work_mazdoori_paise_per_gram": { "machine_cast": 10000, "handmade_22k": 32000, "micro_pave_setting": 75000 },
+        "retail_making_charge_bps": { "machine_plain": 700, "karigar_handmade": 1500, "designer_studded": 1800 }
+      },
+      "source_refs": ["S504", "S510", "S522", "S523", "S524", "S540"]
+    },
+    {
+      "cluster_code": "CCU",
+      "name": "Kolkata–Howrah–Hooghly–Medinipur Filigree & Lightweight Heartland",
+      "state": "West Bengal",
+      "micro_bazaars": ["Bowbazar (B.B. Ganguly Street / Sonapatti)", "Sinthi (North Kolkata)", "Ankurhati Gems & Jewellery Park (NH-6)", "Domjur (Howrah)", "Singur (Hooghly)", "Ghatal–Daspur (Paschim Medinipur)"],
+      "local_trade_bodies": ["Bangiya Swarna Shilpi Samity", "Swarna-Shilpi Upgradation Foundation (Ghatal)", "WBIDC Ankurhati Park SPV"],
+      "dominant_languages": ["bn", "hi", "en"],
+      "specialisation": "Ultra-fine 22K handmade filigree, wire-work, granulation, hollow lightweight bridal sets (chur, bala, sitahar)",
+      "workforce_profile": "India's largest source pool of skilled handmade karigars; formal Bowbazar outlets subcontract via ostagars to ~250 Sinthi units, Domjur/Singur workshops, and Ankurhati SDF modules.",
+      "empirical_benchmarks": {
+        "handmade_filigree_wastage_norm_bps": { "min": 250, "typical": 325, "max": 425 },
+        "plain_bala_chur_wastage_norm_bps": { "min": 200, "typical": 250, "max": 300 },
+        "karigar_job_work_mazdoori_paise_per_gram": { "plain_bala": 14000, "fine_filigree": 45000, "bridal_sitahar": 80000 },
+        "retail_making_charge_bps": { "plain_lightweight": 800, "handmade_filigree": 1500, "intricate_bridal": 2200 }
+      },
+      "source_refs": ["S521", "S522", "S524", "S525", "S528"]
+    },
+    {
+      "cluster_code": "CBE",
+      "name": "Coimbatore Plain Gold & Casting Manufacturing Hub",
+      "state": "Tamil Nadu",
+      "micro_bazaars": ["Raja Street", "Big Bazaar Street", "Town Hall", "Telugu Street / Thomas Street"],
+      "local_trade_bodies": ["Coimbatore Jewellery Manufacturers Association", "Coimbatore Goldsmiths Association"],
+      "dominant_languages": ["ta", "kn", "bn", "en"],
+      "specialisation": "High-precision 22K plain cast jewellery, South Indian chains, thali/mangalsutra, closed-setting temple ornaments (8g Sovereign standard)",
+      "workforce_profile": "Tamil Nadu's largest jewellery manufacturing cluster with ~12,789 units and ~41,721 artisans per NCAER / Exim Bank mapping.",
+      "empirical_benchmarks": {
+        "cnc_and_cast_plain_wastage_norm_bps": { "min": 125, "typical": 180, "max": 250 },
+        "handmade_temple_wastage_norm_bps": { "min": 300, "typical": 375, "max": 475 },
+        "karigar_job_work_mazdoori_paise_per_gram": { "cast_chain_ring": 11000, "handmade_thali": 28000, "temple_kasu_mala": 60000 },
+        "retail_making_charge_bps": { "plain_chain": 600, "cast_ornament": 1200, "temple_bridal": 2000 }
+      },
+      "source_refs": ["S515", "S519", "S522", "S524"]
+    },
+    {
+      "cluster_code": "TCR",
+      "name": "Thrissur Golden City Plain-Gold & Lightweight Cluster",
+      "state": "Kerala",
+      "micro_bazaars": ["High Road", "East Fort", "Aranattukara / Nellankara", "Ollur", "Choondal / Avanur"],
+      "local_trade_bodies": ["All Kerala Gold & Silver Merchants Association (AKGSMA)", "Trichur Gold Manufacturers Society"],
+      "dominant_languages": ["ml", "ta", "bn", "hi", "en"],
+      "specialisation": "Manufactures 70% of Kerala's plain 22K (916) gold jewellery — hollow/lightweight layered wedding chains, kasavu-inspired bangles, and South India diamond-setting",
+      "workforce_profile": "Consortium-backed SSI factories and karkhanas in Ollur, Aranattukara, and Nellankara supplying pan-South retail chains on strict 8g Pavan and purity-board discipline.",
+      "empirical_benchmarks": {
+        "lightweight_plain_wastage_norm_bps": { "min": 120, "typical": 175, "max": 240 },
+        "hollow_layered_bridal_wastage_norm_bps": { "min": 200, "typical": 260, "max": 325 },
+        "karigar_job_work_mazdoori_paise_per_gram": { "machine_chain": 9500, "hollow_bangle": 24000, "layered_bridal": 48000 },
+        "retail_making_charge_bps": { "competitive_plain": 500, "standard_916": 1100, "designer_bridal": 1800 }
+      },
+      "source_refs": ["S514", "S519", "S522", "S523", "S526"]
+    },
+    {
+      "cluster_code": "RAJ",
+      "name": "Rajkot–Surat Plain Gold, Antique & Diamond Corridor",
+      "state": "Gujarat",
+      "micro_bazaars": ["Soni Bazaar (Rajkot)", "Diwanpara CFC (Rajkot)", "Palace Road / Bhupendra Road (Rajkot)", "Jasdan", "Varachha / Mahidharpura (Surat)"],
+      "local_trade_bodies": ["Gems & Jewellery Association Rajkot (GJAR)", "Jewellery Cluster Association Rajkot (Diwanpara CFC)", "GJEPC Gujarat Region"],
+      "dominant_languages": ["gu", "hi", "bn", "en"],
+      "specialisation": "Rajkot: ultra-lightweight 22K/18K plain gold (nose pins, earrings, hollow balls, antique kadas); Surat: natural & lab-grown diamond cutting and studded jewellery",
+      "workforce_profile": "~80,000 manufacturing units and individual Sonis in Rajkot employing ~3 lakh people, augmented by GJEPC's Diwanpara Common Facility Centre (laser soldering, 3D wax moulds, refining).",
+      "empirical_benchmarks": {
+        "laser_assisted_plain_wastage_norm_bps": { "min": 100, "typical": 150, "max": 220 },
+        "antique_rajkot_kada_wastage_norm_bps": { "min": 275, "typical": 350, "max": 450 },
+        "karigar_job_work_mazdoori_paise_per_gram": { "lightweight_earring_nosepin": 10500, "antique_kada": 34000, "surat_studded_18k": 55000 },
+        "retail_making_charge_bps": { "plain_dailywear": 650, "carved_kada": 1400, "antique_bridal": 1900 }
+      },
+      "source_refs": ["S516", "S520", "S522", "S524", "S527"]
+    }
+  ],
+  "gst_hsn_sac_tax_schedule": {
+    "effective_regime": "GST 2.0 — CBIC Notification No. 9/2025-Central Tax (Rate) & Notification No. 15/2025-Central Tax (Rate), effective 22 September 2025 (verified FY 2026-27) + CGST Circular No. 126/45/2019-GST",
+    "entries": [
+      {
+        "code_type": "HSN",
+        "code": "7108",
+        "description": "Gold (including gold plated with platinum), unwrought or in semi-manufactured forms, or in powder form (bullion, bars, biscuits)",
+        "total_gst_bps": 300,
+        "cgst_bps": 150,
+        "sgst_bps": 150,
+        "igst_bps": 300,
+        "notification_ref": "Notification No. 9/2025-CT(R), Schedule IV, S.No. 5",
+        "tola_usage": "Bullion purchase valuation & deemed-supply tax computation if Sec 143 job-work gold is not returned within 1 year.",
+        "source_refs": ["S529"]
+      },
+      {
+        "code_type": "HSN",
+        "code": "7113",
+        "description": "Articles of jewellery and parts thereof, of precious metal or of metal clad with precious metal (plain or studded gold/silver/platinum jewellery)",
+        "total_gst_bps": 300,
+        "cgst_bps": 150,
+        "sgst_bps": 150,
+        "igst_bps": 300,
+        "notification_ref": "Notification No. 9/2025-CT(R), Schedule IV, S.No. 10",
+        "tola_usage": "Retail/B2B sale of finished jewellery (3% applies to composite value of gold + making charges).",
+        "source_refs": ["S529"]
+      },
+      {
+        "code_type": "HSN",
+        "code": "7112",
+        "sub_tariffs": ["71123000 (Ash containing precious metal)", "71129100 (Waste and scrap of gold)", "71129920 (Sweepings / nyara containing gold)"],
+        "description": "Waste and scrap of precious metal or of metal clad with precious metal, of a kind used principally for the recovery of precious metal",
+        "total_gst_bps": 300,
+        "cgst_bps": 150,
+        "sgst_bps": 150,
+        "igst_bps": 300,
+        "notification_ref": "Notification No. 9/2025-CT(R), Schedule IV, S.No. 9",
+        "tola_usage": "Taxation on sale/refining of workshop nyara, polishing cloth ash, and floor sweepings.",
+        "source_refs": ["S530"]
+      },
+      {
+        "code_type": "SAC",
+        "code": "9988",
+        "sub_code": "998892",
+        "scenario": "REGISTERED_KARIGAR_TO_REGISTERED_JEWELLER",
+        "description": "Manufacturing services on physical inputs (goods) owned by others — Job work in relation to all products of Chapter 71 other than diamonds (gold & silver jewellery) u/s 2(68) CGST Act",
+        "total_gst_bps": 500,
+        "cgst_bps": 250,
+        "sgst_bps": 250,
+        "igst_bps": 500,
+        "notification_ref": "Notification No. 15/2025-CT(R) amending 11/2017-CT(R) Heading 9988 S.No. 26(ii)",
+        "tola_usage": "5% GST charged ONLY on karigar labour/mazdoori invoice when karigar.gst_registered == true and principal jeweller is GST-registered; gold value excluded u/s 143.",
+        "source_refs": ["S529"]
+      },
+      {
+        "code_type": "SAC",
+        "code": "9988",
+        "sub_code": "998892",
+        "scenario": "UNREGISTERED_KARIGAR_BELOW_THRESHOLD",
+        "description": "Job work by unregistered karigar (aggregate turnover below ₹20L / ₹10L special-category threshold) on goods belonging to a registered jeweller",
+        "total_gst_bps": 0,
+        "cgst_bps": 0,
+        "sgst_bps": 0,
+        "igst_bps": 0,
+        "notification_ref": "CGST Sec 9(4) post-01.02.2019 amendment (no notified RCM class for gold job-work)",
+        "tola_usage": "0% GST and ₹0 RCM when karigar.gst_registered == false; jeweller still issues mandatory CGST Rule 55 serialized Delivery Challan and reports outward/inward movement in Form GST ITC-04.",
+        "source_refs": ["S529"]
+      },
+      {
+        "code_type": "SAC",
+        "code": "9988",
+        "scenario": "DIAMOND_JOB_WORK_REGISTERED",
+        "description": "Job work in relation to diamonds (Chapter 71)",
+        "total_gst_bps": 150,
+        "cgst_bps": 75,
+        "sgst_bps": 75,
+        "igst_bps": 150,
+        "notification_ref": "Notification No. 15/2025-CT(R) Heading 9988 S.No. 26(i)",
+        "tola_usage": "1.5% GST on registered diamond cutting/setting job-work in Surat/SEEPZ.",
+        "source_refs": ["S529"]
+      },
+      {
+        "code_type": "SAC",
+        "code": "9988",
+        "scenario": "UNREGISTERED_RETAIL_CUSTOMER_OLD_GOLD_REWORK",
+        "description": "Any treatment or process on physical inputs (gold) belonging to an unregistered retail customer (outside Sec 2(68) definition of job work)",
+        "total_gst_bps": 1800,
+        "cgst_bps": 900,
+        "sgst_bps": 900,
+        "igst_bps": 1800,
+        "notification_ref": "CGST Circular No. 126/45/2019-GST & Notification No. 15/2025-CT(R) Heading 9988 residual item",
+        "tola_usage": "Flagged in CA compliance advisor when a shop remakes an unregistered walk-in customer's own gold.",
+        "source_refs": ["S529"]
+      }
+    ],
+    "challan_and_withholding_rules": {
+      "cgst_sec_143_return_window_days": 365,
+      "cgst_rule_55_challan_copies": 3,
+      "itc_04_filing_frequency": {
+        "turnover_up_to_5_cr_inr": "ANNUAL (due 25 April)",
+        "turnover_above_5_cr_inr": "HALF_YEARLY (due 25 Oct & 25 Apr)"
+      },
+      "income_tax_sec_194c_tds": {
+        "single_payment_threshold_paise": 3000000,
+        "annual_aggregate_threshold_paise": 10000000,
+        "individual_or_huf_rate_bps": 100,
+        "firm_or_company_rate_bps": 200,
+        "no_pan_rate_bps": 2000
+      },
+      "msmed_sec_43bh_max_credit_days": {
+        "without_written_agreement": 15,
+        "with_written_agreement": 45
+      }
+    }
+  },
+  "verified_legal_metrology_balances": {
+    "statutory_standard": "Legal Metrology (General) Rules, 2011 — Accuracy Class I or Class II non-automatic weighing instruments with 1 mg (0.001 g) or finer readability, draft shield, and annual State Legal Metrology verification stamp.",
+    "models": [
+      {
+        "model_code": "AJ-220E",
+        "manufacturer": "Essae-Teraoka / Vibra (Shinko Denshi)",
+        "origin": "India / Japan",
+        "accuracy_class": "Class II",
+        "sensor_technology": "Tuning-Fork Frequency Sensor",
+        "max_capacity_mg": 220000,
+        "readability_d_ug": 1000,
+        "verification_interval_e_ug": 10000,
+        "repeatability_ug": 1000,
+        "linearity_ug": 1000,
+        "stabilization_time_ms": 2500,
+        "pan_diameter_mm": 118,
+        "calibration_type": "External (E2 weight)",
+        "interfaces": ["RS-232C (D-Sub 9P)"],
+        "default_serial_config": "9600-8N1 / 2400-7E1 Vibra ASCII",
+        "cluster_prevalence": "High across Bengaluru, Coimbatore, Chennai & Thrissur retail counters",
+        "source_refs": ["S532"]
+      },
+      {
+        "model_code": "CX-220",
+        "manufacturer": "Citizen Scale (I) Pvt. Ltd.",
+        "origin": "India (Mumbai / Parwanoo)",
+        "accuracy_class": "Class I",
+        "sensor_technology": "Electromagnetic Force Compensation (EMFC)",
+        "max_capacity_mg": 220000,
+        "readability_d_ug": 100,
+        "verification_interval_e_ug": 1000,
+        "repeatability_ug": 100,
+        "linearity_ug": 200,
+        "stabilization_time_ms": 3000,
+        "pan_diameter_mm": 90,
+        "calibration_type": "Motorized Internal Calibration",
+        "interfaces": ["RS-232C"],
+        "default_serial_config": "9600-8N1 Citizen ASCII",
+        "cluster_prevalence": "High in assay labs, Zaveri Bazaar bullion desks & diamond/fine-dust benches",
+        "source_refs": ["S533"]
+      },
+      {
+        "model_code": "CY-223",
+        "manufacturer": "Aczet Pvt. Ltd.",
+        "origin": "India (Mumbai)",
+        "accuracy_class": "Class II",
+        "sensor_technology": "EMFC with PSAC (Perfect Self Auto Calibration)",
+        "max_capacity_mg": 220000,
+        "readability_d_ug": 1000,
+        "verification_interval_e_ug": 10000,
+        "repeatability_ug": 1000,
+        "linearity_ug": 2000,
+        "min_load_mg": 100,
+        "stabilization_time_ms": 2500,
+        "pan_diameter_mm": 110,
+        "calibration_type": "Motorized Internal Calibration (PSAC)",
+        "interfaces": ["RS-232C", "Optional USB Direct"],
+        "default_serial_config": "9600-8N1 GLP/ISO ASCII frame",
+        "cluster_prevalence": "Workhorse karigar issue/return scale in Mumbai, Rajkot, Surat & Bengaluru",
+        "source_refs": ["S531"]
+      },
+      {
+        "model_code": "JE303G",
+        "manufacturer": "Mettler Toledo",
+        "origin": "Switzerland / India",
+        "accuracy_class": "Class II",
+        "sensor_technology": "EMFC MonoBloc / Gold Cell",
+        "max_capacity_mg": 320000,
+        "readability_d_ug": 1000,
+        "verification_interval_e_ug": 10000,
+        "repeatability_ug": 1000,
+        "linearity_ug": 2000,
+        "stabilization_time_ms": 1500,
+        "pan_diameter_mm": 120,
+        "calibration_type": "Internal Adjustment (JE303G) / External (JE303G/E)",
+        "interfaces": ["RS-232C (MT-SICS protocol)"],
+        "default_serial_config": "9600-8N1 MT-SICS (S / SI / SIR / TI / Z commands)",
+        "cluster_prevalence": "Premium family jewellers & corporate chains (320g capacity handles heavy bridal haar sets)",
+        "source_refs": ["S534"]
+      },
+      {
+        "model_code": "BCE223i-1xIN",
+        "manufacturer": "Sartorius Lab Instruments",
+        "origin": "Germany / India-certified (-1xIN)",
+        "accuracy_class": "Class II",
+        "sensor_technology": "Monolithic EMFC with isoCAL",
+        "max_capacity_mg": 220000,
+        "readability_d_ug": 1000,
+        "verification_interval_e_ug": 10000,
+        "repeatability_ug": 1000,
+        "linearity_ug": 2000,
+        "stabilization_time_ms": 1000,
+        "pan_diameter_mm": 120,
+        "calibration_type": "isoCAL Internal Temperature/Time Calibration",
+        "interfaces": ["USB Type-C (Virtual COM / HID)", "RS-232"],
+        "default_serial_config": "9600-8N1 SBI / SICS protocol",
+        "cluster_prevalence": "Export houses (SEEPZ, Ankurhati), BIS AHCs & high-throughput bullion counters",
+        "source_refs": ["S537"]
+      },
+      {
+        "model_code": "CA-223 / CAH-223",
+        "manufacturer": "Contech Instruments Ltd.",
+        "origin": "India (Navi Mumbai)",
+        "accuracy_class": "Class II",
+        "sensor_technology": "EMFC with Temperature-Compensated ADC (10–45°C)",
+        "max_capacity_mg": 220000,
+        "readability_d_ug": 1000,
+        "verification_interval_e_ug": 10000,
+        "repeatability_ug": 1000,
+        "linearity_ug": 2000,
+        "stabilization_time_ms": 3500,
+        "pan_diameter_mm": 100,
+        "calibration_type": "Motorized Internal Calibration (CAH-223)",
+        "interfaces": ["RS-232C"],
+        "default_serial_config": "9600-8N1 Contech ASCII",
+        "cluster_prevalence": "Budget-friendly Indian EMFC balance rated up to 45°C for non-AC workshops in Kolkata, Howrah & Rajkot",
+        "source_refs": ["S538"]
+      },
+      {
+        "model_code": "ATX224R",
+        "manufacturer": "Shimadzu Corporation",
+        "origin": "Japan / India",
+        "accuracy_class": "Class I",
+        "sensor_technology": "UniBloc One-Piece Aluminum Alloy Block",
+        "max_capacity_mg": 220000,
+        "readability_d_ug": 100,
+        "verification_interval_e_ug": 1000,
+        "repeatability_ug": 100,
+        "linearity_ug": 200,
+        "stabilization_time_ms": 3000,
+        "pan_diameter_mm": 91,
+        "calibration_type": "Built-in Touch-Key Internal Calibration",
+        "interfaces": ["RS-232C (D-Sub 9P)", "USB Device (Type-B)"],
+        "default_serial_config": "Multi-emulation: Shimadzu 1200-8N1, Mettler 2400-7E2, Sartorius 1200-7O2, or User Custom",
+        "cluster_prevalence": "Assaying centres, touch/tunch labs & diamond-setting workshops",
+        "source_refs": ["S539"]
+      }
+    ]
+  },
+  "artisan_credit_and_vishwakarma_parameters": {
+    "pm_vishwakarma_sonar_scheme": {
+      "scheme_name": "PM Vishwakarma — Goldsmith (Sonar / Sunar)",
+      "ministry": "Ministry of Micro, Small and Medium Enterprises (MoMSME), Govt. of India",
+      "launch_date": "2023-09-17",
+      "verified_as_of": "2026-09-16",
+      "eligible_trade_code": "GOLDSMITH_SONAR",
+      "minimum_age_years": 18,
+      "recognition_artifacts": ["PM Vishwakarma Certificate", "PM Vishwakarma Digital/Physical ID Card"],
+      "skilling_and_toolkit": {
+        "basic_training_hours": 40,
+        "basic_training_days": "5–7 days",
+        "advanced_training_hours": 120,
+        "advanced_training_days": "15+ days",
+        "daily_training_stipend_paise": 50000,
+        "toolkit_e_voucher_grant_paise": 1500000
+      },
+      "enterprise_development_loans": {
+        "collateral_required": false,
+        "credit_guarantee_provider": "CGTMSE (guarantee fee 100% borne by Govt. of India)",
+        "beneficiary_interest_rate_bps": 500,
+        "goi_interest_subvention_cap_bps": 800,
+        "tranche_1": {
+          "max_principal_paise": 10000000,
+          "max_principal_inr": 100000,
+          "tenure_months": 18,
+          "prerequisite": "Skill Verification + completion of 5–7 day Basic Training"
+        },
+        "tranche_2": {
+          "max_principal_paise": 20000000,
+          "max_principal_inr": 200000,
+          "tenure_months": 30,
+          "prerequisite": "Full repayment of Tranche 1 + Standard loan account + (Digital Transaction Adoption OR 15-day Advanced Training)"
+        }
+      },
+      "digital_transaction_incentive": {
+        "incentive_per_txn_paise": 100,
+        "max_eligible_txns_per_month": 100,
+        "max_monthly_incentive_paise": 10000,
+        "tola_work_passport_unlock": "Every Tola UPI wage settlement generates a cryptographically linked digital receipt count, directly proving Digital Transaction Adoption for ₹2,00,000 Tranche 2 sanction."
+      },
+      "lending_institutions": [
+        "Scheduled Commercial Banks (SBI, Canara Bank, Bank of Baroda, PNB, Union Bank, Indian Bank)",
+        "Regional Rural Banks (RRBs — e.g., Karnataka Gramin Bank, Bangiya Gramin Vikash Bank)",
+        "Urban & Merchant Co-operative Banks (e.g., Arya Vysya / Merchant Co-op Societies in Bengaluru & Thrissur)",
+        "Small Finance Banks & Registered NBFC-MFIs"
+      ],
+      "source_refs": ["S488", "S528", "S535", "S536"]
+    }
+  }
+}

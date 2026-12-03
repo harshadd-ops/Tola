@@ -1,0 +1,52 @@
+{
+  "project": "Tola — 100-Pilot Sovereign Polyglot Platform & Tech4Bharat GAVS 2026 Championship",
+  "workspace": "G:\\HACKATHON_PROJECTS\\TECH4BHARAT_GAVS_TOLA",
+  "current_prompt": "02",
+  "updated_at": "2026-12-04T03:00:00+05:30",
+  "prompts": {
+    "01": {
+      "file": "prompts/01-DEEP-INTERNET-SCRAPING-SOCIAL-AND-FIELD-INTELLIGENCE.md",
+      "status": "completed",
+      "completed_checkpoints": ["CP-01-1", "CP-01-2", "CP-01-3", "CP-01-4", "CP-01-5", "CP-01-6", "CP-01-7", "CP-01-8"],
+      "pending_checkpoints": [],
+      "rate_limit_events": [
+        {
+          "at": "2026-12-04T01:54:00+05:30",
+          "error": "resource_exhausted on 3-way subagent spawn",
+          "mitigation": "Throttled concurrent subagent waves; resumed cleanly"
+        },
+        {
+          "at": "2026-12-04T02:21:00+05:30",
+          "error": "resource_exhausted on oversized context in initial CP-01-4",
+          "mitigation": "Ran lean-context solo subagents; completed 432 unique real URLs cleanly"
+        }
+      ],
+      "artifacts": [
+        "research/real-world-corpus/01-karigar-lived-reality.md",
+        "research/real-world-corpus/02-jeweller-and-erp-gaps.md",
+        "research/real-world-corpus/03-weighing-hardware-and-protocols.md",
+        "research/real-world-corpus/04-statutory-tax-police-and-credit-reality.md",
+        "research/real-world-corpus/05-academic-and-github-prior-art.md",
+        "research/real-world-corpus/06-ai-adk-and-polyglot-tech-specs.md",
+        "research/real-world-corpus/07-hackathon-jury-and-winning-edge.md",
+        "research/real-world-corpus/08-MASTER-EVIDENCE-AND-CONTRADICTIONS.md",
+        "research/real-world-corpus/real-market-reference-data.json",
+        "research/real-world-corpus/sources.jsonl",
+        "research/handoffs/HANDOFF-01.md"
+      ]
+    },
+    "02": { "file": "prompts/02-WAR-ROOM-PROBLEM-WORKFLOW-AND-ADOPTION-VALIDATION.md", "status": "in_progress", "completed_checkpoints": [], "pending_checkpoints": ["CP-02-1", "CP-02-2", "CP-02-3", "CP-02-4", "CP-02-5"], "rate_limit_events": [] },
+    "03": { "file": "prompts/03-HARDWARE-WEIGHING-MACHINE-AND-PHYSICAL-EDGE-CASES.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-03-1", "CP-03-2", "CP-03-3", "CP-03-4", "CP-03-5"], "rate_limit_events": [] },
+    "04": { "file": "prompts/04-POLYGLOT-TECH-STACK-RUST-GO-KOTLIN-AND-REPO-PURGE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-04-1", "CP-04-2", "CP-04-3", "CP-04-4", "CP-04-5"], "rate_limit_events": [] },
+    "05": { "file": "prompts/05-GOOGLE-ADK-GENAI-SDK-AND-AGENTIC-AUTOMATION-ARCHITECTURE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-05-1", "CP-05-2", "CP-05-3", "CP-05-4", "CP-05-5"], "rate_limit_events": [] },
+    "06": { "file": "prompts/06-RUST-CRYPTO-LEDGER-CORE-WASM-AND-JNI-ENGINE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-06-1", "CP-06-2", "CP-06-3", "CP-06-4", "CP-06-5"], "rate_limit_events": [] },
+    "07": { "file": "prompts/07-GO-HIGH-THROUGHPUT-SYNC-GATEWAY-AND-POSTGRES-RLS.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-07-1", "CP-07-2", "CP-07-3", "CP-07-4", "CP-07-5", "CP-07-6"], "rate_limit_events": [] },
+    "08": { "file": "prompts/08-GOAT-DESIGN-SYSTEM-COLOR-AVATARS-3D-AND-MOTION-DIRECTION.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-08-1", "CP-08-2", "CP-08-3", "CP-08-4", "CP-08-5"], "rate_limit_events": [] },
+    "09": { "file": "prompts/09-WEB-APPLICATION-JEWELLER-CONSOLE-LENDER-PORTAL-AND-SHOWCASE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-09-1", "CP-09-2", "CP-09-3", "CP-09-4", "CP-09-5", "CP-09-6"], "rate_limit_events": [] },
+    "10": { "file": "prompts/10-KOTLIN-ANDROID-OPTIMIZED-LOW-SPEC-MOBILE-APP.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-10-1", "CP-10-2", "CP-10-3", "CP-10-4", "CP-10-5"], "rate_limit_events": [] },
+    "11": { "file": "prompts/11-RUTHLESS-UI-UNSLOP-HAIRLINE-ACCESSIBILITY-AND-4X-CPU-POLISH.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-11-1", "CP-11-2", "CP-11-3", "CP-11-4", "CP-11-5", "CP-11-6", "CP-11-7"], "rate_limit_events": [] },
+    "12": { "file": "prompts/12-EXHAUSTIVE-TESTING-CHAOS-SECURITY-AND-AI-EVALUATION-SUITE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-12-1", "CP-12-2", "CP-12-3", "CP-12-4", "CP-12-5", "CP-12-6"], "rate_limit_events": [] },
+    "13": { "file": "prompts/13-CONVERGENCE-CONFORMANCE-WAR-ROOM-REAUDIT-AND-100-PILOT-KIT.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-13-1", "CP-13-2", "CP-13-3", "CP-13-4"], "rate_limit_events": [] },
+    "14": { "file": "prompts/14-CHAMPIONSHIP-PITCH-VIDEO-BENCHMARKS-AND-STAGE-DOMINATION.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-14-1", "CP-14-2", "CP-14-3", "CP-14-4", "CP-14-5"], "rate_limit_events": [] }
+  }
+}
