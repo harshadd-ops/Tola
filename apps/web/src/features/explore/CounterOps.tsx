@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CircleCheckFill, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
+import { AdkForensicInspector, type AdkMediateResponse } from "@/components/tola/AdkForensicInspector";
 import { ScaleSourceChip } from "@/components/tola/Avatars";
 import { HashChip } from "@/components/tola/Chips";
 import { Gram } from "@/components/tola/Gram";
+import { MassBalanceWaterfall } from "@/components/tola/MassBalanceWaterfall";
 import { TransitQrCard } from "@/components/tola/TransitQrCard";
 import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, VelvetCard } from "@/components/ui";
 import { ScalePanel } from "@/features/console/ScalePanel";
@@ -828,13 +830,30 @@ export function LiveReconcileCounter() {
     karigar_id: string;
     issued_mg: number;
     returned_mg: number;
+    piece_mg?: number;
+    scrap_mg?: number;
+    dust_mg?: number;
+    allowed_mg?: number;
+    norm_bp?: number;
+    fineness?: number;
+    returned_fineness?: number;
+    loss_mg?: number;
     variance_mg: number;
+    variance_fine_mg?: number;
     variance_inr: number;
     tunch_mismatch_flag?: boolean;
     flagged: boolean;
   }>>([]);
   const [explanation, setExplanation] = useState<string | null>(null);
-  const [adkResult, setAdkResult] = useState<{ trace_id: string; agent: string; mode: string; proposal: { recommended_allowance_mg: number; rationale_en: string }; tool_calls: Array<{ tool: string }> } | null>(null);
+  const [reconcileError, setReconcileError] = useState<string | null>(null);
+  const [selectedWaterfallOrderId, setSelectedWaterfallOrderId] = useState<string | null>(null);
+  const [allowanceByOrder, setAllowanceByOrder] = useState<Record<string, number>>({});
+  const [adkResult, setAdkResult] = useState<AdkMediateResponse | null>(null);
+  const [adkError, setAdkError] = useState<string | null>(null);
+  const [adkTarget, setAdkTarget] = useState<{ orderId: string; karigarId: string }>({
+    orderId: "order-14",
+    karigarId: "p-rafiq",
+  });
   const [kharchiKarigar, setKharchiKarigar] = useState("p-manju");
   const [kharchiInr, setKharchiInr] = useState(1000);
   const [kharchiMsg, setKharchiMsg] = useState<string | null>(null);
@@ -852,15 +871,25 @@ export function LiveReconcileCounter() {
     if (reconcileLock.current) return;
     reconcileLock.current = true;
     setReconciling(true);
+    setReconcileError(null);
     try {
       const res = await fetch("/v1/reconciliation/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ week: "2026-W43" }),
       });
+      if (!res.ok) {
+        setReconcileError(`Reconciliation run failed (HTTP ${res.status})`);
+        return;
+      }
       const data = await res.json();
-      setRows(data.rows ?? []);
+      const nextRows = (data.rows ?? []) as typeof rows;
+      setRows(nextRows);
       setExplanation(data.explanation ?? null);
+      const firstFlagged = nextRows.find((r) => r.flagged) ?? nextRows[0] ?? null;
+      setSelectedWaterfallOrderId(firstFlagged?.order_id ?? null);
+    } catch (err) {
+      setReconcileError(err instanceof Error ? err.message : "Failed to run reconciliation");
     } finally {
       reconcileLock.current = false;
       setReconciling(false);
@@ -871,13 +900,29 @@ export function LiveReconcileCounter() {
     if (adkLock.current) return;
     adkLock.current = true;
     setAdkBusyOrder(orderId);
+    setAdkError(null);
+    setAdkTarget({ orderId, karigarId });
     try {
       const res = await fetch("/v1/agents/dispute-mediate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ order_id: orderId, karigar_id: karigarId, claim_text: "Audit tunch & wastage baseline" }),
       });
-      if (res.ok) setAdkResult(await res.json());
+      if (!res.ok) {
+        setAdkError(`ADK investigation failed (HTTP ${res.status})`);
+        return;
+      }
+      const next = (await res.json()) as AdkMediateResponse;
+      setAdkResult(next);
+      setSelectedWaterfallOrderId(orderId);
+      if (typeof next.proposal?.recommended_allowance_mg === "number") {
+        setAllowanceByOrder((prev) => ({
+          ...prev,
+          [orderId]: next.proposal.recommended_allowance_mg,
+        }));
+      }
+    } catch (err) {
+      setAdkError(err instanceof Error ? err.message : "Failed to reach Google ADK mediator");
     } finally {
       adkLock.current = false;
       setAdkBusyOrder(null);
@@ -977,6 +1022,17 @@ export function LiveReconcileCounter() {
           )}
         </div>
 
+        {reconcileError && (
+          <VelvetCard
+            role="alert"
+            variant="raised"
+            padding="sm"
+            className="border-[var(--danger)]/45 bg-[var(--danger-bg)] text-xs font-medium text-[var(--danger-text)]"
+          >
+            {reconcileError}
+          </VelvetCard>
+        )}
+
         {explanation && (
           <VelvetCard variant="raised" padding="sm" className="text-sm text-[var(--fg-2)]">
             {explanation}
@@ -996,6 +1052,13 @@ export function LiveReconcileCounter() {
                     <StatusPill tone={r.flagged ? "danger" : "sealed"}>
                       {r.flagged ? `Flagged (≈ ₹${r.variance_inr})` : "Within norm"}
                     </StatusPill>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWaterfallOrderId(r.order_id)}
+                      className="min-h-[44px] border-2 border-[var(--pop-border)] bg-[var(--card-2)] px-3 font-mono text-xs font-semibold text-[var(--fg)] hover:border-[var(--tola-gold-border)]"
+                    >
+                      Waterfall
+                    </button>
                     {r.flagged && (
                       <NeoButton
                         size="sm"
@@ -1021,17 +1084,66 @@ export function LiveReconcileCounter() {
           </ListGroup>
         )}
 
-        {adkResult && (
-          <VelvetCard variant="gold" padding="md" data-testid="live-adk-panel">
-            <p className="font-mono text-xs font-semibold text-[var(--tola-gold-ink)]">
-              {adkResult.agent} ({adkResult.mode}) · Trace {adkResult.trace_id}
-            </p>
-            <p className="mt-2 text-sm text-[var(--fg)]">{adkResult.proposal.rationale_en}</p>
-            <p className="mt-2 font-mono text-xs text-[var(--ink-3)]">
-              Tool calls: {adkResult.tool_calls.map((t) => t.tool).join(" → ")}
-            </p>
-          </VelvetCard>
-        )}
+        {(() => {
+          const activeRow =
+            rows.find((r) => r.order_id === selectedWaterfallOrderId) ??
+            rows.find((r) => r.flagged) ??
+            rows[0];
+          if (!activeRow) return null;
+          const scrapMg = activeRow.scrap_mg ?? 0;
+          const dustMg = activeRow.dust_mg ?? 0;
+          const pieceMg = activeRow.piece_mg ?? Math.max(0, activeRow.returned_mg - scrapMg - dustMg);
+          const allowedMg =
+            activeRow.allowed_mg ?? Math.max(0, activeRow.issued_mg - activeRow.returned_mg - activeRow.variance_mg);
+          const recMg =
+            adkResult && adkTarget.orderId === activeRow.order_id
+              ? adkResult.proposal.recommended_allowance_mg
+              : null;
+          return (
+            <MassBalanceWaterfall
+              orderCode={activeRow.order}
+              karigarName={LIVE_KARIGAR_NAMES[activeRow.karigar_id] ?? activeRow.karigar_id}
+              issuedMg={activeRow.issued_mg}
+              pieceMg={pieceMg}
+              scrapMg={scrapMg}
+              dustMg={dustMg}
+              allowedMg={allowedMg}
+              varianceMg={activeRow.variance_mg}
+              fineness={activeRow.fineness ?? 916}
+              allowanceMg={allowanceByOrder[activeRow.order_id] ?? 0}
+              recommendedAllowanceMg={recMg}
+              onAllowanceChange={(next) =>
+                setAllowanceByOrder((prev) => ({
+                  ...prev,
+                  [activeRow.order_id]: next.allowanceMg,
+                }))
+              }
+              testId="live-mass-balance-waterfall"
+            />
+          );
+        })()}
+
+        <AdkForensicInspector
+          key={adkResult?.trace_id ?? "idle"}
+          trace={adkResult}
+          busy={adkBusyOrder !== null}
+          error={adkError}
+          orderId={adkTarget.orderId}
+          karigarId={adkTarget.karigarId}
+          claimText="Audit tunch & wastage baseline"
+          defaultExpanded={Boolean(adkResult || adkError)}
+          showTriggerButton
+          onTraceChange={(next) => {
+            setAdkResult(next);
+            if (typeof next.proposal?.recommended_allowance_mg === "number") {
+              setAllowanceByOrder((prev) => ({
+                ...prev,
+                [adkTarget.orderId]: next.proposal.recommended_allowance_mg,
+              }));
+            }
+          }}
+          testId="live-adk-panel"
+        />
 
         <VelvetCard variant="raised" padding="md">
           <p className="eyebrow">Log mid-week kharchi advance (deducted at settlement)</p>

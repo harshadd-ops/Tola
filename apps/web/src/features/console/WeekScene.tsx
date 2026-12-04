@@ -4,8 +4,10 @@ import { useRef, useState } from "react";
 import { Meter, Table } from "@heroui/react";
 import { CircleCheckFill, Clock, Flag, Microphone, Play, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
 import { m } from "motion/react";
+import { AdkForensicInspector, type AdkMediateResponse } from "@/components/tola/AdkForensicInspector";
 import { AgentNote } from "@/components/tola/AgentNote";
 import { Gram } from "@/components/tola/Gram";
+import { MassBalanceWaterfall } from "@/components/tola/MassBalanceWaterfall";
 import { Ticks } from "@/components/tola/Ticks";
 import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { spring } from "@/lib/springs";
@@ -21,19 +23,6 @@ const KARIGAR: Record<string, string> = {
 };
 
 const pct = (bp: number) => `${Math.floor(bp / 100)}.${String(bp % 100).padStart(2, "0")}%`;
-
-interface AdkTraceResult {
-  trace_id: string;
-  agent: string;
-  mode: string;
-  proposal: {
-    recommended_allowance_mg: number;
-    remaining_variance_mg: number;
-    rationale_en: string;
-    rationale_bn: string;
-  };
-  tool_calls: Array<{ tool: string }>;
-}
 
 function VarianceRow({ row, disputed, resolved }: { row: ReconcileRowData; disputed: boolean; resolved: boolean }) {
   const used = Math.round((row.loss_mg * 100) / row.allowed_mg);
@@ -62,18 +51,25 @@ function VarianceRow({ row, disputed, resolved }: { row: ReconcileRowData; dispu
 export function WeekScene() {
   const { state, cue, perform, pending } = useBeat();
   const local = useStageLocal();
-  const [adkTrace, setAdkTrace] = useState<AdkTraceResult | null>(null);
+  const [adkTrace, setAdkTrace] = useState<AdkMediateResponse | null>(null);
+  const [adkError, setAdkError] = useState<string | null>(null);
   const [adkBusy, setAdkBusy] = useState(false);
+  const [scrubAllowanceMg, setScrubAllowanceMg] = useState<number>(0);
   const adkLock = useRef(false);
   const proposeLock = useRef(false);
   const run = state?.reconcile;
   const dispute = state?.dispute;
   const resolved = dispute?.status === "RESOLVED";
+  const flaggedRow = run?.rows.find((row) => row.flag) ?? run?.rows[0] ?? null;
+  const flaggedFineness =
+    flaggedRow ? (state?.orders.find((o) => o.code === flaggedRow.order)?.fineness ?? 916) : 916;
+  const effectiveAllowanceMg = resolved ? (dispute?.allowance_mg ?? scrubAllowanceMg) : scrubAllowanceMg;
 
   const runAdkMediation = async () => {
     if (adkLock.current) return;
     adkLock.current = true;
     setAdkBusy(true);
+    setAdkError(null);
     try {
       const res = await fetch("/v1/agents/dispute-mediate", {
         method: "POST",
@@ -84,9 +80,17 @@ export function WeekScene() {
           claim_text: "Solder joint cracked during sizing, required rework",
         }),
       });
-      if (res.ok) {
-        setAdkTrace((await res.json()) as AdkTraceResult);
+      if (!res.ok) {
+        setAdkError(`ADK mediation failed (HTTP ${res.status})`);
+        return;
       }
+      const next = (await res.json()) as AdkMediateResponse;
+      setAdkTrace(next);
+      if (typeof next.proposal?.recommended_allowance_mg === "number") {
+        setScrubAllowanceMg(next.proposal.recommended_allowance_mg);
+      }
+    } catch (err) {
+      setAdkError(err instanceof Error ? err.message : "Failed to reach Google ADK mediator");
     } finally {
       adkLock.current = false;
       setAdkBusy(false);
@@ -205,6 +209,25 @@ export function WeekScene() {
             {run.explanation}
           </AgentNote>
 
+          {flaggedRow && (
+            <MassBalanceWaterfall
+              orderCode={flaggedRow.order}
+              karigarName={KARIGAR[flaggedRow.karigar_id] ?? flaggedRow.karigar_id}
+              issuedMg={flaggedRow.issued_mg}
+              pieceMg={flaggedRow.piece_mg}
+              scrapMg={flaggedRow.scrap_mg}
+              dustMg={flaggedRow.dust_mg}
+              allowedMg={flaggedRow.allowed_mg}
+              varianceMg={flaggedRow.variance_mg}
+              fineness={flaggedFineness}
+              allowanceMg={effectiveAllowanceMg}
+              recommendedAllowanceMg={adkTrace?.proposal.recommended_allowance_mg ?? null}
+              readOnly={resolved}
+              onAllowanceChange={(next) => setScrubAllowanceMg(next.allowanceMg)}
+              testId="week-mass-balance-waterfall"
+            />
+          )}
+
           {renderDispute()}
           <RevealAnchor when={`${!!dispute}-${local.proposalSent}-${resolved}`} />
         </div>
@@ -267,19 +290,22 @@ export function WeekScene() {
           </div>
         )}
 
-        {adkTrace && (
-          <div
-            className="mt-3 rounded-[18px] border border-[var(--gold-hairline)] bg-[var(--card)] p-4 text-xs"
-            data-testid="adk-trace-box"
-          >
-            <p className="font-mono font-semibold text-[var(--tola-gold-ink)]">
-              {adkTrace.agent} ({adkTrace.mode}) · {adkTrace.tool_calls.length} tool calls · HITL gate active
-            </p>
-            <p className="mt-1.5 text-[var(--fg-2)]">{adkTrace.proposal.rationale_en}</p>
-            <p className="mt-1.5 font-mono text-[11px] text-[var(--ink-3)]">
-              Tools: {adkTrace.tool_calls.map((t) => t.tool).join(" → ")}
-            </p>
-          </div>
+        {(adkTrace || adkError) && (
+          <AdkForensicInspector
+            trace={adkTrace}
+            error={adkError}
+            orderId="order-14"
+            karigarId="p-rafiq"
+            claimText="Solder joint cracked during sizing, required rework"
+            onTraceChange={(next) => {
+              setAdkTrace(next);
+              if (typeof next.proposal?.recommended_allowance_mg === "number") {
+                setScrubAllowanceMg(next.proposal.recommended_allowance_mg);
+              }
+            }}
+            testId="adk-trace-box"
+            className="mt-3"
+          />
         )}
 
         {!proposed ? (
@@ -297,6 +323,16 @@ export function WeekScene() {
                   <span className="col-start-1 row-start-1">Accept 0.130 g as rework</span>
                 </span>
               </NeoButton>
+              {scrubAllowanceMg > 0 && scrubAllowanceMg !== 130 && scrubAllowanceMg !== dispute.disputed_mg && (
+                <NeoButton
+                  variant="paccha"
+                  size="md"
+                  onClick={() => sendProposal(`Accept ${formatGrams(scrubAllowanceMg)} as rework wastage`)}
+                  data-testid="propose-scrubbed"
+                >
+                  Propose {formatGrams(scrubAllowanceMg)} rework
+                </NeoButton>
+              )}
               <NeoButton
                 variant="ghost"
                 size="sm"
