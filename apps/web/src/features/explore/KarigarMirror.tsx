@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  AlertTriangle,
   Award,
   CheckCircle2,
   CloudOff,
@@ -26,7 +27,12 @@ import { Gram } from "@/components/tola/Gram";
 import { KarigarPhone } from "@/features/karigar/KarigarPhone";
 import { getStepByIndex } from "@/features/story/steps";
 import { useStoryState } from "@/features/story/useStory";
-import { enqueueOfflineDraft, listOfflineDrafts, markOutboxAllSynced } from "@/lib/offlineOutbox";
+import {
+  enqueueOfflineDraft,
+  listOfflineDrafts,
+  signOfflineDraft,
+  syncOutboxNow as flushOfflineOutbox,
+} from "@/lib/offlineOutbox";
 import { formatGrams, formatInr } from "@/lib/units";
 
 const PHONE_QUERY = "(max-width: 639px)";
@@ -96,8 +102,12 @@ export function KarigarMirror() {
   const [karigarId, setKarigarId] = useState<string>("p-rafiq");
   const [ws, setWs] = useState<WorkspaceData | null>(null);
   const [consents, setConsents] = useState<ConsentRow[]>([]);
-  const [munimAnswer, setMunimAnswer] = useState<{ en: string; bn: string } | null>(null);
+  const [munimAnswer, setMunimAnswer] = useState<{ en: string; bn: string; tts_verbalized?: string } | null>(null);
+  const [munimSpeaking, setMunimSpeaking] = useState(false);
+  const [munimAudioNote, setMunimAudioNote] = useState<string | null>(null);
   const [outboxPending, setOutboxPending] = useState(0);
+  const [outboxFeedback, setOutboxFeedback] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [signingEventId, setSigningEventId] = useState<string | null>(null);
   const [togglingConsent, setTogglingConsent] = useState<string | null>(null);
   const [flushingOutbox, setFlushingOutbox] = useState(false);
@@ -106,6 +116,24 @@ export function KarigarMirror() {
   const consentLock = useRef(false);
   const outboxLock = useRef(false);
   const munimLock = useRef(false);
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopReadbackAudio = useCallback(() => {
+    if (activeAudioRef.current) {
+      activeAudioRef.current.pause();
+      activeAudioRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser speech synthesis cancellation errors
+      }
+    }
+    setMunimSpeaking(false);
+  }, []);
+
+  useEffect(() => stopReadbackAudio, [stopReadbackAudio]);
 
   useEffect(() => {
     listOfflineDrafts()
@@ -116,8 +144,9 @@ export function KarigarMirror() {
   const queueOfflineSafetyNote = async () => {
     if (outboxLock.current) return;
     outboxLock.current = true;
+    setOutboxFeedback(null);
     try {
-      await enqueueOfflineDraft({
+      const signedDraft = signOfflineDraft({
         event_id: `OFF-${Date.now()}`,
         pair_id: `PAIR-SHETTY-${karigarId.toUpperCase()}`,
         shop_id: "shop-shetty",
@@ -129,23 +158,20 @@ export function KarigarMirror() {
         queued_at: new Date().toISOString(),
         synced: false,
       });
+      await enqueueOfflineDraft(signedDraft);
       const rows = await listOfflineDrafts();
       setOutboxPending(rows.filter((r) => !r.synced).length);
+      setOutboxFeedback({
+        tone: "info",
+        text: `Queued Ed25519-signed draft ${signedDraft.event_id} (sig ${signedDraft.karigar_sig_hex.slice(0, 12)}…).`,
+      });
+    } catch (err) {
+      setOutboxFeedback({
+        tone: "error",
+        text: err instanceof Error ? err.message : "Failed to sign and queue offline draft.",
+      });
     } finally {
       outboxLock.current = false;
-    }
-  };
-
-  const syncOutboxNow = async () => {
-    if (outboxLock.current) return;
-    outboxLock.current = true;
-    setFlushingOutbox(true);
-    try {
-      await markOutboxAllSynced();
-      setOutboxPending(0);
-    } finally {
-      outboxLock.current = false;
-      setFlushingOutbox(false);
     }
   };
 
@@ -168,6 +194,37 @@ export function KarigarMirror() {
     [karigarId],
   );
 
+  const syncOutboxNow = async () => {
+    if (outboxLock.current) return;
+    outboxLock.current = true;
+    setFlushingOutbox(true);
+    setOutboxFeedback(null);
+    try {
+      const result = await flushOfflineOutbox();
+      setOutboxPending(result.pendingCount);
+      if (result.ok) {
+        setOutboxFeedback({
+          tone: "success",
+          text: result.message ?? `Synced ${result.syncedCount} signed draft(s) to /v1/sync.`,
+        });
+        await loadWorkspace(karigarId);
+      } else {
+        setOutboxFeedback({
+          tone: "error",
+          text: result.error ?? "Failed to sync offline outbox.",
+        });
+      }
+    } catch (err) {
+      setOutboxFeedback({
+        tone: "error",
+        text: err instanceof Error ? err.message : "Network error syncing outbox.",
+      });
+    } finally {
+      outboxLock.current = false;
+      setFlushingOutbox(false);
+    }
+  };
+
   useEffect(() => {
     void loadWorkspace(karigarId);
   }, [karigarId, data?.done.length, loadWorkspace]);
@@ -176,8 +233,9 @@ export function KarigarMirror() {
     if (signLock.current) return;
     signLock.current = true;
     setSigningEventId(evId);
+    setWorkspaceError(null);
     try {
-      await fetch(`/v1/events/${evId}/signatures`, {
+      const res = await fetch(`/v1/events/${evId}/signatures`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -187,7 +245,13 @@ export function KarigarMirror() {
           reason: decision === "reject" ? "Karigar rejected on standalone mobile inbox" : undefined,
         }),
       });
+      if (!res.ok) {
+        setWorkspaceError(`Could not record signature for ${evId} (HTTP ${res.status}).`);
+        return;
+      }
       await loadWorkspace(karigarId);
+    } catch (err) {
+      setWorkspaceError(err instanceof Error ? err.message : "Network error while signing event.");
     } finally {
       signLock.current = false;
       setSigningEventId(null);
@@ -198,33 +262,124 @@ export function KarigarMirror() {
     if (consentLock.current) return;
     consentLock.current = true;
     setTogglingConsent(c.id);
+    setWorkspaceError(null);
     try {
-      await fetch(`/v1/shops/karigar/${karigarId}/consents`, {
+      const res = await fetch(`/v1/shops/karigar/${karigarId}/consents`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ purpose_code: c.purpose_code, granted: !c.granted, lang: c.lang }),
       });
+      if (!res.ok) {
+        setWorkspaceError(`Failed to update consent ${c.purpose_code} (HTTP ${res.status}).`);
+        return;
+      }
       await loadWorkspace(karigarId);
+    } catch (err) {
+      setWorkspaceError(err instanceof Error ? err.message : "Network error updating consent.");
     } finally {
       consentLock.current = false;
       setTogglingConsent(null);
     }
   };
 
-  const askMunim = async () => {
+  const speakMunimReadback = useCallback(
+    async (spokenText: string) => {
+      stopReadbackAudio();
+      if (!spokenText) return;
+      setMunimSpeaking(true);
+      setMunimAudioNote(null);
+
+      const speakWithBrowserSynthesis = () => {
+        if (
+          typeof window !== "undefined" &&
+          "speechSynthesis" in window &&
+          typeof SpeechSynthesisUtterance !== "undefined"
+        ) {
+          const utterance = new SpeechSynthesisUtterance(spokenText);
+          utterance.lang = /[\u0980-\u09FF]/.test(spokenText) ? "bn-IN" : "en-IN";
+          utterance.onend = () => setMunimSpeaking(false);
+          utterance.onerror = () => setMunimSpeaking(false);
+          window.speechSynthesis.speak(utterance);
+          setMunimAudioNote("Speaking via browser SpeechSynthesis");
+          return true;
+        }
+        return false;
+      };
+
+      try {
+        const rbRes = await fetch("/v1/voice/readback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lang: "bn",
+            vars: { text: spokenText, karigar_id: karigarId },
+          }),
+        });
+        if (rbRes.ok) {
+          const rb = (await rbRes.json()) as {
+            audio_b64?: string | null;
+            audio_url?: string | null;
+            cached?: boolean;
+            source?: string;
+          };
+          if (rb.audio_b64 && (!rb.cached || rb.source === "live")) {
+            const audio = new Audio(`data:audio/wav;base64,${rb.audio_b64}`);
+            activeAudioRef.current = audio;
+            audio.onended = () => setMunimSpeaking(false);
+            audio.onerror = () => {
+              if (!speakWithBrowserSynthesis()) setMunimSpeaking(false);
+            };
+            await audio.play();
+            setMunimAudioNote("Playing synthesized voice read-back");
+            return;
+          }
+          if (speakWithBrowserSynthesis()) {
+            return;
+          }
+          if (rb.audio_url) {
+            const audio = new Audio(rb.audio_url);
+            activeAudioRef.current = audio;
+            audio.onended = () => setMunimSpeaking(false);
+            audio.onerror = () => setMunimSpeaking(false);
+            await audio.play();
+            setMunimAudioNote("Playing cached voice read-back");
+            return;
+          }
+        }
+      } catch {
+        // Fall through to browser SpeechSynthesis
+      }
+
+      if (!speakWithBrowserSynthesis()) {
+        setMunimSpeaking(false);
+        setMunimAudioNote("Read-back text displayed (audio playback unavailable in this environment).");
+      }
+    },
+    [karigarId, stopReadbackAudio],
+  );
+
+  const askMunim = async (options?: { speak?: boolean }) => {
     if (munimLock.current) return;
     munimLock.current = true;
     setMunimBusy(true);
+    setWorkspaceError(null);
     try {
       const res = await fetch("/v1/agents/karigar-munim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ karigar_id: karigarId, question: "How much gold and kharchi do I hold?" }),
       });
-      if (res.ok) {
-        const d = await res.json();
-        setMunimAnswer({ en: d.answer_en, bn: d.answer_bn });
+      if (!res.ok) {
+        setWorkspaceError(`Karigar Munim request failed (HTTP ${res.status}).`);
+        return;
       }
+      const d = (await res.json()) as { answer_en: string; answer_bn: string; tts_verbalized?: string };
+      setMunimAnswer({ en: d.answer_en, bn: d.answer_bn, tts_verbalized: d.tts_verbalized });
+      if (options?.speak) {
+        await speakMunimReadback(d.tts_verbalized || d.answer_bn || d.answer_en);
+      }
+    } catch (err) {
+      setWorkspaceError(err instanceof Error ? err.message : "Network error reaching Karigar Munim.");
     } finally {
       munimLock.current = false;
       setMunimBusy(false);
@@ -245,55 +400,77 @@ export function KarigarMirror() {
       variant="raised"
       padding="md"
       data-testid="karigar-offline-outbox"
-      className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-4"
     >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusPill tone={outboxPending > 0 ? "live" : "sealed"}>
-            <span className="inline-flex items-center gap-1.5">
-              <CloudOff size={11} strokeWidth={2} aria-hidden="true" />
-              <span>{outboxPending > 0 ? "QUEUED OFFLINE" : "OUTBOX SYNCED"}</span>
-            </span>
-          </StatusPill>
-          <span className="font-mono text-[11px] text-[var(--ink-3)]">MSMED Sec 2(b)</span>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone={outboxPending > 0 ? "live" : "sealed"}>
+              <span className="inline-flex items-center gap-1.5">
+                <CloudOff size={11} strokeWidth={2} aria-hidden="true" />
+                <span>{outboxPending > 0 ? "QUEUED OFFLINE" : "OUTBOX SYNCED"}</span>
+              </span>
+            </StatusPill>
+            <span className="font-mono text-[11px] text-[var(--ink-3)]">MSMED Sec 2(b)</span>
+          </div>
+          <p className="mt-2 text-sm font-semibold text-[var(--fg)]">
+            Offline IndexedDB Outbox: {outboxPending} unsynced item(s) · 14-Day Private Safety Window Active
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-3)]">
+            Zero-signal karkhana basements queue Ed25519-signed receipts locally and auto-flush to /v1/sync.
+          </p>
         </div>
-        <p className="mt-2 text-sm font-semibold text-[var(--fg)]">
-          Offline IndexedDB Outbox: {outboxPending} unsynced item(s) · 14-Day Private Safety Window Active
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-[var(--ink-3)]">
-          Zero-signal karkhana basements queue Ed25519-signed receipts locally and auto-flush to /v1/sync.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2.5">
-        <NeoButton
-          size="md"
-          variant="ghost"
-          disabled={flushingOutbox}
-          className="min-h-[56px]"
-          onClick={() => void queueOfflineSafetyNote()}
-        >
-          Queue offline safety note
-        </NeoButton>
-        {outboxPending > 0 ? (
+        <div className="flex flex-wrap gap-2.5">
           <NeoButton
             size="md"
-            variant="paccha"
+            variant="ghost"
             disabled={flushingOutbox}
             className="min-h-[56px]"
-            iconLeft={<RefreshCw size={15} strokeWidth={2} />}
-            onClick={() => void syncOutboxNow()}
+            onClick={() => void queueOfflineSafetyNote()}
           >
-            <span className="inline-grid">
-              <span className={flushingOutbox ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={flushingOutbox}>
-                Flush {outboxPending} to /v1/sync
-              </span>
-              <span className={flushingOutbox ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={!flushingOutbox}>
-                Syncing…
-              </span>
-            </span>
+            Queue offline safety note
           </NeoButton>
-        ) : null}
+          {outboxPending > 0 ? (
+            <NeoButton
+              size="md"
+              variant="paccha"
+              disabled={flushingOutbox}
+              className="min-h-[56px]"
+              iconLeft={<RefreshCw size={15} strokeWidth={2} />}
+              onClick={() => void syncOutboxNow()}
+            >
+              <span className="inline-grid">
+                <span className={flushingOutbox ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={flushingOutbox}>
+                  Flush {outboxPending} to /v1/sync
+                </span>
+                <span className={flushingOutbox ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={!flushingOutbox}>
+                  Syncing…
+                </span>
+              </span>
+            </NeoButton>
+          ) : null}
+        </div>
       </div>
+      {outboxFeedback && (
+        <div
+          role={outboxFeedback.tone === "error" ? "alert" : "status"}
+          data-testid="outbox-sync-feedback"
+          className={`flex items-start gap-2 rounded-[12px] border px-3 py-2 text-xs font-medium ${
+            outboxFeedback.tone === "error"
+              ? "border-[var(--danger)]/45 bg-[var(--danger-bg)] text-[var(--danger-text)]"
+              : outboxFeedback.tone === "success"
+                ? "border-[var(--paccha-border)]/50 bg-[var(--vault-bg)] text-[var(--paccha-text)]"
+                : "border-[var(--gold-hairline)] bg-[var(--gold-bg)] text-[var(--tola-gold-ink)]"
+          }`}
+        >
+          {outboxFeedback.tone === "error" ? (
+            <AlertTriangle size={14} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={14} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{outboxFeedback.text}</span>
+        </div>
+      )}
     </VelvetCard>
   );
 
@@ -322,7 +499,13 @@ export function KarigarMirror() {
             ariaLabel="Switch karigar profile"
             options={KARIGAR_OPTIONS}
             value={karigarId}
-            onChange={(v) => setKarigarId(v)}
+            onChange={(v) => {
+              stopReadbackAudio();
+              setMunimAnswer(null);
+              setMunimAudioNote(null);
+              setWorkspaceError(null);
+              setKarigarId(v);
+            }}
             size="sm"
           />
         </div>
@@ -358,9 +541,9 @@ export function KarigarMirror() {
           />
           <IconTile
             icon={<Volume2 size={22} strokeWidth={1.5} />}
-            label="listen"
-            active={Boolean(munimAnswer)}
-            onClick={() => void askMunim()}
+            label={munimSpeaking ? "speaking" : "listen"}
+            active={munimSpeaking || Boolean(munimAnswer)}
+            onClick={() => void askMunim({ speak: true })}
           />
           <IconTile
             icon={<QrCode size={22} strokeWidth={1.5} />}
@@ -374,6 +557,21 @@ export function KarigarMirror() {
           />
         </div>
       </VelvetCard>
+
+      {workspaceError && (
+        <VelvetCard
+          role="alert"
+          variant="raised"
+          padding="sm"
+          data-testid="karigar-workspace-error"
+          className="border-[var(--danger)]/45 bg-[var(--danger-bg)] text-xs font-medium text-[var(--danger-text)]"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle size={14} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{workspaceError}</span>
+          </div>
+        </VelvetCard>
+      )}
 
       {/* Shop Balances across Multi-Shop Jewellers */}
       {ws && (
@@ -510,16 +708,35 @@ export function KarigarMirror() {
           className="border-l-[3px] border-l-[var(--tola-gold)]"
           data-testid="karigar-munim-answer"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="eyebrow text-[var(--tola-gold-ink)]">KARIGAR MUNIM · GOOGLE ADK</p>
-            <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--ink-3)] uppercase">
-              AI draft · ledger-core figures
-            </span>
+            <div className="flex items-center gap-2">
+              <NeoButton
+                size="sm"
+                variant={munimSpeaking ? "paccha" : "ghost"}
+                iconLeft={<Volume2 size={14} strokeWidth={1.75} />}
+                onClick={() => void speakMunimReadback(munimAnswer.tts_verbalized || munimAnswer.bn || munimAnswer.en)}
+                data-testid="karigar-munim-listen"
+              >
+                {munimSpeaking ? "Speaking…" : "Play read-back"}
+              </NeoButton>
+              <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--ink-3)] uppercase">
+                AI draft · ledger-core figures
+              </span>
+            </div>
           </div>
           <p lang="bn" className="mt-2 text-base font-semibold leading-relaxed text-[var(--fg)]">
             {munimAnswer.bn}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-[var(--ink-3)]">{munimAnswer.en}</p>
+          {munimAnswer.tts_verbalized && (
+            <p lang="bn" className="mt-2 rounded-[10px] border border-[var(--gold-hairline)] bg-[var(--card-2)] px-3 py-1.5 font-mono text-xs text-[var(--tola-gold-ink)]">
+              TTS: {munimAnswer.tts_verbalized}
+            </p>
+          )}
+          {munimAudioNote && (
+            <p className="mt-1.5 font-mono text-[11px] text-[var(--paccha-text)]">{munimAudioNote}</p>
+          )}
         </VelvetCard>
       )}
 

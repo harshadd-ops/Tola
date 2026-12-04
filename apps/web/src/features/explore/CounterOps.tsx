@@ -8,7 +8,83 @@ import { Gram } from "@/components/tola/Gram";
 import { TransitQrCard } from "@/components/tola/TransitQrCard";
 import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, VelvetCard } from "@/components/ui";
 import { ScalePanel } from "@/features/console/ScalePanel";
-import { formatGrams, formatInr } from "@/lib/units";
+import { fineMg, formatGrams, formatInr } from "@/lib/units";
+import { useScaleStore } from "@/stores/scale";
+
+export type WastageMode = "PercentOfGross" | "PercentOfFine" | "ExtraTouchPpt" | "SetharamInKind";
+
+export function computeWastagePreview(
+  capturedMg: number | null,
+  fineness: number,
+  normBp: number,
+  mode: WastageMode,
+): { label: string; value: string; detail: string } {
+  const safeFineness = Number.isInteger(fineness) && fineness > 0 && fineness <= 1000 ? fineness : 916;
+  const pct = (normBp / 100).toFixed(2);
+  switch (mode) {
+    case "PercentOfFine": {
+      const issuedFine = capturedMg !== null ? fineMg(capturedMg, safeFineness) : null;
+      const allowedFine = issuedFine !== null ? Math.floor((issuedFine * normBp) / 10000) : null;
+      return {
+        label: `Agreed wastage (${pct}% of 24K fine)`,
+        value: allowedFine !== null ? `${formatGrams(allowedFine)} fine` : "—",
+        detail: issuedFine !== null ? `Calculated on ${formatGrams(issuedFine)} 24K fine` : "Waiting for scale",
+      };
+    }
+    case "ExtraTouchPpt": {
+      const extraTouchPpt = Math.max(1, Math.round(normBp / 10));
+      const allowedFine = capturedMg !== null ? Math.floor((capturedMg * extraTouchPpt) / 1000) : null;
+      return {
+        label: `Zaveri Fine Hisab (+${extraTouchPpt}‰ touch)`,
+        value: allowedFine !== null ? `${formatGrams(allowedFine)} fine` : "—",
+        detail: `Effective settlement touch ${Math.min(1000, safeFineness + extraTouchPpt)} ppt`,
+      };
+    }
+    case "SetharamInKind": {
+      const allowedGross = capturedMg !== null ? Math.floor((capturedMg * normBp) / 10000) : null;
+      return {
+        label: `Setharam in-kind (${pct}%)`,
+        value: allowedGross !== null ? `${formatGrams(allowedGross)} in-kind` : "—",
+        detail: "Zero-cash metal settlement (₹0 cash deduction)",
+      };
+    }
+    case "PercentOfGross":
+    default: {
+      const allowedGross = capturedMg !== null ? Math.floor((capturedMg * normBp) / 10000) : null;
+      return {
+        label: `Agreed wastage (${pct}% of gross)`,
+        value: allowedGross !== null ? `${formatGrams(allowedGross)} gross` : "—",
+        detail:
+          allowedGross !== null ? `${formatGrams(fineMg(allowedGross, safeFineness))} 24K fine eq.` : "Waiting for scale",
+      };
+    }
+  }
+}
+
+async function extractApiError(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await res.json()) as Record<string, unknown>;
+    if (typeof body.detail === "string") return body.detail;
+    if (Array.isArray(body.detail)) {
+      const msgs = body.detail
+        .map((item) =>
+          item && typeof item === "object" && "msg" in item ? String((item as { msg: unknown }).msg) : "",
+        )
+        .filter(Boolean);
+      if (msgs.length > 0) return msgs.join("; ");
+    }
+    if (body.detail && typeof body.detail === "object") {
+      const d = body.detail as Record<string, unknown>;
+      if (typeof d.detail === "string") return d.detail;
+      if (typeof d.title === "string") return d.title;
+    }
+    if (typeof body.message === "string") return body.message;
+    if (typeof body.error === "string") return body.error;
+  } catch {
+    // Non-JSON response body
+  }
+  return `${fallback} (HTTP ${res.status})`;
+}
 
 const FIELD_CLS =
   "mt-1.5 h-12 w-full rounded-[12px] border border-[var(--pop-border)] bg-[var(--card-2)] px-3.5 text-base sm:text-sm text-[var(--fg)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--neo-paccha)]";
@@ -99,7 +175,11 @@ export function LiveIssueCounter() {
   const [deviceId, setDeviceId] = useState("scale-shetty-01");
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
-  const [wastageMode, setWastageMode] = useState<"PercentOfGross" | "PercentOfFine" | "ExtraTouchPpt" | "SetharamInKind">("PercentOfGross");
+  const [wastageMode, setWastageMode] = useState<WastageMode>("PercentOfGross");
+  const [issueError, setIssueError] = useState<string | null>(null);
+  const scaleSource = useScaleStore((s) => s.source);
+  const effectiveScaleSource =
+    scaleSource === "serial" ? "serial" : scaleSource === "manual_dual" ? "manual_dual" : "simulated";
   const [transitPass, setTransitPass] = useState<{
     challan_serial: string;
     qr_verify_token: string;
@@ -112,16 +192,20 @@ export function LiveIssueCounter() {
     fineness_ppt: number;
     taxable_value_paise: number;
     return_due_by: string;
+    qr_payload_jcs?: string;
+    server_sig_hex?: string;
+    server_pubkey_hex?: string;
+    payload_sha256?: string;
   } | null>(null);
   const [created, setCreated] = useState<{ orderCode: string; eventId: string; hash: string; sealed: boolean } | null>(null);
 
   useEffect(() => {
     fetch("/v1/shops/shop-shetty/karigars")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => setKarigars(d.karigars ?? []))
       .catch(() => undefined);
     fetch("/v1/shops/shop-shetty/devices")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => setDevices(d.devices ?? []))
       .catch(() => undefined);
   }, []);
@@ -131,11 +215,13 @@ export function LiveIssueCounter() {
   const defaultBp = orderType === "studded" ? 350 : orderType === "antique" ? 400 : 250;
   const rawBp = selectedKarigar?.norms_bp[orderType];
   const normBp = typeof rawBp === "number" && rawBp > 0 && rawBp <= 1000 ? rawBp : defaultBp;
+  const wastagePreview = computeWastagePreview(capturedMg, fineness, normBp, wastageMode);
 
   const submitIssue = async () => {
     if (capturedMg === null || submitLock.current) return;
     submitLock.current = true;
     setBusy(true);
+    setIssueError(null);
     try {
       const ordRes = await fetch("/v1/orders", {
         method: "POST",
@@ -150,17 +236,31 @@ export function LiveIssueCounter() {
           labour_paise: labourInr * 100,
         }),
       });
-      const ord = await ordRes.json();
-      await fetch("/v1/scale/readings", {
+      if (!ordRes.ok) {
+        setIssueError(await extractApiError(ordRes, "Failed to create order"));
+        return;
+      }
+      const ord = (await ordRes.json()) as { id?: string; code?: string };
+      if (!ord.id || !ord.code) {
+        setIssueError("Server returned an incomplete order response.");
+        return;
+      }
+
+      const scaleRes = await fetch("/v1/scale/readings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           order_id: ord.id,
           weight_mg: capturedMg,
-          source: selectedScale?.interface === "simulated" ? "simulated" : "serial",
+          source: effectiveScaleSource,
           device_id: deviceId,
         }),
       });
+      if (!scaleRes.ok) {
+        setIssueError(await extractApiError(scaleRes, "Failed to record scale reading"));
+        return;
+      }
+
       const evRes = await fetch("/v1/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -176,12 +276,23 @@ export function LiveIssueCounter() {
           auto_sign_karigar: false,
         }),
       });
-      const ev = await evRes.json();
-      setCreated({ orderCode: ord.code, eventId: ev.id, hash: ev.hash, sealed: ev.sealed });
+      if (!evRes.ok) {
+        setIssueError(await extractApiError(evRes, "Failed to create issue event"));
+        return;
+      }
+      const ev = (await evRes.json()) as { id?: string; hash?: string; sealed?: boolean };
+      if (!ev.id) {
+        setIssueError("Server returned an incomplete issue event.");
+        return;
+      }
+
+      setCreated({ orderCode: ord.code, eventId: ev.id, hash: ev.hash ?? "", sealed: Boolean(ev.sealed) });
       const tpRes = await fetch(`/v1/events/${encodeURIComponent(ev.id)}/transit-pass`, { method: "POST" });
       if (tpRes.ok) {
         setTransitPass(await tpRes.json());
       }
+    } catch (err) {
+      setIssueError(err instanceof Error ? err.message : "Network error while issuing gold.");
     } finally {
       submitLock.current = false;
       setBusy(false);
@@ -198,7 +309,7 @@ export function LiveIssueCounter() {
           <VelvetCard variant="raised" padding="md">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="eyebrow block" htmlFor="issue-scale-device">Legal Metrology balance</label>
-              <ScaleSourceChip source={selectedScale?.for_trade === false ? "simulated" : "serial"} zeroPanVerified />
+              <ScaleSourceChip source={effectiveScaleSource} zeroPanVerified />
             </div>
             <select
               id="issue-scale-device"
@@ -338,9 +449,14 @@ export function LiveIssueCounter() {
               {capturedMg !== null ? <Gram mg={capturedMg} fine={fineness} /> : <span className="text-[var(--ink-3)]">Waiting for scale</span>}
             </div>
             <div className="flex items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
-              <span className="text-[var(--ink-3)]">Agreed wastage ({(normBp / 100).toFixed(2)}%)</span>
-              <span className="num font-mono font-semibold text-[var(--fg)]">
-                {capturedMg !== null ? formatGrams(Math.floor((capturedMg * normBp) / 10000)) : "—"}
+              <div>
+                <span className="text-[var(--ink-3)]">{wastagePreview.label}</span>
+                <p className="mt-0.5 font-mono text-[11px] text-[var(--ink-3)]" data-testid="issue-wastage-detail">
+                  {wastagePreview.detail}
+                </p>
+              </div>
+              <span className="num font-mono font-semibold text-[var(--fg)]" data-testid="issue-wastage-preview">
+                {wastagePreview.value}
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
@@ -348,7 +464,7 @@ export function LiveIssueCounter() {
               <select
                 id="issue-wastage-mode"
                 value={wastageMode}
-                onChange={(e) => setWastageMode(e.target.value as typeof wastageMode)}
+                onChange={(e) => setWastageMode(e.target.value as WastageMode)}
                 className="h-11 w-full rounded-[10px] border border-[var(--pop-border)] bg-[var(--card)] px-3 text-base text-[var(--fg)] focus-visible:outline-2 focus-visible:outline-[var(--neo-paccha)] sm:w-auto sm:text-sm"
               >
                 <option value="PercentOfGross">Gross weight allowance ({(normBp / 100).toFixed(2)}%)</option>
@@ -364,6 +480,21 @@ export function LiveIssueCounter() {
               </span>
             </div>
           </VelvetCard>
+
+          {issueError && (
+            <VelvetCard
+              role="alert"
+              variant="raised"
+              padding="sm"
+              data-testid="live-issue-error"
+              className="border-[var(--danger)]/45 bg-[var(--danger-bg)] text-xs font-medium text-[var(--danger-text)]"
+            >
+              <div className="flex items-start gap-2">
+                <TriangleExclamationFill width={14} height={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{issueError}</span>
+              </div>
+            </VelvetCard>
+          )}
 
           {created ? (
             <VelvetCard variant="gold" padding="sm" className="flex flex-col gap-3" data-testid="live-issue-created">
@@ -392,6 +523,10 @@ export function LiveIssueCounter() {
                   finenessPpt={transitPass.fineness_ppt}
                   taxableValuePaise={transitPass.taxable_value_paise}
                   returnDueBy={transitPass.return_due_by}
+                  qrPayloadJcs={transitPass.qr_payload_jcs}
+                  serverSigHex={transitPass.server_sig_hex}
+                  serverPubkeyHex={transitPass.server_pubkey_hex}
+                  payloadSha256={transitPass.payload_sha256}
                   pdfHref={`/v1/transit-passes/${encodeURIComponent(transitPass.qr_verify_token)}/pdf`}
                 />
               ) : null}
@@ -434,11 +569,12 @@ export function LiveReturnsCounter() {
   const [huidLot, setHuidLot] = useState("");
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<{ eventId: string; netMg: number; hash: string; tunchDiff: number } | null>(null);
 
   useEffect(() => {
     fetch("/v1/orders")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => {
         const list = (d.orders ?? []) as OrderItem[];
         setOrders(list);
@@ -461,6 +597,7 @@ export function LiveReturnsCounter() {
     if (!selectedOrder || capturedPieceMg === null || submitLock.current) return;
     submitLock.current = true;
     setBusy(true);
+    setReturnError(null);
     try {
       const res = await fetch("/v1/events", {
         method: "POST",
@@ -478,13 +615,23 @@ export function LiveReturnsCounter() {
           auto_sign_karigar: true,
         }),
       });
-      const ev = await res.json();
+      if (!res.ok) {
+        setReturnError(await extractApiError(res, "Failed to record return event"));
+        return;
+      }
+      const ev = (await res.json()) as { id?: string; hash?: string; payload?: { net_gold_mg?: number } };
+      if (!ev.id) {
+        setReturnError("Server returned an incomplete return event.");
+        return;
+      }
       setRecorded({
         eventId: ev.id,
         netMg: ev.payload?.net_gold_mg ?? (capturedPieceMg - stoneMg),
-        hash: ev.hash,
+        hash: ev.hash ?? "",
         tunchDiff: tunchDelta,
       });
+    } catch (err) {
+      setReturnError(err instanceof Error ? err.message : "Network error while recording return.");
     } finally {
       submitLock.current = false;
       setBusy(false);
@@ -516,6 +663,7 @@ export function LiveReturnsCounter() {
                 setOrderId(e.target.value);
                 setCapturedPieceMg(null);
                 setRecorded(null);
+                setReturnError(null);
                 if (next) {
                   setStoneMg(next.stone_mg || 0);
                   setReturnedFineness(next.fineness || 916);
@@ -612,6 +760,21 @@ export function LiveReturnsCounter() {
               {netGoldMg !== null ? <Gram mg={netGoldMg} fine={returnedFineness} /> : <span className="text-[var(--ink-3)]">Waiting for scale</span>}
             </div>
           </VelvetCard>
+
+          {returnError && (
+            <VelvetCard
+              role="alert"
+              variant="raised"
+              padding="sm"
+              data-testid="live-return-error"
+              className="border-[var(--danger)]/45 bg-[var(--danger-bg)] text-xs font-medium text-[var(--danger-text)]"
+            >
+              <div className="flex items-start gap-2">
+                <TriangleExclamationFill width={14} height={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{returnError}</span>
+              </div>
+            </VelvetCard>
+          )}
 
           {recorded ? (
             <VelvetCard variant="gold" padding="sm" data-testid="live-return-recorded">

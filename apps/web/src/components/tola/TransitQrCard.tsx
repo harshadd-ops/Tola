@@ -5,9 +5,18 @@
  * Stark obsidian outer vault frame + high-contrast white printed QR quiet-zone voucher.
  */
 import React from "react";
-import { Download, ShieldCheck } from "lucide-react";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { Download, ShieldAlert, ShieldCheck } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { NeoButton, StatusPill, TolaHallmarkSeal, VelvetCard } from "@/components/ui";
+import { verifyEventSignature } from "@/lib/crypto";
+
+export interface TransitSignatureVerification {
+  status: "verified" | "invalid" | "unverified";
+  computedSha256?: string;
+  reason: string;
+}
 
 export interface TransitQrCardProps {
   challanSerial: string;
@@ -22,6 +31,67 @@ export interface TransitQrCardProps {
   taxableValuePaise: number;
   returnDueBy: string;
   pdfHref?: string;
+  qrPayloadJcs?: string;
+  serverSigHex?: string;
+  serverPubkeyHex?: string;
+  payloadSha256?: string;
+  verificationResult?: TransitSignatureVerification;
+}
+
+export function buildSignedTransitQrPayload(params: {
+  verifyToken: string;
+  challanSerial: string;
+  grossMg: number;
+  finenessPpt: number;
+  qrPayloadJcs?: string;
+  serverSigHex?: string;
+  serverPubkeyHex?: string;
+}): string {
+  if (params.qrPayloadJcs && params.serverSigHex) {
+    return JSON.stringify({
+      v: 1,
+      t: params.verifyToken,
+      jcs: params.qrPayloadJcs,
+      sig: params.serverSigHex,
+      ...(params.serverPubkeyHex ? { pk: params.serverPubkeyHex } : {}),
+    });
+  }
+  return `TOLA-R55|${params.verifyToken}|${params.challanSerial}|${params.grossMg}mg@${params.finenessPpt}`;
+}
+
+export function verifyTransitPassSignature(params: {
+  qrPayloadJcs?: string;
+  serverSigHex?: string;
+  serverPubkeyHex?: string;
+  payloadSha256?: string;
+}): TransitSignatureVerification {
+  if (!params.qrPayloadJcs || !params.serverSigHex || !params.serverPubkeyHex) {
+    return {
+      status: "unverified",
+      reason: "Signed JCS payload or server Ed25519 public key unavailable.",
+    };
+  }
+  const computedSha256 = bytesToHex(sha256(utf8ToBytes(params.qrPayloadJcs)));
+  if (params.payloadSha256 && params.payloadSha256.toLowerCase() !== computedSha256) {
+    return {
+      status: "invalid",
+      computedSha256,
+      reason: "Canonical JCS payload SHA-256 digest mismatch.",
+    };
+  }
+  const ok = verifyEventSignature(params.serverPubkeyHex, computedSha256, params.serverSigHex);
+  if (!ok) {
+    return {
+      status: "invalid",
+      computedSha256,
+      reason: "Ed25519 server signature verification failed.",
+    };
+  }
+  return {
+    status: "verified",
+    computedSha256,
+    reason: "Browser Ed25519 signature verified against JCS SHA-256.",
+  };
 }
 
 function fmtGrams(mg: number): string {
@@ -48,8 +118,30 @@ export function TransitQrCard({
   taxableValuePaise,
   returnDueBy,
   pdfHref,
+  qrPayloadJcs,
+  serverSigHex,
+  serverPubkeyHex,
+  payloadSha256,
+  verificationResult,
 }: TransitQrCardProps) {
-  const qrPayload = `TOLA-R55|${verifyToken}|${challanSerial}|${grossMg}mg@${finenessPpt}`;
+  const hasSignedQr = Boolean(qrPayloadJcs && serverSigHex);
+  const qrPayload = buildSignedTransitQrPayload({
+    verifyToken,
+    challanSerial,
+    grossMg,
+    finenessPpt,
+    qrPayloadJcs,
+    serverSigHex,
+    serverPubkeyHex,
+  });
+  const sigCheck =
+    verificationResult ??
+    verifyTransitPassSignature({
+      qrPayloadJcs,
+      serverSigHex,
+      serverPubkeyHex,
+      payloadSha256,
+    });
 
   return (
     <VelvetCard
@@ -62,7 +154,25 @@ export function TransitQrCard({
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill tone="sealed">OFFLINE QR VERIFIED</StatusPill>
+            {sigCheck.status === "verified" ? (
+              <StatusPill tone="sealed" data-testid="transit-sig-badge">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck size={11} strokeWidth={2} aria-hidden="true" />
+                  <span>ED25519 VERIFIED</span>
+                </span>
+              </StatusPill>
+            ) : sigCheck.status === "invalid" ? (
+              <StatusPill tone="danger" data-testid="transit-sig-badge">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldAlert size={11} strokeWidth={2} aria-hidden="true" />
+                  <span>INVALID SIGNATURE</span>
+                </span>
+              </StatusPill>
+            ) : (
+              <StatusPill tone="neutral" data-testid="transit-sig-badge">
+                UNSIGNED PREVIEW
+              </StatusPill>
+            )}
             <StatusPill tone="gold">RULE 55 SAFE-TRANSIT</StatusPill>
             <code className="num rounded-none border border-[var(--hairline-strong)] bg-[var(--card-2)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--fg)]">
               {challanSerial}
@@ -113,6 +223,17 @@ export function TransitQrCard({
             stock-in-trade WIP · Part-B vehicle plate omitted per Rule 138F(2) security protocol
           </p>
 
+          {sigCheck.computedSha256 && (
+            <p
+              data-testid="transit-sig-detail"
+              className={`font-mono text-[11px] ${
+                sigCheck.status === "invalid" ? "text-[var(--danger-text)]" : "text-[var(--paccha-text)]"
+              }`}
+            >
+              SHA-256 {sigCheck.computedSha256.slice(0, 16)}… · {sigCheck.reason}
+            </p>
+          )}
+
           {pdfHref ? (
             <div className="pt-1">
               <NeoButton
@@ -131,19 +252,27 @@ export function TransitQrCard({
       </div>
 
       {/* Stark High-Contrast Printed White QR Quiet-Zone Voucher */}
-      <div className="flex shrink-0 flex-col items-center justify-center gap-2 self-center rounded-[16px] border-2 border-[var(--tola-gold-border)] bg-white p-4 text-[#0d0d0d] shadow-[5px_5px_0_0_var(--tola-gold-shadow)] sm:self-stretch">
+      <div
+        data-testid="transit-qr-voucher"
+        data-qr-payload={qrPayload}
+        className="flex shrink-0 flex-col items-center justify-center gap-2 self-center rounded-[16px] border-2 border-[var(--tola-gold-border)] bg-white p-4 text-[#0d0d0d] shadow-[5px_5px_0_0_var(--tola-gold-shadow)] sm:self-stretch"
+      >
         <div className="flex w-full items-center justify-between gap-2 border-b border-[#0d0d0d]/15 pb-1.5 font-mono text-[9px] font-extrabold tracking-[0.14em] text-[#0d0d0d] uppercase">
           <span>TOLA R55</span>
           <span className="inline-flex items-center gap-1">
-            <ShieldCheck size={11} strokeWidth={2} aria-hidden="true" />
-            ED25519
+            {sigCheck.status === "invalid" ? (
+              <ShieldAlert size={11} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <ShieldCheck size={11} strokeWidth={2} aria-hidden="true" />
+            )}
+            {hasSignedQr ? "SIGNED JCS" : "ED25519"}
           </span>
         </div>
         <div className="p-1">
           <QRCodeSVG
             value={qrPayload}
-            size={112}
-            level="M"
+            size={120}
+            level={hasSignedQr ? "L" : "M"}
             bgColor="#ffffff"
             fgColor="#0d0d0d"
             title={`Rule 55 Safe-Transit Pass QR ${challanSerial}`}
