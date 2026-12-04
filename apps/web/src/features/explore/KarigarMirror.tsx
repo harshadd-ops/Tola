@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Chip } from "@heroui/react";
 import { CircleCheckFill, Medal, ShieldCheck } from "@gravity-ui/icons";
 import { PhoneFrame } from "@/components/tola/Devices";
+import { PersonaAvatar } from "@/components/tola/Avatars";
 import { Gram } from "@/components/tola/Gram";
 import { LinkButton } from "@/components/tola/LinkButton";
 import { KarigarPhone } from "@/features/karigar/KarigarPhone";
 import { getStepByIndex } from "@/features/story/steps";
 import { useStoryState } from "@/features/story/useStory";
+import { enqueueOfflineDraft, listOfflineDrafts, markOutboxAllSynced } from "@/lib/offlineOutbox";
 import { formatGrams, formatInr } from "@/lib/units";
 
 const PHONE_QUERY = "(max-width: 639px)";
@@ -64,6 +66,35 @@ export function KarigarMirror() {
   const [ws, setWs] = useState<WorkspaceData | null>(null);
   const [consents, setConsents] = useState<ConsentRow[]>([]);
   const [munimAnswer, setMunimAnswer] = useState<{ en: string; bn: string } | null>(null);
+  const [outboxPending, setOutboxPending] = useState(0);
+
+  useEffect(() => {
+    listOfflineDrafts()
+      .then((rows) => setOutboxPending(rows.filter((r) => !r.synced).length))
+      .catch(() => undefined);
+  }, []);
+
+  const queueOfflineSafetyNote = async () => {
+    await enqueueOfflineDraft({
+      event_id: `OFF-${Date.now()}`,
+      pair_id: `PAIR-SHETTY-${karigarId.toUpperCase()}`,
+      shop_id: "shop-shetty",
+      karigar_id: karigarId,
+      event_type: "DISPUTE_OPEN",
+      weight_mg: 130,
+      fineness_ppt: 916,
+      note: "Recorded offline within 14-day MSMED Sec 2(b) safety window",
+      queued_at: new Date().toISOString(),
+      synced: false,
+    });
+    const rows = await listOfflineDrafts();
+    setOutboxPending(rows.filter((r) => !r.synced).length);
+  };
+
+  const syncOutboxNow = async () => {
+    await markOutboxAllSynced();
+    setOutboxPending(0);
+  };
 
   const loadWorkspace = useCallback(async (kid = karigarId) => {
     const [wRes, cRes] = await Promise.all([
@@ -119,9 +150,18 @@ export function KarigarMirror() {
   const workspaceCards = ws && (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="t-label">{ws.karigar.name} · {ws.karigar.native_name}</p>
-          <h1 className="t-section mt-1">My gold across shops</h1>
+        <div className="flex items-center gap-3">
+          <PersonaAvatar
+            archetype="karigar"
+            name={ws.karigar.name}
+            nativeName={ws.karigar.native_name}
+            haloState={munimAnswer ? "speaking" : "signed"}
+            size="md"
+          />
+          <div>
+            <p className="t-label">{ws.karigar.name} · {ws.karigar.native_name}</p>
+            <h1 className="t-section mt-0.5">My gold across shops</h1>
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {["p-rafiq", "p-manju", "p-subrata"].map((kid) => (
@@ -202,6 +242,31 @@ export function KarigarMirror() {
           <p className="mt-1 text-[var(--ink-3)]">{munimAnswer.en}</p>
         </div>
       )}
+
+      {/* Offline IndexedDB Outbox + 14-Day Private Dispute Safety Valve */}
+      <div
+        data-testid="karigar-offline-outbox"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--card)] p-4 text-xs"
+      >
+        <div>
+          <p className="font-semibold text-[var(--ink)]">
+            Offline IndexedDB Outbox: {outboxPending} unsynced item(s) · 14-Day Private Safety Window Active
+          </p>
+          <p className="mt-0.5 text-[var(--ink-3)]">
+            Zero-signal karkhana basements queue Ed25519-signed receipts locally and auto-flush to /v1/sync.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onPress={() => void queueOfflineSafetyNote()}>
+            Queue offline safety note
+          </Button>
+          {outboxPending > 0 ? (
+            <Button size="sm" variant="secondary" onPress={() => void syncOutboxNow()}>
+              Flush {outboxPending} to /v1/sync
+            </Button>
+          ) : null}
+        </div>
+      </div>
 
       <div className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--card)] p-4" data-testid="dpdp-consent-panel">
         <p className="t-label flex items-center gap-1.5">

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Tola · Two signatures on every gram",
   description:
     "Dual-signed gold job-work ledger for Indian jewellers and karigars. Weighed on a stamped Class II balance, spoken in his language, signed by both.",
+  manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     title: "Tola",

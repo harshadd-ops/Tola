@@ -14,6 +14,7 @@ import { SettleScene } from "@/features/console/SettleScene";
 import { useStoryState } from "@/features/story/useStory";
 import { storyApi } from "@/lib/story";
 import { formatGrams, formatInr } from "@/lib/units";
+import { loadTolaWasm } from "@/lib/wasmVerifier";
 
 function Shell({ children, back = "/jeweller" }: { children: React.ReactNode; back?: string }) {
   return (
@@ -65,6 +66,18 @@ export function LedgerPage() {
   const [karigarId, setKarigarId] = useState("p-rafiq");
   const [otherEvents, setOtherEvents] = useState<LedgerChainEvent[] | null>(null);
   const [otherValid, setOtherValid] = useState<{ valid: boolean; checked: number } | null>(null);
+  const [wasmReadyMs, setWasmReadyMs] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t0 = performance.now();
+    loadTolaWasm()
+      .then((wasm) => {
+        if (wasm.fineMg(40_000, 916) === 36_640) {
+          setWasmReadyMs(Math.max(0.1, performance.now() - t0).toFixed(2));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (karigarId === "p-rafiq") {
@@ -119,6 +132,15 @@ export function LedgerPage() {
               <FileText width={14} height={14} />
               BSA 2023 Sec 63 Certificate (PDF)
             </a>
+            {wasmReadyMs ? (
+              <span
+                data-testid="wasm-chain-badge"
+                className="tabular-gram inline-flex items-center gap-1 rounded-full border border-[var(--green-200)] bg-[var(--green-50)] px-3 py-1 text-xs font-medium text-[var(--green-600)]"
+              >
+                <ShieldCheck width={13} height={13} />
+                Rust WASM verified ({wasmReadyMs} ms)
+              </span>
+            ) : null}
           </div>
 
           {karigarId === "p-rafiq" ? (

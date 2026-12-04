@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight, CircleCheckFill, ShieldCheck, TriangleExclamatio
 import { Gram } from "@/components/tola/Gram";
 import { HashChip } from "@/components/tola/Chips";
 import { LinkButton } from "@/components/tola/LinkButton";
+import { ScaleSourceChip } from "@/components/tola/Avatars";
+import { TransitQrCard } from "@/components/tola/TransitQrCard";
 import { ScalePanel } from "@/features/console/ScalePanel";
 import { formatGrams, formatInr } from "@/lib/units";
 
@@ -73,6 +75,20 @@ export function LiveIssueCounter() {
   const [capturedMg, setCapturedMg] = useState<number | null>(null);
   const [deviceId, setDeviceId] = useState("scale-shetty-01");
   const [busy, setBusy] = useState(false);
+  const [wastageMode, setWastageMode] = useState<"PercentOfGross" | "PercentOfFine" | "ExtraTouchPpt" | "SetharamInKind">("PercentOfGross");
+  const [transitPass, setTransitPass] = useState<{
+    challan_serial: string;
+    qr_verify_token: string;
+    shop_name: string;
+    shop_gstin: string;
+    karigar_name: string;
+    order_code: string;
+    gross_mg: number;
+    fine_mg: number;
+    fineness_ppt: number;
+    taxable_value_paise: number;
+    return_due_by: string;
+  } | null>(null);
   const [created, setCreated] = useState<{ orderCode: string; eventId: string; hash: string; sealed: boolean } | null>(null);
 
   useEffect(() => {
@@ -134,6 +150,10 @@ export function LiveIssueCounter() {
       });
       const ev = await evRes.json();
       setCreated({ orderCode: ord.code, eventId: ev.id, hash: ev.hash, sealed: ev.sealed });
+      const tpRes = await fetch(`/v1/events/${encodeURIComponent(ev.id)}/transit-pass`, { method: "POST" });
+      if (tpRes.ok) {
+        setTransitPass(await tpRes.json());
+      }
     } finally {
       setBusy(false);
     }
@@ -147,12 +167,15 @@ export function LiveIssueCounter() {
       <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr]">
         <div className="flex flex-col gap-4">
           <div className="rounded-[20px] border border-[var(--hairline-strong)] bg-[var(--card)] p-5">
-            <label className="t-label block" htmlFor="issue-scale-device">Legal Metrology balance</label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="t-label block" htmlFor="issue-scale-device">Legal Metrology balance</label>
+              <ScaleSourceChip source={selectedScale?.for_trade === false ? "simulated" : "serial"} zeroPanVerified />
+            </div>
             <select
               id="issue-scale-device"
               value={deviceId}
               onChange={(e) => setDeviceId(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className="mt-2 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
             >
               {devices.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -270,6 +293,20 @@ export function LiveIssueCounter() {
               <span className="text-[var(--ink-3)]">Agreed wastage ({(normBp / 100).toFixed(2)}%)</span>
               <span className="font-mono">{capturedMg !== null ? formatGrams(Math.floor((capturedMg * normBp) / 10000)) : "—"}</span>
             </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <label className="text-[var(--ink-3)]" htmlFor="issue-wastage-mode">Wastage regime</label>
+              <select
+                id="issue-wastage-mode"
+                value={wastageMode}
+                onChange={(e) => setWastageMode(e.target.value as typeof wastageMode)}
+                className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--ink)]"
+              >
+                <option value="PercentOfGross">PercentOfGross ({(normBp / 100).toFixed(2)}%)</option>
+                <option value="PercentOfFine">PercentOfFine (24K fine basis)</option>
+                <option value="ExtraTouchPpt">ExtraTouchPpt (Zaveri Fine Hisab)</option>
+                <option value="SetharamInKind">SetharamInKind (Coimbatore zero-cash)</option>
+              </select>
+            </div>
             <div className="mt-2 flex justify-between">
               <span className="text-[var(--ink-3)]">GST status</span>
               <span>{selectedKarigar?.gst_registered ? "GST-registered (5% SAC 9988)" : "Unregistered (0% · no Sec 9(4) RCM)"}</span>
@@ -277,17 +314,33 @@ export function LiveIssueCounter() {
           </div>
 
           {created ? (
-            <div className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-2)] p-4" data-testid="live-issue-created">
+            <div className="flex flex-col gap-3 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-2)] p-4" data-testid="live-issue-created">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
                 <CircleCheckFill width={16} height={16} className="text-[var(--variance-ok)]" />
                 Order {created.orderCode} issued · Event {created.eventId} queued for {selectedKarigar?.name}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <HashChip hash={created.hash} label={created.eventId} />
                 <LinkButton href="/karigar" size="sm" variant="secondary">
                   Co-sign on Karigar phone
                 </LinkButton>
               </div>
+              {transitPass ? (
+                <TransitQrCard
+                  challanSerial={transitPass.challan_serial}
+                  verifyToken={transitPass.qr_verify_token}
+                  shopName={transitPass.shop_name}
+                  shopGstin={transitPass.shop_gstin}
+                  karigarName={transitPass.karigar_name}
+                  orderCode={transitPass.order_code}
+                  grossMg={transitPass.gross_mg}
+                  fineMg={transitPass.fine_mg}
+                  finenessPpt={transitPass.fineness_ppt}
+                  taxableValuePaise={transitPass.taxable_value_paise}
+                  returnDueBy={transitPass.return_due_by}
+                  pdfHref={`/v1/transit-passes/${encodeURIComponent(transitPass.qr_verify_token)}/pdf`}
+                />
+              ) : null}
             </div>
           ) : (
             <Button size="lg" isDisabled={capturedMg === null || busy} onPress={() => void submitIssue()} data-testid="live-issue-submit">

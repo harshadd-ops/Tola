@@ -1,57 +1,54 @@
-import { Chip } from "@heroui/react";
-import { ArrowRight, Microphone, Pencil, ScalesBalanced } from "@gravity-ui/icons";
+import { ArrowRight } from "@gravity-ui/icons";
+import { PersonaAvatar, ScaleSourceChip } from "@/components/tola/Avatars";
 import { LinkButton } from "@/components/tola/LinkButton";
+import { TolaBalanceScene } from "@/components/three/TolaBalanceScene";
 import { HeroDevices } from "@/features/landing/HeroDevices";
 import { LedgerTicker } from "@/features/landing/LedgerTicker";
+import { WasmTamperPlayground } from "@/features/landing/WasmTamperPlayground";
+import { LedgerPipelineScrollSection } from "@/motion/gsapChoreography";
 import { MaskHeadline, Reveal, RevealGroup, RevealItem } from "@/motion/primitives";
 
-const STEPS = [
-  {
-    n: "01",
-    icon: ScalesBalanced,
-    title: "Weighed by the scale",
-    body: "The balance sends the figure in milligrams. Nobody types a weight, and the wastage norm is agreed before the gold leaves the counter.",
-  },
-  {
-    n: "02",
-    icon: Microphone,
-    title: "Heard in his language",
-    body: "Rafiq hears the challan read back in Bengali and says haan. His signature joins the jeweller's on the same line.",
-  },
-  {
-    n: "03",
-    icon: Pencil,
-    title: "Settled by both",
-    body: "Every Saturday the week is checked in code, not by AI. A flag is a question, not an accusation. Two ticks, then UPI.",
-  },
-];
-
 const STATS = [
-  { figure: "₹4–5 lakh", label: "of a jeweller's gold a karigar typically holds, against a notebook entry" },
-  { figure: "1 g ≈ ₹14,900", label: "the cost of a one-gram argument at today's 24K rate" },
-  { figure: "Month-end", label: "when wastage is usually argued over, long after anyone remembers" },
+  {
+    figure: "₹4.68 lakh",
+    label: "of 22K gold a karigar carries in one 40 g parcel at Dec 2026 IBJA bullion rates — usually against an unsigned paper parchi",
+  },
+  {
+    figure: "1 g ≈ ₹11,697",
+    label: "value of a single gram of 22K variance argued at month-end — nearly a month of an artisan's household savings",
+  },
+  {
+    figure: "0 of 14 ERPs",
+    label: "give the migrant karigar an uneditable cryptographic copy in his own language or a consented Work Passport",
+  },
 ];
 
-/** Landing (DESIGN §14.1): Sarvam's rhythm. Eyebrow → two-line headline → three sentences → two CTAs. */
 export default function Home() {
   return (
     <>
       <section className="relative overflow-hidden">
         <div className="arc-light" aria-hidden="true" />
-        <div className="relative mx-auto grid max-w-[1240px] items-center gap-12 px-4 pt-16 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+        <div className="relative mx-auto grid max-w-[1240px] items-center gap-12 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.08fr_1fr] lg:pt-20">
           <div>
-            <Chip variant="secondary" className="bg-[var(--card)]">
-              <Chip.Label className="font-mono text-[11px] tracking-wide uppercase">
-                Gold job-work ledger · Jeweltech PS 2.2
-              </Chip.Label>
-            </Chip>
-            <MaskHeadline as="h1" text="Two signatures on every gram." className="t-hero mt-6 max-w-[12ch] text-[var(--ink)]" />
-            <Reveal delay={0.25}>
-              <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-[var(--ink-2)]">
-                Weighed by the scale. Heard in his language. Signed by both. Tola replaces the paper chit between a
-                jeweller and the karigar he trusts with gold.
+            <div className="flex flex-wrap items-center gap-2.5">
+              <ScaleSourceChip source="serial" zeroPanVerified />
+              <span className="tabular-gram rounded-full border border-[var(--hairline-strong)] bg-[var(--card)] px-2.5 py-1 text-xs text-[var(--ink-2)]">
+                तोला · তোলা · ತೊಲ
+              </span>
+            </div>
+
+            <MaskHeadline
+              as="h1"
+              text="Two signatures on every gram."
+              className="t-hero mt-6 max-w-[12ch] text-[var(--ink)]"
+            />
+
+            <Reveal delay={0.2}>
+              <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-[var(--ink-2)]">
+                Weighed on a stamped Class II balance. Spoken back in Bengali, Hindi, Kannada, or Tamil. Signed by both hands, shielded in transit by an instant Rule 55 QR pass.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <LinkButton href="/stage" size="lg" testId="hero-play">
                   Play the week
                   <ArrowRight />
@@ -60,113 +57,144 @@ export default function Home() {
                   Explore as Suresh
                 </LinkButton>
               </div>
-              <p className="mt-6 text-xs text-[var(--ink-3)]">
-                No login. Synthetic data. 3 minutes, 13 beats, one order.
-              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-5 border-t border-[var(--hairline)] pt-5">
+                <PersonaAvatar
+                  archetype="saraf"
+                  name="Suresh Shetty"
+                  nativeName="ಸುರೇಶ್ ಶೆಟ್ಟಿ"
+                  keyFingerprint="8f3a..c9"
+                  haloState="signed"
+                  size="sm"
+                  showMeta
+                />
+                <PersonaAvatar
+                  archetype="karigar"
+                  name="Rafiq Sheikh"
+                  nativeName="রফিক শেখ"
+                  keyFingerprint="4b19..e2"
+                  haloState="signed"
+                  size="sm"
+                  showMeta
+                />
+              </div>
             </Reveal>
           </div>
-          <HeroDevices />
+
+          <div className="flex flex-col gap-5">
+            <HeroDevices />
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6">
-        <p className="t-label">The problem · Avenue Road to Bowbazar</p>
-        <MaskHeadline text="A gram of argument costs ₹14,900." className="t-section mt-3 max-w-2xl" />
-        <Reveal>
-          <p className="mt-4 max-w-2xl text-[var(--ink-2)]">
-            Wastage is agreed by word of mouth and settled at month end. When the numbers disagree, the karigar, the weaker
-            party, usually pays. No jewellery software gives him his own copy of the record.
-          </p>
-        </Reveal>
-        <RevealGroup className="mt-10 grid gap-4 md:grid-cols-3">
-          {STATS.map((s) => (
-            <RevealItem key={s.figure} className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-6">
-              <p className="t-metric text-[2rem] text-[var(--ink)]">{s.figure}</p>
-              <p className="mt-3 text-sm text-[var(--ink-3)]">{s.label}</p>
-            </RevealItem>
-          ))}
-        </RevealGroup>
+      {/* Screen 2: Real-World Market & Field Reality + Interactive 1-Tola Balance & Prism */}
+      <section className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <MaskHeadline
+              text="A one-gram argument costs a month of artisan savings."
+              className="t-section max-w-xl"
+            />
+            <Reveal>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--ink-2)]">
+                Across Avenue Road, Bowbazar, Zaveri Bazaar, and Coimbatore, gold moves on verbal wastage norms and month-end memory. When solder rework, stone weight, or transit checks collide, neither side holds neutral proof.
+              </p>
+            </Reveal>
+            <RevealGroup className="mt-8 grid gap-4 sm:grid-cols-3">
+              {STATS.map((s) => (
+                <RevealItem
+                  key={s.figure}
+                  className="rounded-[var(--r-md)] border border-[var(--hairline-strong)] bg-[var(--card)] p-5"
+                >
+                  <p className="tabular-gram text-xl font-semibold text-[var(--ink)]">{s.figure}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--ink-3)]">{s.label}</p>
+                </RevealItem>
+              ))}
+            </RevealGroup>
+          </div>
+
+          <TolaBalanceScene />
+        </div>
       </section>
 
+      {/* Screen 3: GSAP Choreographed Four-Stage Sovereign Pipeline */}
       <section className="border-y border-[var(--hairline)] bg-[var(--bg-2)]">
-        <div className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6">
-          <p className="t-label">How it works</p>
-          <MaskHeadline text="Three steps. Two people. One record." className="t-section mt-3" />
-          <RevealGroup className="mt-10 grid gap-4 md:grid-cols-3">
-            {STEPS.map(({ n, icon: Icon, title, body }) => (
-              <RevealItem key={n} className="flex flex-col rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-6">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm text-[var(--ink-3)]">{n}</span>
-                  <Icon width={20} height={20} className="text-[var(--ink-2)]" />
-                </div>
-                <h3 className="t-card mt-10 text-[var(--ink)]">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-3)]">{body}</p>
-              </RevealItem>
-            ))}
-          </RevealGroup>
+        <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6">
+          <MaskHeadline
+            text="Four deterministic steps. Zero AI math."
+            className="t-section max-w-2xl"
+          />
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--ink-2)]">
+            Every milligram, fineness point, wastage allowance, and GST rupee is computed in Rust integer arithmetic; Google ADK and Sarvam handle multilingual speech and neutral variance mediation behind human confirmation.
+          </p>
+          <div className="mt-10">
+            <LedgerPipelineScrollSection />
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6">
+      {/* Screen 4: Live Ledger Ticker + Client-Side Rust WASM Tamper Simulator */}
+      <section className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="t-label">The live ledger</p>
-            <MaskHeadline text="Every line, signed twice, chained." className="t-section mt-3" />
+            <MaskHeadline text="Every line, signed twice, verified in your browser." className="t-section" />
           </div>
           <LinkButton href="/ledger" variant="secondary">
-            Verify it yourself
+            Open full chain verifier
             <ArrowRight />
           </LinkButton>
         </div>
+
         <Reveal className="mt-8">
+          <WasmTamperPlayground />
+        </Reveal>
+
+        <Reveal className="mt-6">
           <LedgerTicker />
         </Reveal>
       </section>
 
+      {/* Screen 5: Dual Value Proposition */}
       <section className="mx-auto max-w-[1240px] px-4 pb-24 sm:px-6">
-        <p className="t-label">Two sides of the same gram</p>
-        <MaskHeadline text="Dispute insurance for the jeweller. A credit file for the karigar." className="t-section mt-3 max-w-3xl" />
-        <RevealGroup className="mt-10 grid gap-4 md:grid-cols-2">
+        <MaskHeadline
+          text="Transit & dispute shield for the shop. Formal credit proof for the karigar."
+          className="t-section max-w-3xl"
+        />
+        <RevealGroup className="mt-10 grid gap-5 md:grid-cols-2">
           <RevealItem className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-7">
-            <p className="t-label">Suresh Shetty · jeweller</p>
-            <h3 className="t-card mt-3">Nothing to argue about on Saturday evening.</h3>
+            <PersonaAvatar archetype="saraf" name="Suresh Shetty · Shetty Jewellers" haloState="signed" showMeta />
+            <h3 className="t-card mt-5">Ten seconds at the scale. Zero Saturday arguments.</h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--ink-3)]">
-              Every issue and return is on one signed line. The week is checked against the norm you both agreed, the flag
-              arrives the same week, and the GST job-work drafts are ready for your CA.
+              Every issue prints a QR-signed CGST Rule 55 Safe-Transit Pass, checks weekly variance against signed norms (PercentOfGross, ExtraTouchPpt, SetharamInKind), and prepares CA-ready SAC 9988 / unregistered job-work vouchers.
             </p>
-            <LinkButton href="/jeweller" variant="ghost" className="mt-5 -ml-3">
-              Open Suresh&apos;s console
-              <ArrowRight />
-            </LinkButton>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <LinkButton href="/jeweller" variant="secondary">
+                Open Jeweller Console
+                <ArrowRight />
+              </LinkButton>
+              <LinkButton href="/transit/TP-SHETTY-ORD14-DEMO" variant="ghost">
+                Inspect Rule 55 Transit Pass
+              </LinkButton>
+            </div>
           </RevealItem>
-          <RevealItem className="rounded-[var(--r-lg)] border border-[var(--gold-line)] bg-[var(--card)] p-7">
-            <p className="t-label">Rafiq Sheikh · karigar</p>
-            <h3 className="t-card mt-3">An honest record he can take to a lender.</h3>
+
+          <RevealItem className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-7">
+            <PersonaAvatar archetype="karigar" name="Rafiq Sheikh · रफ़ीक़ · রফিক" haloState="signed" showMeta />
+            <h3 className="t-card mt-5">Spoken in Bengali. Accepted by co-operative banks.</h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--ink-3)]">
-              194.000 g handled in 180 days, 13 of 14 orders on time, inside his wastage norm. He decides who sees it and for
-              how long. Tola does not score or lend.
+              Rafiq hears every gram in his own language, holds an uneditable mirror across all three shops he serves, and shares a consented, revocable Work Passport toward 5% PM Vishwakarma credit.
             </p>
-            <LinkButton href="/karigar" variant="ghost" className="mt-5 -ml-3">
-              Open Rafiq&apos;s phone
-              <ArrowRight />
-            </LinkButton>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <LinkButton href="/karigar" variant="secondary">
+                Open Karigar Mirror
+                <ArrowRight />
+              </LinkButton>
+              <LinkButton href="/karigar/passport" variant="ghost">
+                Build Work Passport
+              </LinkButton>
+            </div>
           </RevealItem>
         </RevealGroup>
-        <p className="mt-10 text-sm text-[var(--ink-3)]">
-          Built with Lyzr agents (Manager → Intake, Reconcile, Settle) · Voice by Sarvam AI (Saaras, Bulbul) · Ed25519 and
-          SHA-256 · HeroUI
-        </p>
-      </section>
-
-      <section className="relative overflow-hidden border-t border-[var(--hairline)]">
-        <div className="arc-light" style={{ top: "10%" }} aria-hidden="true" />
-        <div className="relative mx-auto flex max-w-[1240px] flex-col items-start gap-6 px-4 py-24 sm:px-6">
-          <MaskHeadline text="One week at Shetty Jewellers, in three minutes." className="t-section max-w-2xl" />
-          <LinkButton href="/stage" size="lg">
-            Play the week
-            <ArrowRight />
-          </LinkButton>
-        </div>
       </section>
     </>
   );

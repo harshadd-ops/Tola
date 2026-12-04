@@ -114,7 +114,16 @@ export function Stage() {
             </p>
           </div>
           <div className="ml-auto flex items-center gap-1.5">
-            <Chip size="sm" variant="secondary" className="hidden sm:inline-flex">
+            <LinkButton
+              href="/jeweller/issue"
+              size="sm"
+              variant="secondary"
+              testId="stage-unscripted-toggle"
+              className="hidden sm:inline-flex"
+            >
+              Live unscripted counter
+            </LinkButton>
+            <Chip size="sm" variant="secondary" className="hidden lg:inline-flex">
               <Chip.Label>No login · demo keys</Chip.Label>
             </Chip>
             <Button variant="ghost" size="sm" onPress={() => setShowRealVsMocked(true)} data-testid="open-real-vs-mocked">
