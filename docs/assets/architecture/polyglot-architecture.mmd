@@ -1,0 +1,25 @@
+graph TB
+  subgraph Edge["1. Edge Capture & Verifiers"]
+    Scale["Class II 1 mg Balance\nEssae 8N2 · Citizen LF CR · Mettler MT-SICS\nZPLP-1 Zero-Pan Lock"]
+    Web["apps/web (Next.js 16.5)\nHeroUI v3 · Three.js 1-Tola Prism · GSAP\n0.10 ms Browser WASM Verifier"]
+    Android["apps/android (1.66 MB APK)\nKotlin Compose · StrongBox + 64dp PIN\nUSB-OTG · BLE · LiteRT OCR · Glance"]
+  end
+  subgraph Core["2. Rust Mathematical & Crypto Source of Truth"]
+    Rust["crates/tola-ledger-core\nforbid(unsafe_code) · Zero Floats (i64 mg)\n4 Wastage Modes · NFC + RFC 8785 JCS + Ed25519"]
+    Wasm["packages/ledger-wasm\n39.60 KB gzipped"]
+    Jni["crates/tola-ledger-jni\nHardened JNI catch_unwind"]
+  end
+  subgraph Services["3. Cloud Edge & Governed Agentic Engine"]
+    Go["services/gateway-go\n<15 ms WS Dual-Sign Rooms\n800 syncs/s · 1 ms Circuit Breaker"]
+    Adk["services/ai-adk (Google ADK)\n5 Agents + request_confirmation() HITL\nSarvam Saaras v4 + Bulbul · Rs 16.48/mo"]
+    Db["PostgreSQL 16 + SQLite Outbox\nAppend-Only Triggers + FORCE RLS"]
+  end
+  Scale --> Web
+  Scale --> Android
+  Rust --> Wasm --> Web
+  Rust --> Jni --> Android
+  Web <--> Go
+  Android <--> Go
+  Go <--> Db
+  Go <--> Adk
+  Adk --> Db

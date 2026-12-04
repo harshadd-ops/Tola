@@ -555,7 +555,7 @@ def build_slide_06_architecture(prs):
         (84, 88, "slide06_layer_1.png", "BENCH & INPUT\nSOURCES", "arch_fill", 1.5),
         (182, 88, "slide06_layer_2.png", "CAPTURE & VOICE\nPIPELINE", "arch_fill", 1.5),
         (280, 152, "slide06_layer_3.png", "THE BRAIN\nLEDGER-CORE DAG", "core_fill", 2.25),
-        (442, 114, "slide06_layer_4.png", "LYZR AGENTIC\nSERVICES", "arch_fill", 1.5),
+        (442, 114, "slide06_layer_4.png", "GOOGLE ADK\nMULTI-AGENTS", "arch_fill", 1.5),
         (566, 76, "slide06_layer_5.png", "GOVERNANCE &\nTRUST", "arch_fill", 1.5),
         (652, 120, "slide06_layer_6.png", "ROLE EXPERIENCE\n& RAILS", "arch_fill", 1.5),
     ]
@@ -593,8 +593,8 @@ def build_slide_06_architecture(prs):
     add_text_box(slide, 325, 242, 1060, 22, text="Transforms raw scale frames and code-mixed speech into human-confirmed signed events (≤ 20 seconds).", font_name=FONT_UI, font_size=11, italic=True, color=C_SLATE, align=PP_ALIGN.CENTER)
 
     # Layer 3: THE BRAIN
-    left_pills = ["Integer Milligram Math (Zero Float)", "916 / 750 Fineness Conversion (ppt)", "Wastage Norm Engine (bps)"]
-    right_pills = ["M-05 Variance Rules (OVER_NORM)", "RFC 8785 Canonical JSON + SHA-256", "Dual Ed25519 Signature Verifier"]
+    left_pills = ["Rust Core: Zero-Float i64 mg", "4 Signed Wastage Modes (bps/ppt)", "ZPLP-1 Zero-Pan Anti-Fraud"]
+    right_pills = ["Unicode NFC + RFC 8785 JCS", "TOLA-ED25519-STRICT + Merkle", "39.6 KB WASM (0.10 ms Verify)"]
     for i, ltxt in enumerate(left_pills):
         py = 292 + i * 44
         add_styled_card(slide, 325, py, 255, 36, solid_fill=C_WHITE, solid_border=C_INDIGO, border_w=1.25, radius_adj=0.25)
@@ -645,14 +645,14 @@ def build_slide_06_architecture(prs):
         add_text_box(slide, ax + 8, 488, 186, 50, text=abody, font_name=FONT_UI, font_size=11.5, color=C_SLATE)
 
     # Layer 5: 6 Governance badges
-    govs = ["✓ Zero AI Math Invariant", "✓ Append-Only DB Triggers", "✓ DPDP Voice Consent Log", "✓ Tenant RLS Isolation", "✓ 500-Event CI Eval Gate", "✓ ₹38/mo AI Cost Cap"]
+    govs = ["✓ Zero AI Math Invariant", "✓ Append-Only DB Triggers", "✓ QR Rule 55 Safe-Transit", "✓ Force RLS Isolation", "✓ 180/180 AI Red-Team", "✓ ₹16.48/mo AI COGS"]
     for i, gtxt in enumerate(govs):
         gx = 325 + i * 178
         add_styled_card(slide, gx, 582, 168, 44, solid_fill=C_WHITE, solid_border=C_BORDER_LIGHT, border_w=1.25, radius_adj=0.2)
         add_text_box(slide, gx + 4, 584, 160, 40, text=gtxt, font_name=FONT_UI, font_size=11.5, bold=True, color=C_INK, align=PP_ALIGN.CENTER, v_anchor=MSO_ANCHOR.MIDDLE)
 
     # Layer 6: 4 Role consoles + protocol bar
-    roles = ["Jeweller Bench Console", "Karigar Voice PWA + IVR", "Lender Work Passport View", "Rule 55 GST Challan PDF"]
+    roles = ["Jeweller <10s Console", "Karigar 1.66 MB APK + PWA", "Lender WASM Passport", "Police QR Rule 55 Portal"]
     for i, rtxt in enumerate(roles):
         rx = 325 + i * 268
         add_styled_card(slide, rx, 664, 254, 46, solid_fill=C_WHITE, solid_border=C_INDIGO, border_w=1.25, radius_adj=0.18)
@@ -660,7 +660,7 @@ def build_slide_06_architecture(prs):
     add_styled_card(slide, 325, 720, 1060, 38, solid_fill=C_OUTCOME_BG, solid_border=C_BORDER_LIGHT, border_w=1.0, radius_adj=0.2)
     add_text_box(
         slide, 335, 722, 1040, 34,
-        text="FastAPI 0.115   |   PostgreSQL 16 (Append-Only)   |   Web Serial & Web Bluetooth   |   NPCI UPI Intent   |   Cloud Run (asia-south1)",
+        text="Rust Core (39.6 KB WASM)  |  Go Sync Gateway (800/s)  |  Google ADK + Sarvam  |  Kotlin 1.66 MB APK  |  Postgres 16 RLS",
         font_name=FONT_HEAD, font_size=12.5, bold=True, color=C_INDIGO, align=PP_ALIGN.CENTER, v_anchor=MSO_ANCHOR.MIDDLE
     )
 
@@ -670,47 +670,47 @@ def build_slide_07_tech_stack(prs):
     add_slide_title(slide, "TECHNOLOGY STACK", y_pt=14, font_size=44)
 
     cards = [
-        (36, 98, "slide07_cat_1.png", "Indic Voice & Vision AI", [
-            ("Speech-to-Text:", "Sarvam Saaras v3 (Bengali, Hindi, Kannada)"),
-            ("Text-to-Speech:", "Sarvam Bulbul v3 (warm read-back)"),
-            ("Fallback STT:", "Self-hosted IndicConformer 600M"),
-            ("Scale Vision:", "Gemini 2.5 Flash-Lite 7-segment OCR"),
-            ("Numeral Parser:", "Deterministic ratti/ana/tola/mg"),
+        (36, 98, "slide07_cat_1.png", "Indic Voice & Scale Vision", [
+            ("Speech-to-Text:", "Sarvam Saaras v4 (40 trade keyterms)"),
+            ("Text-to-Speech:", "Sarvam Bulbul TTS (bn/hi/kn/mr/ta)"),
+            ("Scale Vision:", "CameraX 1.7 + LiteRT 2.3 7-seg OCR"),
+            ("Zero-Pan Guard:", "4-State ZPLP-1 Anti-Tare-Fraud Lock"),
+            ("Numeral Armor:", "5-script Indic digit canonicalizer"),
         ]),
-        (492, 98, "slide07_cat_2.png", "Governed Agentic Layer", [
-            ("Orchestration:", "Lyzr Studio (Manager + 3 agents)"),
-            ("IntakeAgent:", "Slip & rework JSON extraction"),
-            ("ReconcileAgent:", "Slot-locked bilingual flag cards"),
-            ("SettleAgent:", "Settlement + Rule 55 challan"),
-            ("Guardrails:", "Zero-new-digit & blame filter"),
+        (492, 98, "slide07_cat_2.png", "Google ADK Multi-Agent Layer", [
+            ("Primary Engine:", "Google ADK + Gemini 2.5 Flash"),
+            ("Forensic Loop:", "LoopAgent + request_confirmation()"),
+            ("Dispute & Munim:", "Cross-lingual HITL + Edge Munim"),
+            ("Red-Team Evals:", "180/180 multilingual & injection pass"),
+            ("Monthly COGS:", "₹16.48 / karigar / mo (79% margin)"),
         ]),
-        (948, 98, "slide07_cat_3.png", "Backend & Ledger Core", [
-            ("API Runtime:", "Python 3.12 + FastAPI 0.115"),
-            ("Ledger Engine:", "Pure-Python integer mg (0 float)"),
-            ("Database:", "PostgreSQL 16 + append-only triggers"),
-            ("Cache / Queue:", "Upstash Redis + Cloudflare R2"),
-            ("Isolation:", "Row-Level Security (tenant_id)"),
+        (948, 98, "slide07_cat_3.png", "Rust Core & Go Sync Gateway", [
+            ("Rust Core:", "Zero-float i64 mg (#![forbid(unsafe)])"),
+            ("WASM & JNI:", "39.6 KB WASM (0.10ms) + Android JNI"),
+            ("Go Gateway:", "<15ms WS rooms · 800 syncs/s (-race)"),
+            ("Database:", "PostgreSQL 16 + immutability triggers"),
+            ("Isolation:", "ENABLE + FORCE Row-Level Security"),
         ]),
-        (36, 444, "slide07_cat_4.png", "Frontend & Workshop UX", [
-            ("Bench & Phone:", "Next.js 15 + React 19 + TypeScript"),
-            ("Offline Queue:", "IndexedDB + Service Worker PWA"),
-            ("Styling & UI:", "Tailwind CSS 4 + HeroUI / shadcn"),
-            ("Typography:", "Noto Sans Bengali / Devanagari + Mono"),
-            ("Live Stream:", "Server-Sent Events (SSE) timeline"),
+        (36, 444, "slide07_cat_4.png", "Web & 1.66 MB Android UX", [
+            ("Web Suite:", "Next.js 16.5 + HeroUI v3 + Three.js"),
+            ("Android APK:", "Kotlin Compose 1.66 MB + Glance Widget"),
+            ("Rouge-Proof:", "64dp PIN + StrongBox shared karkhana"),
+            ("Typography:", "Fraunces, Figtree, DM Mono + Fontsource"),
+            ("Accessibility:", "0 WCAG 2.2 AA errors · <100ms 4x CPU"),
         ]),
-        (492, 444, "slide07_cat_5.png", "Hardware, Telecom & DPI Rails", [
-            ("Wired Scale:", "Web Serial API (USB-OTG RS-232)"),
-            ("Wireless Scale:", "Web Bluetooth GATT (0x181D)"),
-            ("Feature Phone:", "Exotel / Twilio Missed-Call IVR"),
-            ("Labour Payout:", "NPCI UPI Deep-Link + Setu AA"),
-            ("Compliance:", "CGST Sec 143 / Rule 55 Challan PDF"),
+        (492, 444, "slide07_cat_5.png", "Hardware, Tax & Transit Rails", [
+            ("Wired Scales:", "Essae 8N2, Citizen LF CR, Mettler, Contech"),
+            ("Transit Shield:", "Instant QR Rule 55 + IT Sec 132(1) PDF"),
+            ("Tax & MSMED:", "SAC 9988 5%/0%, Sec 194C, 43B(h) pause"),
+            ("UPI Limits:", "NPCI OC-185B (₹1L P2P / ₹2L MCC 5944)"),
+            ("Evidence PDF:", "Bharatiya Sakshya Sec 63 Certificate"),
         ]),
         (948, 444, "slide07_cat_6.png", "Cryptography, Security & Ops", [
-            ("Signatures:", "Ed25519 (RFC 8032) via PyNaCl"),
-            ("Hash Chain:", "RFC 8785 JCS + SHA-256"),
-            ("Device Keys:", "WebCrypto + Cloud KMS envelope"),
-            ("Deploy & CI:", "Cloud Run (asia-south1) + GitHub CI"),
-            ("Observability:", "OpenTelemetry + 500-event eval"),
+            ("Signatures:", "TOLA-ED25519-STRICT + ES256 StrongBox"),
+            ("Hash Chain:", "Unicode NFC + RFC 8785 JCS + SHA-256"),
+            ("Checkpoints:", "RFC 6962 Binary Merkle Inclusion Proofs"),
+            ("Fuzzing & CI:", "51,000+ proptest runs + polyglot-ci.yml"),
+            ("Chaos Failover:", "1.0 ms circuit-breaker cached fallback"),
         ]),
     ]
     for cx, cy, cic, ctitle, rows in cards:
@@ -923,28 +923,28 @@ def build_slide_10_readiness_matrix(prs):
     ]
     rows_data = [
         [
-            ("USB, BLE & Camera Scale", "Works with ₹1,500–₹8,000 10 mg workshop scales."),
-            ("Dual Ed25519 Co-Sign", "Every row requires Jeweller + Karigar keys."),
-            ("CGST Sec 143 / Rule 55", "One-tap statutory job-work challan PDF."),
-            ("₹38 / Month AI Cost", "Per active bench across 120 monthly events."),
+            ("₹240 Legal Metrology Kit", "Read-only RS-232/BLE/OCR (Para 5(3)(vi)(b))."),
+            ("Dual Ed25519 + StrongBox", "Every row requires Jeweller + Karigar keys."),
+            ("QR Rule 55 Safe-Transit", "Instant PDF + IT Sec 132(1) WIP immunity."),
+            ("₹16.48 / Month AI COGS", "Google ADK + cached Sarvam (57% under cap)."),
         ],
         [
-            ("Bengali, Hindi, Kannada", "Code-mixed ratti/ana/tola & rework speech."),
-            ("RFC 8785 + SHA-256 Chain", "Tamper-evident hash chain with DB triggers."),
-            ("DPDP Act 2023 Consent", "Spoken language notice & signed consent hash."),
-            ("₹79 / Month Entry Plan", "52% gross margin even on starter tier."),
+            ("1.66 MB Android APK", "64dp Rouge-proof PIN on ₹6,999 2GB phones."),
+            ("NFC + JCS + Merkle Chain", "39.6 KB WASM verifies in 0.10 ms in browser."),
+            ("DPDP + BSA Sec 63 PDF", "Spoken consent & court-admissible schedule."),
+            ("₹99 / Active Karigar SaaS", "79.1% gross margin · Karigar ₹0 forever."),
         ],
         [
-            ("Offline IndexedDB Queue", "Zero bench downtime during power/net cuts."),
-            ("Zero-AI-Math Invariant", "100% deterministic integer milligram arithmetic."),
-            ("BIS HUID 2026 Alignment", "Ready for automated scale-to-portal rules."),
-            ("₹249 / Month Gaddi Pro", "85% gross margin with GST Challan & UPI."),
+            ("Offline Outbox + 800/s Go", "Zero bench downtime; 1ms AI failover."),
+            ("4 Regional Wastage Modes", "Gross %, Fine %, Extra Touch & Setharam."),
+            ("Sec 9(4), 194C & 43B(h)", "0% unreg GST, TDS & 14d dispute pause."),
+            ("₹1,499 Showroom Pro Cap", "76.1% gross margin up to 20 karigars."),
         ],
         [
-            ("Feature-Phone IVR Fallback", "Missed-call + Bulbul v3 callback + press 1."),
-            ("Neutral Bilingual Flags", "Zero blame words; 500-event CI eval gate."),
-            ("NBFC Work Passport", "Consented 7-day credential outside CICRA."),
-            ("JanAI Doot Distribution", "Zero-CAC rollout via Bullion & Karigar sanghs."),
+            ("6-Language Voice Layer", "bn, hi, kn, mr, ta + Glance home widget."),
+            ("180/180 AI Red-Team Gate", "0 unsanctioned digits · 0 blame tokens."),
+            ("Tier-A Work Passport", "7-day revocable link · 0 CICRA credit score."),
+            ("JanAI Doot ₹150 Bounty", "<1.9 mo CAC payback · k=1.35 referral loop."),
         ],
     ]
 
@@ -1096,12 +1096,12 @@ def build_slide_12_why_ready(prs):
     add_slide_title(slide, "WHY WE ARE READY?", y_pt=16, font_size=46)
 
     bullets = [
-        ("Built on Real Goldsmith Workshop Economics & Norms:",
-         "Every rule in Tola is anchored in how Indian gaddis actually work — 22K (916) and 18K (750) fineness, item-specific wastage norms (2.5% plain bangles to 5.5% filigree), katran scrap and nyara dust recovery, and CGST Section 143 / Rule 55 job-work challans."),
-        ("Working Dual-Track Codebase & Zero-Float Determinism:",
-         "We didn't build a slideware wrapper. Our shared ledger-core enforces integer-milligram conservation, RFC 8785 canonical JSON + SHA-256 hash chaining, dual Ed25519 co-signatures, and a 4-agent Lyzr pipeline where AI never computes or rounds a single milligram."),
-        ("Unit Economics & JanAI Doot Distribution That Scale:",
-         "At ₹38/month in AI + telecom cost per active bench against ₹79–₹249/month SaaS tiers, Tola is gross-margin positive from Day 1 — and spreads cluster-by-cluster through Bullion Associations and Bengali Karigar Sanghas at near-zero CAC."),
+        ("Grounded in 432 Real Field, Statutory & Hardware Sources (TRL-6):",
+         "Built for real Indian gaddis — 4 regional wastage modes (Gross %, Fine %, Extra Touch, Setharam), ZPLP-1 Zero-Pan scale lock, Instant QR CGST Rule 55 + IT Sec 132(1) Safe-Transit Pass, Rouge-proof 64dp PINs, and live IBJA Dec 2026 bullion calibration."),
+        ("Unified Polyglot Production Codebase & Zero-Float Determinism:",
+         "Rust ledger-core (#![forbid(unsafe_code)], 51,000+ proptest runs) compiles to a 39.6 KB WASM verifier (0.10 ms) & 1.66 MB Kotlin APK; Go handles 800 syncs/s with <15ms WS rooms; Google ADK passes 180/180 multilingual & red-team evals with zero AI math."),
+        ("79% Gross Margin Unit Economics & JanAI Doot Cluster Engine:",
+         "At ₹16.48/month AI + speech COGS against ₹99/active karigar/month SaaS (Karigar ₹0 forever) plus ₹150 flat FIU Work Passport pulls, Tola pays back ₹150 Doot bounties in <1.9 months across Avenue Road, Chickpet, Bowbazar, and Zaveri Bazaar."),
     ]
     for idx, (bhead, bbody) in enumerate(bullets):
         by = 118 + idx * 182
@@ -1158,6 +1158,8 @@ def export_pptx_to_pngs(pptx_path: Path, out_dir: Path):
 
     shutil.copy2(str(norm_path), str(pptx_path))
     shutil.copy2(str(norm_path), str(OUT_DOCS))
+    shutil.copy2(str(pdf_path), str(Path(PROJECT_ROOT) / "docs" / "00-overview" / "TOLA_Pitch_Deck.pdf"))
+    shutil.copy2(str(pdf_path), str(Path(PROJECT_ROOT) / "TOLA_Pitch_Deck.pdf"))
     if norm_path.exists():
         norm_path.unlink()
 

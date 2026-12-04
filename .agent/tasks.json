@@ -1,20 +1,20 @@
 {
   "project": "Tola Unified Sovereign Polyglot Monorepo",
-  "updated_at": "2026-12-04T03:52:00+05:30",
+  "updated_at": "2026-12-04T09:16:00+05:30",
   "tasks": [
     { "id": "P01", "title": "Deep Multi-Platform Scraping & Real Market Data (432 URLs)", "priority": 1, "passes": true },
     { "id": "P02", "title": "War Room Council 100-Pilot Blueprint, TRL-6 Spec & Mentor Playbook", "priority": 2, "passes": true },
     { "id": "P03", "title": "Weighing Hardware Protocols, ZPLP-1 Anti-Fraud, OCR & Bench Rig", "priority": 3, "passes": true },
     { "id": "P04", "title": "Polyglot Production Architecture & Monorepo Consolidation", "priority": 4, "passes": true },
-    { "id": "P05", "title": "Google ADK + GenAI SDK + Sarvam Multi-Agent Engine & HITL Guardrails", "priority": 5, "passes": false },
-    { "id": "P06", "title": "Rust Cryptographic & Integer-Milligram Ledger Core (WASM + JNI + PyO3 + proptest)", "priority": 6, "passes": false },
-    { "id": "P07", "title": "Go High-Throughput Sync Gateway, <15ms WebSocket Rooms & Postgres 16 RLS", "priority": 7, "passes": false },
-    { "id": "P08", "title": "GOAT Design System: Colour as Light, Bespoke Avatars, Three.js & GSAP", "priority": 8, "passes": false },
-    { "id": "P09", "title": "Next.js 16 Production Web Suite (Landing, Stage, Console, Karigar PWA, Lender WASM)", "priority": 9, "passes": false },
-    { "id": "P10", "title": "Native Kotlin + Jetpack Compose <8MB Low-Spec Android App", "priority": 10, "passes": false },
-    { "id": "P11", "title": "Ruthless Live Chromium Redline (7 Hairline UI + Unslop + Impeccable + 4x CPU + WCAG AA)", "priority": 11, "passes": false },
-    { "id": "P12", "title": "Exhaustive Testing, Digital Twins, Chaos, k6 Load, 180-Case Eval & Security/Bugbot", "priority": 12, "passes": false },
-    { "id": "P13", "title": "Second War Room Hostile-Judge Re-Audit, 140-Skill Ledger & 100-Pilot Kit", "priority": 13, "passes": false },
-    { "id": "P14", "title": "Championship Retina Assets, Evidence PDF, Dec 13 Submission, Deck, Film & 10x Rehearsal", "priority": 14, "passes": false }
+    { "id": "P05", "title": "Google ADK + GenAI SDK + Sarvam Multi-Agent Engine & HITL Guardrails", "priority": 5, "passes": true },
+    { "id": "P06", "title": "Rust Cryptographic & Integer-Milligram Ledger Core (WASM + JNI + PyO3 + proptest)", "priority": 6, "passes": true },
+    { "id": "P07", "title": "Go High-Throughput Sync Gateway, <15ms WebSocket Rooms & Postgres 16 RLS", "priority": 7, "passes": true },
+    { "id": "P08", "title": "GOAT Design System: Colour as Light, Bespoke Avatars, Three.js & GSAP", "priority": 8, "passes": true },
+    { "id": "P09", "title": "Next.js 16 Production Web Suite (Landing, Stage, Console, Karigar PWA, Lender WASM)", "priority": 9, "passes": true },
+    { "id": "P10", "title": "Native Kotlin + Jetpack Compose <8MB Low-Spec Android App", "priority": 10, "passes": true },
+    { "id": "P11", "title": "Ruthless Live Chromium Redline (7 Hairline UI + Unslop + Impeccable + 4x CPU + WCAG AA)", "priority": 11, "passes": true },
+    { "id": "P12", "title": "Exhaustive Testing, Digital Twins, Chaos, k6 Load, 180-Case Eval & Security/Bugbot", "priority": 12, "passes": true },
+    { "id": "P13", "title": "Second War Room Hostile-Judge Re-Audit, 140-Skill Ledger & 100-Pilot Kit", "priority": 13, "passes": true },
+    { "id": "P14", "title": "Championship Retina Assets, Evidence PDF, Dec 13 Submission, Deck, Film & 10x Rehearsal", "priority": 14, "passes": true }
   ]
 }

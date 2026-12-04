@@ -1,0 +1,352 @@
+# Tola · scalable track CI
+# Lint -> test -> build -> security scan (-> evals run in evals.yml) -> preview deploy.
+# Docs: implementation/scalable/docs/CICD.md
+name: scalable-ci
+
+on:
+  pull_request:
+    paths:
+      - "implementation/scalable/**"
+      - "api/openapi.yaml"
+      - ".github/workflows/scalable-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "implementation/scalable/**"
+      - "api/openapi.yaml"
+      - ".github/workflows/scalable-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: scalable-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  WORKDIR: implementation/scalable
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12.14.0"
+  PYTHON_VERSION: "3.12"
+  UV_VERSION: "0.13.4"
+  GCP_REGION: asia-south1
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Detect which parts of the monorepo exist yet (the repo starts as a skeleton),
+  # so CI stays green while packages are being scaffolded.
+  # ---------------------------------------------------------------------------
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      has_node: ${{ steps.d.outputs.has_node }}
+      has_api: ${{ steps.d.outputs.has_api }}
+      has_worker: ${{ steps.d.outputs.has_worker }}
+      has_ledger: ${{ steps.d.outputs.has_ledger }}
+      has_e2e: ${{ steps.d.outputs.has_e2e }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: d
+        working-directory: ${{ env.WORKDIR }}
+        run: |
+          echo "has_node=$([ -f package.json ] && [ -f pnpm-lock.yaml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_api=$([ -f services/api/pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_worker=$([ -f services/worker/pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_ledger=$([ -f packages/ledger-core/pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_e2e=$([ -f tests/e2e/playwright.config.ts ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------------
+  # Node / pnpm: apps/web (Next.js 16.4 PWA), packages/ui
+  # ---------------------------------------------------------------------------
+  web:
+    needs: detect
+    if: needs.detect.outputs.has_node == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ env.WORKDIR }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: ${{ env.WORKDIR }}/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (eslint) + format check
+        run: pnpm -r --if-present lint
+      - name: Typecheck (tsc --noEmit)
+        run: pnpm -r --if-present typecheck
+      - name: Unit tests (Vitest 5)
+        run: pnpm -r --if-present test -- --coverage
+      - name: Build (next build)
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+          NEXT_PUBLIC_DEMO_MODE: "false"
+        run: pnpm -r --if-present build
+      - name: Bundle budget (first-load JS <= 180 kB gz on /karigar)
+        run: pnpm --filter web --if-present size-check
+
+  # ---------------------------------------------------------------------------
+  # Python: services/api, services/worker, packages/ledger-core
+  # ---------------------------------------------------------------------------
+  python:
+    needs: detect
+    if: needs.detect.outputs.has_api == 'true' || needs.detect.outputs.has_worker == 'true' || needs.detect.outputs.has_ledger == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [packages/ledger-core, services/api, services/worker]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tola
+          POSTGRES_PASSWORD: tola
+          POSTGRES_DB: tola_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tola" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://tola:tola@localhost:5432/tola_test
+      REDIS_URL: redis://localhost:6379/0
+      AI_FALLBACK_MODE: cached        # never call Lyzr/Sarvam from unit tests
+      TOLA_SERVER_SIGNING_KEY: ci-only-not-a-secret-0000000000000000000000000000000000000000
+    steps:
+      - uses: actions/checkout@v7
+      - name: Skip if package not scaffolded yet
+        id: exists
+        run: |
+          if [ -f "${WORKDIR}/${{ matrix.pkg }}/pyproject.toml" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: astral-sh/setup-uv@v10
+        if: steps.exists.outputs.ok == 'true'
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install
+        if: steps.exists.outputs.ok == 'true'
+        working-directory: ${{ env.WORKDIR }}/${{ matrix.pkg }}
+        run: uv sync --frozen --all-extras --dev
+      - name: Ruff lint + format check
+        if: steps.exists.outputs.ok == 'true'
+        working-directory: ${{ env.WORKDIR }}/${{ matrix.pkg }}
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Mypy (strict)
+        if: steps.exists.outputs.ok == 'true'
+        working-directory: ${{ env.WORKDIR }}/${{ matrix.pkg }}
+        run: uv run mypy --strict .
+      - name: Alembic migrations apply cleanly (up, down, up)
+        if: steps.exists.outputs.ok == 'true' && matrix.pkg == 'services/api'
+        working-directory: ${{ env.WORKDIR }}/${{ matrix.pkg }}
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Pytest (coverage gate 85% ledger-core, 75% others)
+        if: steps.exists.outputs.ok == 'true'
+        working-directory: ${{ env.WORKDIR }}/${{ matrix.pkg }}
+        run: |
+          MIN=75; [ "${{ matrix.pkg }}" = "packages/ledger-core" ] && MIN=85
+          uv run pytest -q --cov --cov-report=xml --cov-fail-under=$MIN
+      - name: Contract tests vs api/openapi.yaml (Schemathesis)
+        if: steps.exists.outputs.ok == 'true' && matrix.pkg == 'services/api'
+        working-directory: ${{ env.WORKDIR }}/${{ matrix.pkg }}
+        run: |
+          uv run uvicorn app.main:app --port 8000 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/v1/health && break; sleep 1; done
+          uv run schemathesis run "${GITHUB_WORKSPACE}/api/openapi.yaml" --url http://localhost:8000 --checks all --max-examples 25 --exclude-path-regex '^/v1/demo/'
+
+  # ---------------------------------------------------------------------------
+  # End-to-end: Playwright against web + api on the runner
+  # ---------------------------------------------------------------------------
+  e2e:
+    needs: [detect, web, python]
+    if: needs.detect.outputs.has_e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: tola, POSTGRES_PASSWORD: tola, POSTGRES_DB: tola_e2e }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tola" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://tola:tola@localhost:5432/tola_e2e
+      AI_FALLBACK_MODE: cached
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: ${{ env.WORKDIR }}/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10
+        with: { version: "${{ env.UV_VERSION }}", python-version: "${{ env.PYTHON_VERSION }}" }
+      - working-directory: ${{ env.WORKDIR }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          (cd services/api && uv sync --frozen && uv run alembic upgrade head && uv run python -m app.seed --profile e2e)
+          (cd services/api && uv run uvicorn app.main:app --port 8000 &)
+          pnpm --filter web build && (pnpm --filter web start -p 3000 &)
+          npx wait-on -t 60000 http://localhost:8000/v1/health http://localhost:3000
+          pnpm exec playwright test -c tests/e2e/playwright.config.ts
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: ${{ env.WORKDIR }}/tests/e2e/playwright-report
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Security: secrets (gitleaks), deps + IaC + container config (trivy)
+  # ---------------------------------------------------------------------------
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Gitleaks (secret scan, full history of the PR)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+      # Pin third-party scanners by commit SHA in production (see CICD.md §6).
+      - name: Trivy filesystem scan (deps, secrets, misconfig incl. Terraform + Dockerfiles)
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          scan-type: fs
+          scan-ref: implementation/scalable
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          format: sarif
+          output: trivy-fs.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
+
+  # ---------------------------------------------------------------------------
+  # Container build check (no push) + image scan
+  # ---------------------------------------------------------------------------
+  images:
+    needs: [detect, web, python]
+    if: always() && !failure() && !cancelled() && (needs.detect.outputs.has_node == 'true' || needs.detect.outputs.has_api == 'true')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        svc: [web, api, worker]
+    steps:
+      - uses: actions/checkout@v7
+      - id: df
+        run: |
+          f="${WORKDIR}/infra/docker/${{ matrix.svc }}.Dockerfile"
+          if [ -f "$f" ]; then echo "file=$f" >> "$GITHUB_OUTPUT"; echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: docker/setup-buildx-action@v4
+        if: steps.df.outputs.ok == 'true'
+      - uses: docker/build-push-action@v7
+        if: steps.df.outputs.ok == 'true'
+        with:
+          context: ${{ env.WORKDIR }}
+          file: ${{ steps.df.outputs.file }}
+          push: false
+          load: true
+          tags: tola-${{ matrix.svc }}:ci
+          cache-from: type=gha,scope=${{ matrix.svc }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.svc }}
+      - name: Trivy image scan
+        if: steps.df.outputs.ok == 'true'
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: tola-${{ matrix.svc }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # ---------------------------------------------------------------------------
+  # Preview deploy (same-repo PRs only): tagged, zero-traffic Cloud Run revision
+  # in the DEV project. URL: https://pr-<n>---tola-web-<hash>.a.run.app
+  # ---------------------------------------------------------------------------
+  preview:
+    needs: [images, security]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.GCP_WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    env:
+      REGISTRY: asia-south1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/tola
+      TAG: pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+      - uses: docker/setup-buildx-action@v4
+      - name: Build & push preview images
+        run: |
+          for svc in web api; do
+            docker buildx build --push \
+              -f "${WORKDIR}/infra/docker/${svc}.Dockerfile" \
+              -t "${REGISTRY}/${svc}:${TAG}-${GITHUB_SHA}" "${WORKDIR}"
+          done
+      - id: api
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-api
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.REGISTRY }}/api:${{ env.TAG }}-${{ github.sha }}
+          tag: ${{ env.TAG }}
+          no_traffic: true
+      - id: web
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-web
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.REGISTRY }}/web:${{ env.TAG }}-${{ github.sha }}
+          tag: ${{ env.TAG }}
+          no_traffic: true
+          env_vars: |
+            NEXT_PUBLIC_API_URL=${{ steps.api.outputs.url }}
+      - name: Comment preview URL
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `Preview (dev, zero-traffic tag \`${process.env.TAG}\`):\n- web: ${{ steps.web.outputs.url }}\n- api: ${{ steps.api.outputs.url }}/v1/health`
+            })

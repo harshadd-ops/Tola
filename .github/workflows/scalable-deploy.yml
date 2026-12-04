@@ -1,0 +1,300 @@
+# Tola · scalable track deploy to GCP asia-south1 (Mumbai)
+# Tags:  v1.2.3-rc.N -> staging only
+#        v1.2.3      -> staging, then prod (manual approval on the `prod` GitHub environment)
+# Rollback: run this workflow manually with an older tag (images are immutable and kept 180 days).
+# Auth:  GitHub OIDC -> GCP Workload Identity Federation (no JSON service-account keys anywhere)
+# Docs:  implementation/scalable/docs/CICD.md · DEPLOYMENT.md
+name: scalable-deploy
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing image tag to (re)deploy, e.g. v1.4.2. Rollback = redeploy an older tag."
+        required: true
+      environment:
+        description: "Target environment"
+        required: true
+        default: staging
+        type: choice
+        options: [staging, prod]
+      skip_migrations:
+        description: "Skip Alembic job (use for rollbacks: schema is expand/contract, older code runs on newer schema)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: scalable-deploy
+  cancel-in-progress: false   # never cancel a half-finished deploy
+
+permissions:
+  contents: read
+  id-token: write             # required for OIDC -> Workload Identity
+
+env:
+  WORKDIR: implementation/scalable
+  GCP_REGION: asia-south1
+  AR_REPO: tola
+  IMAGE_TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Build once, deploy the same digest everywhere.
+  # ---------------------------------------------------------------------------
+  build:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: build            # vars: GCP_WIF_PROVIDER, GCP_BUILD_SA, GCP_ARTIFACT_PROJECT
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        svc: [web, api, worker]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BUILD_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: gcloud auth configure-docker ${{ env.GCP_REGION }}-docker.pkg.dev --quiet
+      - uses: docker/setup-buildx-action@v4
+      - name: Build & push ${{ matrix.svc }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ env.WORKDIR }}
+          file: ${{ env.WORKDIR }}/infra/docker/${{ matrix.svc }}.Dockerfile
+          push: true
+          provenance: true
+          sbom: true
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            TOLA_VERSION=${{ env.IMAGE_TAG }}
+          tags: |
+            ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_ARTIFACT_PROJECT }}/${{ env.AR_REPO }}/${{ matrix.svc }}:${{ env.IMAGE_TAG }}
+            ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_ARTIFACT_PROJECT }}/${{ env.AR_REPO }}/${{ matrix.svc }}:sha-${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.svc }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.svc }}
+      - name: Trivy image gate (CRITICAL, fixable)
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_ARTIFACT_PROJECT }}/${{ env.AR_REPO }}/${{ matrix.svc }}:${{ env.IMAGE_TAG }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # ---------------------------------------------------------------------------
+  # STAGING
+  # ---------------------------------------------------------------------------
+  deploy-staging:
+    needs: build
+    if: >-
+      always() &&
+      ((github.event_name == 'push' && needs.build.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging'))
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.web.outputs.url }}
+    timeout-minutes: 30
+    env:
+      IMG: asia-south1-docker.pkg.dev/${{ vars.GCP_ARTIFACT_PROJECT }}/tola
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      # 1. Migrations (expand-only) as a Cloud Run job, before any new code takes traffic.
+      - name: Alembic migrate (Cloud Run job tola-migrate)
+        if: github.event_name == 'push' || inputs.skip_migrations == false
+        run: |
+          gcloud run jobs update tola-migrate \
+            --region "$GCP_REGION" \
+            --image "$IMG/api:$IMAGE_TAG" \
+            --command "alembic" --args "upgrade,head" \
+            --set-cloudsql-instances "${{ vars.CLOUDSQL_CONNECTION_NAME }}" \
+            --set-secrets "DATABASE_URL=tola-database-url:latest" \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --max-retries 0 --task-timeout 900s
+          gcloud run jobs execute tola-migrate --region "$GCP_REGION" --wait
+
+      # 2. Deploy new revisions with zero traffic, tagged `candidate`.
+      - id: api
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-api
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMG }}/api:${{ env.IMAGE_TAG }}
+          tag: candidate
+          no_traffic: true
+          env_vars: |
+            TOLA_VERSION=${{ env.IMAGE_TAG }}
+          env_vars_update_strategy: merge
+      - id: worker
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-worker
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMG }}/worker:${{ env.IMAGE_TAG }}
+          tag: candidate
+          no_traffic: true
+      - id: web
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-web
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMG }}/web:${{ env.IMAGE_TAG }}
+          tag: candidate
+          no_traffic: true
+
+      # 3. Smoke test the candidate URLs (health, hash-chain verify on seeded ledger, read-back in cached mode).
+      - name: Smoke test candidate
+        env:
+          API: ${{ steps.api.outputs.url }}
+          WEB: ${{ steps.web.outputs.url }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(gcloud auth print-identity-token)
+          curl -sf -H "Authorization: Bearer $TOKEN" "$API/v1/health" | tee /dev/stderr | grep -q '"status":"ok"'
+          curl -sf -H "Authorization: Bearer $TOKEN" "$API/v1/health?deep=1" | grep -q '"db":"ok"'
+          curl -sf -o /dev/null -w "%{http_code}\n" "$WEB/" | grep -q 200
+
+      # 4. Shift 100% traffic (staging has no canary).
+      - name: Promote candidate to 100%
+        run: |
+          for s in tola-api tola-worker tola-web; do
+            gcloud run services update-traffic "$s" --region "$GCP_REGION" --to-tags candidate=100
+          done
+
+  # ---------------------------------------------------------------------------
+  # PROD: only for non-rc tags; gated by required reviewers on the `prod` environment.
+  # Canary 10% -> watch SLO for 15 min -> 100%.
+  # ---------------------------------------------------------------------------
+  deploy-prod:
+    needs: deploy-staging
+    if: >-
+      always() &&
+      ((github.event_name == 'push' && needs.deploy-staging.result == 'success' && !contains(github.ref_name, '-rc')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.environment == 'prod'))
+    runs-on: ubuntu-latest
+    environment:
+      name: prod
+      url: https://app.tola.in   # placeholder domain (not registered yet; owner: Ops lead, by 15 Nov 2026)
+    timeout-minutes: 60
+    env:
+      IMG: asia-south1-docker.pkg.dev/${{ vars.GCP_ARTIFACT_PROJECT }}/tola
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Record current revisions (for rollback)
+        id: prev
+        run: |
+          for s in tola-api tola-worker tola-web; do
+            r=$(gcloud run services describe "$s" --region "$GCP_REGION" --format='value(status.traffic[0].revisionName)')
+            echo "${s//-/_}=$r" >> "$GITHUB_OUTPUT"
+            echo "$s currently serving $r"
+          done
+
+      - name: Pre-migration backup marker (on-demand Cloud SQL backup)
+        if: github.event_name == 'push' || inputs.skip_migrations == false
+        run: |
+          gcloud sql backups create --instance "${{ vars.CLOUDSQL_INSTANCE }}" \
+            --description "pre-deploy ${IMAGE_TAG} ${GITHUB_SHA::7}"
+
+      - name: Alembic migrate (Cloud Run job tola-migrate)
+        if: github.event_name == 'push' || inputs.skip_migrations == false
+        run: |
+          gcloud run jobs update tola-migrate \
+            --region "$GCP_REGION" \
+            --image "$IMG/api:$IMAGE_TAG" \
+            --command "alembic" --args "upgrade,head" \
+            --set-cloudsql-instances "${{ vars.CLOUDSQL_CONNECTION_NAME }}" \
+            --set-secrets "DATABASE_URL=tola-database-url:latest" \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --max-retries 0 --task-timeout 900s
+          gcloud run jobs execute tola-migrate --region "$GCP_REGION" --wait
+
+      - id: api
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-api
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMG }}/api:${{ env.IMAGE_TAG }}
+          tag: candidate
+          no_traffic: true
+          env_vars: |
+            TOLA_VERSION=${{ env.IMAGE_TAG }}
+          env_vars_update_strategy: merge
+      - id: worker
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-worker
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMG }}/worker:${{ env.IMAGE_TAG }}
+          tag: candidate
+          no_traffic: true
+      - id: web
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: tola-web
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMG }}/web:${{ env.IMAGE_TAG }}
+          tag: candidate
+          no_traffic: true
+
+      - name: Smoke test candidate
+        env:
+          API: ${{ steps.api.outputs.url }}
+          WEB: ${{ steps.web.outputs.url }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(gcloud auth print-identity-token)
+          curl -sf -H "Authorization: Bearer $TOKEN" "$API/v1/health?deep=1" | grep -q '"db":"ok"'
+          curl -sf -o /dev/null "$WEB/"
+
+      - name: Canary 10% (api + web); worker stays on old revision until promote
+        run: |
+          gcloud run services update-traffic tola-api --region "$GCP_REGION" \
+            --to-tags candidate=10
+          gcloud run services update-traffic tola-web --region "$GCP_REGION" \
+            --to-tags candidate=10
+
+      - name: Watch canary for 15 min (5xx ratio < 1%, p95 < 800 ms)
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 15); do
+            sleep 60
+            ERR=$(gcloud logging read \
+              'resource.type="cloud_run_revision" AND resource.labels.service_name="tola-api" AND labels."run.googleapis.com/tag"="candidate" AND httpRequest.status>=500' \
+              --freshness=2m --format='value(timestamp)' | wc -l)
+            echo "minute $i: candidate 5xx in last 2m = $ERR"
+            if [ "$ERR" -gt 5 ]; then echo "::error::Canary 5xx threshold breached"; exit 1; fi
+          done
+
+      - name: Promote to 100%
+        run: |
+          for s in tola-api tola-worker tola-web; do
+            gcloud run services update-traffic "$s" --region "$GCP_REGION" --to-tags candidate=100
+          done
+
+      - name: Automatic rollback on failure
+        if: failure()
+        run: |
+          gcloud run services update-traffic tola-api    --region "$GCP_REGION" --to-revisions "${{ steps.prev.outputs.tola_api }}=100"    || true
+          gcloud run services update-traffic tola-worker --region "$GCP_REGION" --to-revisions "${{ steps.prev.outputs.tola_worker }}=100" || true
+          gcloud run services update-traffic tola-web    --region "$GCP_REGION" --to-revisions "${{ steps.prev.outputs.tola_web }}=100"    || true
+          echo "::warning::Rolled back traffic. Schema is expand-only, so no DB rollback is needed. See RUNBOOK.md §5.1."
