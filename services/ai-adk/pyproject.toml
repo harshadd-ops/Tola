@@ -5,7 +5,7 @@ description = "Tola demo API: FastAPI + SQLite, ledger-core (integer mg, hash ch
 requires-python = ">=3.12"
 license = { text = "Proprietary (hackathon prototype)" }
 dependencies = [
-  "fastapi==0.153.0",
+  "fastapi==0.165.0",
   "pydantic==2.14.1",
   "pydantic-settings==2.16.1",
   "uvicorn[standard]==0.54.0",
