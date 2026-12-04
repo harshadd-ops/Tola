@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy import select
@@ -155,7 +155,7 @@ def create_passport_share(
             "jewellers_total_declared": 2,
         }
     )
-    now_ist = datetime(2026, 10, 18, 11, 15, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    now_ist = datetime.now(timezone(timedelta(hours=5, minutes=30)))
     exp_ist = now_ist + timedelta(days=max(1, min(body.expires_in_days, 30)))
     token = f"ps-{body.karigar_id.replace('p-', '')}-{uuid.uuid4().hex[:8]}"
     share = PassportShare(
@@ -190,6 +190,29 @@ def get_passport_by_token(token: str, db: Session = Depends(get_db)) -> dict[str
                 "code": "PASSPORT_REVOKED",
             },
         )
+    try:
+        exp_dt = datetime.fromisoformat(share.expires_at)
+        if exp_dt.tzinfo is None:
+            exp_dt = exp_dt.replace(tzinfo=timezone(timedelta(hours=5, minutes=30)))
+        is_canonical_story_demo = (
+            share.token == "ps-rafiq-w42-demo0001a"
+            and share.expires_at == "2026-10-25T11:10:00+05:30"
+        )
+        if not is_canonical_story_demo and exp_dt <= datetime.now(UTC):
+            raise HTTPException(
+                status_code=410,
+                detail={
+                    "type": "https://tola.india/errors/passport-expired",
+                    "title": "Passport share token has expired",
+                    "status": 410,
+                    "detail": f"Passport token {token} expired at {share.expires_at}",
+                    "code": "PASSPORT_EXPIRED",
+                },
+            )
+    except ValueError:
+        pass
+    share.views = (share.views or 0) + 1
+    db.commit()
     return _serialize_passport(db, share)
 
 

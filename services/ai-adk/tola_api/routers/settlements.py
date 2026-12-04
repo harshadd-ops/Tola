@@ -222,6 +222,7 @@ def approve_settlement(
     if stl.jeweller_approved and stl.karigar_approved and not stl.event_id:
         ev_id = f"STL-{uuid.uuid4().hex[:6].upper()}"
         summary = json.loads(stl.summary_json)
+        orders_closed = [str(c) for c in (summary.get("orders_closed") or [])]
         append_chained_event(
             db,
             event_id=ev_id,
@@ -233,6 +234,7 @@ def approve_settlement(
             jeweller_signer_id="p-suresh",
             payload={
                 "settlement_id": stl.id,
+                "orders_closed": orders_closed,
                 "payable_paise": summary.get("net_upi_payable_paise") or summary.get("payable_paise", 0),
                 "carried_shortfall_mg": summary.get("carried_shortfall_mg", 0),
             },
@@ -241,6 +243,17 @@ def approve_settlement(
         )
         stl.event_id = ev_id
         stl.status = "APPROVED"
+        if orders_closed:
+            settled_orders = db.scalars(
+                select(Order).where(
+                    Order.shop_id == stl.shop_id,
+                    Order.karigar_id == stl.karigar_id,
+                    Order.is_history.is_(False),
+                    Order.code.in_(orders_closed),
+                )
+            ).all()
+            for settled_order in settled_orders:
+                settled_order.status = "SETTLED"
     db.commit()
     return _serialize_settlement(db, stl)
 

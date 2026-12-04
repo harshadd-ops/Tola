@@ -73,6 +73,8 @@ def append_chained_event(
     payload: dict[str, Any],
     sign_jeweller: bool = True,
     sign_karigar: bool = True,
+    jeweller_sig_hex: str | None = None,
+    karigar_sig_hex: str | None = None,
 ) -> LedgerEvent:
     """Append an event to `karigar_id`'s hash chain and optionally sign for demo personas."""
     last_ev = db.scalar(
@@ -99,17 +101,24 @@ def append_chained_event(
     server_kp = derive_server_keypair(settings.tola_server_signing_key)
     server_sig = sign_event_hash(server_kp.seed_hex, ev_hash)
 
-    j_sig: str | None = None
-    k_sig: str | None = None
+    j_sig: str | None = jeweller_sig_hex
+    k_sig: str | None = karigar_sig_hex
 
-    if sign_jeweller:
+    if j_sig is None and sign_jeweller:
         j_kp = derive_demo_keypair(jeweller_signer_id)
         j_sig = sign_event_hash(j_kp.seed_hex, ev_hash)
-    if sign_karigar:
+    if k_sig is None and sign_karigar:
         k_kp = derive_demo_keypair(karigar_id)
         k_sig = sign_event_hash(k_kp.seed_hex, ev_hash)
 
-    status = "committed" if (j_sig and k_sig) else "pending_karigar"
+    if j_sig and k_sig:
+        status = "committed"
+    elif j_sig:
+        status = "pending_karigar"
+    elif k_sig:
+        status = "pending_jeweller"
+    else:
+        status = "pending_signatures"
 
     row = LedgerEvent(
         id=event_id,

@@ -27,6 +27,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
+from tola_api.config import settings
 from tola_api.ledger_core.canonical import canonical_bytes
 from tola_api.ledger_core.signing import derive_server_keypair, sign_event_hash
 
@@ -102,7 +103,7 @@ def build_transit_pass_payload(
     }
     jcs_bytes = canonical_bytes(unsigned_core)
     payload_hash_hex = hashlib.sha256(jcs_bytes).hexdigest()
-    server_kp = derive_server_keypair()
+    server_kp = derive_server_keypair(settings.tola_server_signing_key)
     server_sig = sign_event_hash(server_kp.seed_hex, payload_hash_hex)
     verify_token = f"TP-{payload_hash_hex[:20].upper()}"
 

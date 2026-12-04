@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -60,8 +60,35 @@ class EventCreateRequest(BaseModel):
     payload: dict[str, Any] | None = None
     jeweller_sig: str | None = None
     karigar_sig: str | None = None
-    auto_sign_jeweller: bool = False
+    wastage_mode: Literal["PercentOfGross", "PercentOfFine", "ExtraTouchPpt", "SetharamInKind"] | None = None
+    auto_sign_jeweller: bool = True
     auto_sign_karigar: bool = False
+
+
+class SyncDraftItem(BaseModel):
+    event_id: str = Field(..., min_length=1)
+    pair_id: str | None = None
+    shop_id: str = "shop-shetty"
+    karigar_id: str = Field(..., min_length=1)
+    order_id: str | None = None
+    event_type: str = "DISPUTE_OPEN"
+    weight_mg: int = Field(default=0, ge=0)
+    fineness_ppt: int = Field(default=916, ge=1, le=1000)
+    note: str = ""
+    queued_at: str | None = None
+    occurred_at: str | None = None
+    payload: dict[str, Any] | None = None
+    payload_hash_hex: str | None = None
+    event_hash_hex: str | None = None
+    karigar_pubkey_hex: str | None = None
+    karigar_sig_hex: str | None = None
+    jeweller_signer_id: str | None = None
+    jeweller_pubkey_hex: str | None = None
+    jeweller_sig_hex: str | None = None
+
+
+class SyncBatchRequest(BaseModel):
+    items: list[SyncDraftItem] = Field(default_factory=list)
 
 
 class SignatureCreateRequest(BaseModel):

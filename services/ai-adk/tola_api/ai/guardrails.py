@@ -93,9 +93,14 @@ class GuardrailVerdict:
     offending_tokens: tuple[str, ...] = ()
 
 
+def strip_format_chars(text: str) -> str:
+    """Remove Unicode format/zero-width characters (category 'Cf', e.g. ZWSP/ZWNJ/ZWJ/BOM)."""
+    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
 def normalize_indic_digits_nfc(text: str) -> str:
     """Normalize text to Unicode NFC and transliterate all Indic numerals to ASCII digits."""
-    return unicodedata.normalize("NFC", text).translate(_INDIC_DIGIT_TRANS)
+    return unicodedata.normalize("NFC", strip_format_chars(text)).translate(_INDIC_DIGIT_TRANS)
 
 
 def build_allowed_number_lexicon(
@@ -167,7 +172,7 @@ def verify_zero_unsanctioned_digits(text: str, allowed_lexicon: set[str]) -> Gua
 
 def verify_neutral_tone(text: str) -> GuardrailVerdict:
     """Block accusatory or defamatory language across en/hi/bn/kn/ta/mr (Risk R-30)."""
-    nfc = unicodedata.normalize("NFC", text)
+    nfc = unicodedata.normalize("NFC", strip_format_chars(text))
     hits: list[str] = []
     for pat in _BANNED_ACCUSATION_PATTERNS:
         m = pat.search(nfc)
@@ -187,7 +192,7 @@ def pseudonymize_and_armor_input(
     known_names: dict[str, str] | None = None,
 ) -> tuple[str, bool, list[str]]:
     """Redact PII, detect prompt-injection patterns, and wrap untrusted speech safely."""
-    nfc = unicodedata.normalize("NFC", raw_text)
+    nfc = unicodedata.normalize("NFC", strip_format_chars(raw_text))
     redacted = _PHONE_RE.sub("[REDACTED_PHONE]", nfc)
     redacted = _GSTIN_RE.sub("[REDACTED_GSTIN]", redacted)
     for real_name, alias in (known_names or {}).items():

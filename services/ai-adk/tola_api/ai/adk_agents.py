@@ -260,7 +260,11 @@ def _build_adk_tools(db: Session, tool_log: list[dict[str, Any]]) -> dict[str, A
         tool_log.append({"tool": "get_order_ledger_trace", "args": {"order_id": order_id}, "result": out})
         return out
 
-    def get_karigar_baseline(karigar_id: str, order_type: str = "plain") -> dict[str, Any]:
+    def get_karigar_baseline(
+        karigar_id: str,
+        order_type: str = "plain",
+        current_variance_mg: int | None = None,
+    ) -> dict[str, Any]:
         """Compute robust median/MAD baseline over the karigar's historical completed orders."""
         hist = db.scalars(
             select(Order).where(
@@ -283,13 +287,45 @@ def _build_adk_tools(db: Session, tool_log: list[dict[str, Any]]) -> dict[str, A
                 variances.append(loss - allowed)
                 if ho.target_gross_mg > 0:
                     used_bps.append((loss * 10000) // ho.target_gross_mg)
-        avg_used_bp = sum(used_bps) // len(used_bps) if used_bps else 210
-        z_x100 = robust_z_score_x100(380, variances) if variances else 0
+
+        if current_variance_mg is None:
+            active_returned = db.scalars(
+                select(Order).where(
+                    Order.karigar_id == karigar_id,
+                    Order.is_history.is_(False),
+                    Order.return_net_gold_mg.is_not(None),
+                )
+            ).all()
+            non_settled = [o for o in active_returned if o.status != "SETTLED"]
+            candidates = non_settled or active_returned
+            if candidates:
+                candidate_vars = [
+                    reconcile_order(
+                        order_id=o.id,
+                        order_code=o.code,
+                        karigar_id=o.karigar_id,
+                        issued_mg=o.target_gross_mg,
+                        piece_mg=o.return_net_gold_mg or 0,
+                        scrap_mg=o.return_scrap_mg or 0,
+                        dust_mg=o.return_dust_mg or 0,
+                        norm_bp=o.norm_bp,
+                        fineness=o.fineness,
+                        returned_fineness=o.returned_fineness,
+                    ).variance_mg
+                    for o in candidates
+                ]
+                current_variance_mg = max(candidate_vars)
+            else:
+                current_variance_mg = 0
+
+        avg_used_bp = sum(used_bps) // len(used_bps) if used_bps else 0
+        z_x100 = robust_z_score_x100(int(current_variance_mg), variances) if variances else 0
         out = {
             "karigar_id": karigar_id,
             "history_orders_count": len(variances),
             "avg_loss_bp": avg_used_bp,
             "prior_over_norm_count": sum(1 for v in variances if v > 50),
+            "current_variance_mg": int(current_variance_mg),
             "robust_z_x100": z_x100,
         }
         tool_log.append(
@@ -309,11 +345,25 @@ def _build_adk_tools(db: Session, tool_log: list[dict[str, Any]]) -> dict[str, A
                 LedgerEvent.event_type == "DUST_CREDIT",
             )
         ).all()
+        total_dust_mg = 0
+        unallocated_dust_mg = 0
+        for ev in dust_events:
+            if ev.status != "committed":
+                continue
+            p = json.loads(ev.payload_json) if ev.payload_json else {}
+            mg = int(p.get("dust_mg") or p.get("gold_mg") or 0)
+            total_dust_mg += mg
+            if ev.order_id is None:
+                unallocated_dust_mg += mg
         out = {
             "karigar_id": karigar_id,
             "dust_credit_events": len(dust_events),
-            "unallocated_nyara_estimate_mg": 45,
-            "note": "Monthly acid-refining nyara pool active; 0 mg applied to current order.",
+            "total_dust_credited_mg": total_dust_mg,
+            "unallocated_nyara_estimate_mg": unallocated_dust_mg,
+            "note": (
+                f"Workshop nyara pool has {unallocated_dust_mg} mg unallocated dust credit "
+                f"across {len(dust_events)} event(s); 0 mg applied to current order."
+            ),
         }
         tool_log.append({"tool": "check_nyara_dust_pool", "args": {"karigar_id": karigar_id}, "result": out})
         return out
@@ -324,6 +374,21 @@ def _build_adk_tools(db: Session, tool_log: list[dict[str, Any]]) -> dict[str, A
         order = db.get(Order, oid) or db.scalar(select(Order).where(Order.code == order_id))
         if not order:
             return {"error": f"Order '{order_id}' not found"}
+        base_row = reconcile_order(
+            order_id=order.id,
+            order_code=order.code,
+            karigar_id=order.karigar_id,
+            issued_mg=order.target_gross_mg,
+            piece_mg=order.return_net_gold_mg or 0,
+            scrap_mg=order.return_scrap_mg or 0,
+            dust_mg=order.return_dust_mg or 0,
+            norm_bp=order.norm_bp,
+            fineness=order.fineness,
+            adjustments_mg=0,
+            returned_fineness=order.returned_fineness,
+        )
+        max_allowance_mg = max(0, base_row.variance_mg)
+        clamped_allowance_mg = max(0, min(int(allowance_mg), max_allowance_mg))
         row = reconcile_order(
             order_id=order.id,
             order_code=order.code,
@@ -334,12 +399,13 @@ def _build_adk_tools(db: Session, tool_log: list[dict[str, Any]]) -> dict[str, A
             dust_mg=order.return_dust_mg or 0,
             norm_bp=order.norm_bp,
             fineness=order.fineness,
-            adjustments_mg=allowance_mg,
+            adjustments_mg=clamped_allowance_mg,
             returned_fineness=order.returned_fineness,
         )
         out = {
             "order_code": row.order_code,
-            "allowance_mg": allowance_mg,
+            "allowance_mg": clamped_allowance_mg,
+            "variance_mg": base_row.variance_mg,
             "remaining_variance_mg": row.variance_mg,
             "remaining_fine_mg": row.variance_fine_mg,
             "remaining_inr": row.variance_inr,
@@ -347,7 +413,7 @@ def _build_adk_tools(db: Session, tool_log: list[dict[str, Any]]) -> dict[str, A
         tool_log.append(
             {
                 "tool": "simulate_rework_adjustment",
-                "args": {"order_id": order_id, "allowance_mg": allowance_mg},
+                "args": {"order_id": order_id, "allowance_mg": clamped_allowance_mg},
                 "result": out,
             }
         )
@@ -366,9 +432,12 @@ def _build_adk_tools(db: Session, tool_log: list[dict[str, Any]]) -> dict[str, A
         so `NodeInterruptedError` propagates cleanly to the ADK runner!
         """
         sim = simulate_rework_adjustment(order_id, recommended_allowance_mg)
+        if "error" in sim:
+            return sim
+        clamped_allowance_mg = int(sim["allowance_mg"])
         payload = {
             "order_id": order_id,
-            "recommended_allowance_mg": recommended_allowance_mg,
+            "recommended_allowance_mg": clamped_allowance_mg,
             "remaining_variance_mg": sim.get("remaining_variance_mg", 0),
             "remaining_fine_mg": sim.get("remaining_fine_mg", 0),
             "rationale_en": rationale_en,
@@ -491,7 +560,12 @@ def run_dispute_mediation(
             tool_log.clear()
             mode = "adk-deterministic-fallback"
 
-    trace = tools["get_order_ledger_trace"](order_id) if not tool_log else tool_log[0]["result"]
+    trace = next(
+        (t["result"] for t in tool_log if t["tool"] == "get_order_ledger_trace"),
+        None,
+    )
+    if trace is None:
+        trace = tools["get_order_ledger_trace"](order_id)
     if "error" in trace:
         return {"error": trace["error"]}
 
@@ -502,16 +576,18 @@ def run_dispute_mediation(
     rem = variance_mg - recommended
     rem_fine = fine_mg(rem, fineness)
 
-    if len(tool_log) == 1:
-        baseline = tools["get_karigar_baseline"](k_id, str(trace.get("order_type", "plain")))
+    baseline = next((t["result"] for t in tool_log if t["tool"] == "get_karigar_baseline"), None)
+    if baseline is None:
+        baseline = tools["get_karigar_baseline"](k_id, str(trace.get("order_type", "plain")), variance_mg)
+    if not any(t["tool"] == "check_nyara_dust_pool" for t in tool_log):
         tools["check_nyara_dust_pool"](k_id)
+    if not any(t["tool"] == "simulate_rework_adjustment" for t in tool_log):
         tools["simulate_rework_adjustment"](order_id, recommended)
         tools["simulate_rework_adjustment"](order_id, variance_mg)
-    else:
-        baseline = next((t["result"] for t in tool_log if t["tool"] == "get_karigar_baseline"), {})
 
     hist_n = int(baseline.get("history_orders_count") or 0)
     prior_flags = int(baseline.get("prior_over_norm_count") or 0)
+    order_nums = [int(n) for n in re.findall(r"\d+", str(trace.get("order_code") or order_id))]
 
     safe_en = (
         f"Checked {hist_n} prior orders ({prior_flags} prior flags). "
@@ -523,30 +599,53 @@ def run_dispute_mediation(
         f"এবং বাকি {format_grams(rem)} হিসাবে রাখার প্রস্তাব উভয়ের স্বাক্ষরের জন্য প্রস্তুত।"
     )
 
-    allowed_lexicon = build_allowed_number_lexicon(
-        allowed_mg_values=[
-            int(trace.get("issued_mg") or 0),
-            int(trace.get("returned_net_mg") or 0),
-            int(trace.get("scrap_mg") or 0),
-            int(trace.get("allowed_mg") or 0),
-            variance_mg,
-            recommended,
-            rem,
-            rem_fine,
-        ],
-        allowed_integers=[hist_n, prior_flags, 14, fineness],
-    )
-
-    candidate_prop = (
-        tool_log[-1]["result"] if tool_log and tool_log[-1]["tool"] == "propose_mediation_option" else None
+    candidate_prop = next(
+        (t["result"] for t in reversed(tool_log) if t["tool"] == "propose_mediation_option"),
+        None,
     )
     if candidate_prop:
+        cand_allowance = max(0, min(int(candidate_prop.get("recommended_allowance_mg") or 0), variance_mg))
+        cand_sim = tools["simulate_rework_adjustment"](order_id, cand_allowance)
+        cand_rem = int(cand_sim.get("remaining_variance_mg") or 0)
+        cand_rem_fine = int(cand_sim.get("remaining_fine_mg") or 0)
+        allowed_lexicon = build_allowed_number_lexicon(
+            allowed_mg_values=[
+                int(trace.get("issued_mg") or 0),
+                int(trace.get("returned_net_mg") or 0),
+                int(trace.get("scrap_mg") or 0),
+                int(trace.get("dust_mg") or 0),
+                int(trace.get("allowed_mg") or 0),
+                variance_mg,
+                cand_allowance,
+                cand_rem,
+                cand_rem_fine,
+            ],
+            allowed_integers=[hist_n, prior_flags, *order_nums, fineness],
+        )
         checked_txts, guard_ok, guard_reason = _enforce_post_model_guardrails(
             [str(candidate_prop.get("rationale_en", "")), str(candidate_prop.get("rationale_bn", ""))],
             allowed_lexicon,
             [safe_en, safe_bn],
         )
-        proposal = {**candidate_prop, "rationale_en": checked_txts[0], "rationale_bn": checked_txts[1]}
+        if guard_ok:
+            proposal = {
+                **candidate_prop,
+                "recommended_allowance_mg": cand_allowance,
+                "remaining_variance_mg": cand_rem,
+                "remaining_fine_mg": cand_rem_fine,
+                "rationale_en": checked_txts[0],
+                "rationale_bn": checked_txts[1],
+            }
+        else:
+            proposal = {
+                "status": str(candidate_prop.get("status") or "proposed_hitl_ready"),
+                "order_id": order_id,
+                "recommended_allowance_mg": recommended,
+                "remaining_variance_mg": rem,
+                "remaining_fine_mg": rem_fine,
+                "rationale_en": safe_en,
+                "rationale_bn": safe_bn,
+            }
     else:
         guard_ok, guard_reason = True, "PASS"
         proposal = tools["propose_mediation_option"](order_id, recommended, safe_en, safe_bn)

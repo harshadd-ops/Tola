@@ -17,9 +17,11 @@ from tola_api.ai.adk_agents import (
     run_intake_extraction,
     run_karigar_munim,
 )
+from tola_api.config import settings
 from tola_api.db import get_db
-from tola_api.models import AiTrace, LedgerEvent
-from tola_api.pdf.transit_pass import render_transit_pass_pdf
+from tola_api.ledger_core.signing import derive_server_keypair
+from tola_api.models import AiTrace, LedgerEvent, Order, Person, Shop
+from tola_api.pdf.transit_pass import build_transit_pass_payload, render_transit_pass_pdf
 
 router = APIRouter(tags=["agents"])
 
@@ -142,8 +144,41 @@ def create_transit_pass(event_id: str, db: Session = Depends(get_db)) -> dict[st
 
 @router.get("/v1/transit-passes/{token}")
 def get_transit_pass(token: str, db: Session = Depends(get_db)) -> dict[str, object]:
-    if token in _TRANSIT_PASS_CACHE:
-        return _TRANSIT_PASS_CACHE[token]
+    if token == "TP-SHETTY-ORD14-DEMO":
+        latest_ord14_issue = db.scalar(
+            select(LedgerEvent)
+            .where(LedgerEvent.order_id == "order-14", LedgerEvent.event_type == "ISSUE")
+            .order_by(LedgerEvent.seq.desc())
+            .limit(1)
+        )
+        if latest_ord14_issue:
+            return issue_event_transit_pass(db, latest_ord14_issue.id)
+        order14 = db.get(Order, "order-14")
+        shop = db.scalar(select(Shop))
+        karigar_id = order14.karigar_id if order14 else "p-rafiq"
+        karigar = db.get(Person, karigar_id)
+        gross_mg = order14.target_gross_mg if order14 else 40_000
+        fineness_ppt = order14.fineness if order14 else 916
+        return build_transit_pass_payload(
+            event_id="R5",
+            challan_serial="R55-0016-R5",
+            shop_id=shop.id if shop else "shop-shetty",
+            shop_name=shop.name if shop else "Shetty Jewellers",
+            shop_gstin=(shop.gstin or "29AABCS1429B1Z5") if shop else "29AABCS1429B1Z5",
+            shop_state_code="KA",
+            karigar_id=karigar_id,
+            karigar_name=karigar.name if karigar else karigar_id,
+            order_code=order14.code if order14 else "#14",
+            gross_mg=gross_mg,
+            net_metal_mg=gross_mg,
+            fineness_ppt=fineness_ppt,
+            issued_date=(order14.issued_on if order14 else "2026-10-12")[:10],
+        )
+
+    expected_pubkey = derive_server_keypair(settings.tola_server_signing_key).pubkey_hex
+    cached_tp = _TRANSIT_PASS_CACHE.get(token)
+    if cached_tp and cached_tp.get("server_pubkey_hex") == expected_pubkey:
+        return cached_tp
     # Deterministically reconstruct over current ISSUE events if server restarted
     issues = db.scalars(select(LedgerEvent).where(LedgerEvent.event_type == "ISSUE")).all()
     for ev in issues:

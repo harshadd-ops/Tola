@@ -67,6 +67,7 @@ def create_app() -> FastAPI:
     application.include_router(orders.router)
     application.include_router(scale.router)
     application.include_router(events.router)
+    application.include_router(events.sync_router)
     application.include_router(ledger.router)
     application.include_router(voice.router)
     application.include_router(agents.router)

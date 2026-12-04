@@ -15,17 +15,30 @@ from tola_api.ai.lyzr_client import run_lyzr_agent
 from tola_api.ai.templates import template_reconcile_explanation
 from tola_api.db import get_db
 from tola_api.ledger_core.reconcile import reconcile_order, robust_z_score_x100
-from tola_api.models import Dispute, Order, ReconciliationRun
+from tola_api.models import Dispute, Order, Person, ReconciliationRun
 from tola_api.schemas import ReconcileRunCreate
 from tola_api.seed.loader import apply_step_s05
 
 router = APIRouter(prefix="/v1/reconciliation", tags=["reconciliation"])
 
+_SEED_RETURNED_ORDER_CODES = ("#11", "#12", "#13", "#14")
+
 
 def _serialize_run(db: Session, run: ReconciliationRun, source: str = "cached") -> dict[str, object]:
-    rows = json.loads(run.rows_json)
+    rows: list[dict[str, Any]] = json.loads(run.rows_json)
+    flagged_rows = [r for r in rows if r.get("flagged") or r.get("flag")]
+    target_row: dict[str, Any] | None = (
+        max(flagged_rows, key=lambda r: abs(int(r.get("variance_mg") or 0)))
+        if flagged_rows
+        else (rows[0] if rows else None)
+    )
+    target_karigar = (
+        str(target_row.get("karigar_id")) if target_row and target_row.get("karigar_id") else "p-rafiq"
+    )
+    target_variance_mg = int(target_row.get("variance_mg") or 0) if target_row else 0
+
     hist_orders = db.scalars(
-        select(Order).where(Order.karigar_id == "p-rafiq", Order.is_history.is_(True))
+        select(Order).where(Order.karigar_id == target_karigar, Order.is_history.is_(True))
     ).all()
     hist_variances: list[int] = []
     for ho in hist_orders:
@@ -35,7 +48,20 @@ def _serialize_run(db: Session, run: ReconciliationRun, source: str = "cached") 
             allowed = (ho.target_gross_mg * ho.norm_bp) // 10000
             hist_variances.append(loss - allowed)
 
-    z_x100 = robust_z_score_x100(380, hist_variances)
+    z_x100 = robust_z_score_x100(target_variance_mg, hist_variances) if hist_variances else 0
+    karigar_person = db.get(Person, target_karigar)
+    karigar_label = karigar_person.name.split()[0] if karigar_person else target_karigar
+    if target_row and (target_row.get("flagged") or target_row.get("flag")):
+        order_label = target_row.get("order_code") or target_row.get("order") or "flagged order"
+        stat_summary = (
+            f"Variance on {order_label} evaluated against {karigar_label}'s "
+            f"last {len(hist_variances)} completed orders."
+        )
+    else:
+        stat_summary = (
+            f"All {len(rows)} order(s) within agreed norm across {karigar_label}'s "
+            f"last {len(hist_variances)} completed orders."
+        )
 
     return {
         "id": run.id,
@@ -47,10 +73,10 @@ def _serialize_run(db: Session, run: ReconciliationRun, source: str = "cached") 
         "rows": rows,
         "explanation": run.explanation,
         "statistical_context": {
-            "karigar_id": "p-rafiq",
+            "karigar_id": target_karigar,
             "history_orders_count": len(hist_variances),
             "robust_z_x100": z_x100,
-            "summary": "First over-norm order in Rafiq's last 15 completed orders.",
+            "summary": stat_summary,
         },
         "source": source if not run.cached else "cached",
         "cached": run.cached,
@@ -65,8 +91,27 @@ def create_reconciliation_run(
     week = body.week if body else "2026-W42"
     shop_id = body.shop_id if body else "shop-shetty"
 
-    # Story S05 fast-path when running the initial Week 42 scripted check
-    if week == "2026-W42" and not db.get(ReconciliationRun, "REC-2026-W42"):
+    has_non_seed_returned = (
+        db.scalar(
+            select(Order.id)
+            .where(
+                Order.shop_id == shop_id,
+                Order.is_history.is_(False),
+                Order.return_net_gold_mg.is_not(None),
+                Order.code.notin_(_SEED_RETURNED_ORDER_CODES),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+    # Story S05 fast-path only for initial Week 42 scripted check when no non-seed returned orders exist
+    if (
+        week == "2026-W42"
+        and shop_id == "shop-shetty"
+        and not db.get(ReconciliationRun, "RUN-2026-W42")
+        and not has_non_seed_returned
+    ):
         run = apply_step_s05(db)
 
         def _live() -> dict[str, Any]:
