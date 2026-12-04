@@ -12,6 +12,7 @@
 # Build, Test & Cache Artifacts
 /target/
 **/target/
+**/.gradle/
 *.exe
 **/.next/
 **/out/

@@ -159,21 +159,25 @@ export function KarigarMirror() {
             size="md"
           />
           <div>
-            <p className="t-label">{ws.karigar.name} · {ws.karigar.native_name}</p>
-            <h1 className="t-section mt-0.5">My gold across shops</h1>
+            <h1 className="t-section">My gold across shops</h1>
+            <p className="mt-0.5 text-xs text-[var(--ink-3)]">{ws.karigar.name} · {ws.karigar.native_name}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {["p-rafiq", "p-manju", "p-subrata"].map((kid) => (
+          {([
+            ["p-rafiq", "Rafiq Sheikh"],
+            ["p-manju", "Manjunath Achar"],
+            ["p-subrata", "Subrata Pal"],
+          ] as const).map(([kid, fullLabel]) => (
             <button
               key={kid}
               type="button"
               onClick={() => setKarigarId(kid)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
+              className={`min-h-[var(--tap-karigar)] rounded-full px-4 py-2 text-xs font-medium ${
                 karigarId === kid ? "bg-[var(--ink)] text-[var(--bg)]" : "bg-[var(--bg-2)] text-[var(--ink-2)]"
               }`}
             >
-              {kid.replace("p-", "")}
+              {fullLabel}
             </button>
           ))}
         </div>
@@ -209,8 +213,8 @@ export function KarigarMirror() {
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" onPress={() => void signPending(ev.id, "approve")}>হ্যাঁ · Approve</Button>
-                  <Button size="sm" variant="outline" onPress={() => void signPending(ev.id, "reject")}>না · Reject</Button>
+                  <Button size="md" className="min-h-[var(--tap-karigar)]" onPress={() => void signPending(ev.id, "approve")}>হ্যাঁ · Approve</Button>
+                  <Button size="md" className="min-h-[var(--tap-karigar)]" variant="outline" onPress={() => void signPending(ev.id, "reject")}>না · Reject</Button>
                 </div>
               </div>
             ))}
@@ -226,10 +230,10 @@ export function KarigarMirror() {
           <p className="mt-0.5 text-[var(--ink-3)]">ID: {ws.karigar.vishwakarma_id ?? "Self-declared optional"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onPress={() => void askMunim()} data-testid="ask-karigar-munim">
+          <Button size="md" className="min-h-[var(--tap-karigar)]" variant="secondary" onPress={() => void askMunim()} data-testid="ask-karigar-munim">
             Ask ADK Munim
           </Button>
-          <LinkButton href="/karigar/passport" size="sm" variant="primary">
+          <LinkButton href="/karigar/passport" size="md" className="min-h-[var(--tap-karigar)]" variant="primary">
             <Medal width={14} height={14} />
             Manage Work Passport
           </LinkButton>
@@ -257,11 +261,11 @@ export function KarigarMirror() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onPress={() => void queueOfflineSafetyNote()}>
+          <Button size="md" className="min-h-[var(--tap-karigar)]" variant="outline" onPress={() => void queueOfflineSafetyNote()}>
             Queue offline safety note
           </Button>
           {outboxPending > 0 ? (
-            <Button size="sm" variant="secondary" onPress={() => void syncOutboxNow()}>
+            <Button size="md" className="min-h-[var(--tap-karigar)]" variant="secondary" onPress={() => void syncOutboxNow()}>
               Flush {outboxPending} to /v1/sync
             </Button>
           ) : null}
@@ -281,7 +285,7 @@ export function KarigarMirror() {
                   <p lang="bn" className="font-medium text-[var(--ink)]">{lbl.bn}</p>
                   <p className="text-[11px] text-[var(--ink-3)]">{lbl.en}</p>
                 </div>
-                <Button size="sm" variant={c.granted ? "secondary" : "outline"} onPress={() => void toggleConsent(c)}>
+                <Button size="md" className="min-h-[var(--tap-karigar)]" variant={c.granted ? "secondary" : "outline"} onPress={() => void toggleConsent(c)}>
                   {c.granted && <CircleCheckFill width={12} height={12} />}
                   {c.granted ? "On" : "Off"}
                 </Button>

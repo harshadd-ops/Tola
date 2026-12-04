@@ -6,7 +6,7 @@ const apiBase = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL 
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: "standalone", // single-folder server for Docker (see Dockerfile)
+  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" } : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,

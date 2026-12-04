@@ -97,8 +97,13 @@ export function TransitQrCard({
       </div>
 
       <div className="flex shrink-0 flex-col items-center gap-1 rounded-[var(--r-sm)] border border-[var(--hairline)] bg-white p-2.5">
-        <QRCodeSVG value={qrPayload} size={84} level="M" />
-        <span className="tabular-gram text-[10px] text-[#333333]">{verifyToken.slice(0, 14)}</span>
+        <QRCodeSVG
+          value={qrPayload}
+          size={84}
+          level="M"
+          title={`Rule 55 Safe-Transit Pass QR ${challanSerial}`}
+        />
+        <span className="tabular-gram text-[10px] text-[#333333]">{verifyToken}</span>
       </div>
     </section>
   );

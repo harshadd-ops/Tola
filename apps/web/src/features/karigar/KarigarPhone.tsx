@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { Avatar, Button, Checkbox, Chip } from "@heroui/react";
+import { Button, Checkbox, Chip } from "@heroui/react";
 import { ArrowRotateLeft, ArrowUpFromSquare, CircleCheckFill, Clock, Eye, Medal, TriangleExclamationFill } from "@gravity-ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { PersonaAvatar } from "@/components/tola/Avatars";
 import { Gram } from "@/components/tola/Gram";
 import { Ticks } from "@/components/tola/Ticks";
 import { ReadbackPlayer, VoiceNoteButton, audioSourceLabel } from "@/components/tola/Voice";
@@ -67,7 +68,7 @@ function HaanNa({
         size="lg"
         onPress={onHaan}
         isDisabled={pending}
-        className={`h-12 text-base ${cue ? "cue" : ""}`}
+        className={`min-h-[56px] text-base ${cue ? "cue" : ""}`}
         data-testid={testId}
       >
         <CircleCheckFill />
@@ -78,7 +79,7 @@ function HaanNa({
         fullWidth
         size="md"
         variant="outline"
-        className="h-11"
+        className="min-h-[56px]"
         onPress={() => {
           setSaid("na");
           onNa?.();
@@ -122,9 +123,7 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
     <div className="flex min-h-full flex-col bg-[var(--bg)]" data-testid="karigar-phone">
       <header className="flex items-center justify-between gap-2 px-5 pt-2 pb-3">
         <div className="flex items-center gap-2.5">
-          <Avatar size="sm">
-            <Avatar.Fallback>RS</Avatar.Fallback>
-          </Avatar>
+          <PersonaAvatar archetype="karigar" name="Rafiq Sheikh" size="sm" haloState="signed" />
           <div>
             <p lang="bn" className="text-[15px] leading-tight font-semibold text-[var(--ink)]">
               রফিক শেখ
@@ -492,9 +491,7 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
                 <span lang="bn">কার সাথে শেয়ার করবেন</span> · Share with
               </p>
               <div className="mt-2 flex items-center gap-3 rounded-2xl border border-[var(--indigo-700)] p-3">
-                <Avatar size="sm">
-                  <Avatar.Fallback>MR</Avatar.Fallback>
-                </Avatar>
+                <PersonaAvatar archetype="verifier" name="Meera Rao" size="sm" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--ink)]">Meera Rao</p>
                   <p className="truncate text-[11px] text-[var(--ink-3)]">Sahyadri Co-op Credit Society (fictional)</p>

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import NextLink from "next/link";
-import { Avatar, Chip, Spinner, Table } from "@heroui/react";
+import { Chip, Spinner, Table } from "@heroui/react";
 import { ArrowRight, CircleCheckFill, Clock, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
+import { PersonaAvatar } from "@/components/tola/Avatars";
 import { Gram } from "@/components/tola/Gram";
 import { LinkButton } from "@/components/tola/LinkButton";
 import { useStoryState } from "@/features/story/useStory";
@@ -111,10 +112,9 @@ export function JewellerDashboard() {
     <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="t-label">Suresh Shetty · Shetty Jewellers, Avenue Road</p>
-          <h1 className="t-section mt-2">Week 42 at the counter</h1>
-          <p className="mt-2 text-sm text-[var(--ink-3)]">
-            Live from the ledger. Story progress: {s.done.length} of 13 beats.
+          <h1 className="t-section">Week 42 at the counter</h1>
+          <p className="mt-1.5 text-sm text-[var(--ink-3)]">
+            Suresh Shetty · Shetty Jewellers, Avenue Road · {s.done.length} of 13 beats signed
           </p>
           {primaryScale && (
             <p className="mt-2 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--variance-ok)]">
@@ -144,9 +144,12 @@ export function JewellerDashboard() {
         {s.karigars.map((k) => (
           <div key={k.id} className={`rounded-[var(--r-lg)] border bg-[var(--card)] p-5 ${k.flagged.length ? "border-[var(--gold-line)]" : "border-[var(--hairline-strong)]"}`}>
             <div className="flex items-center gap-3">
-              <Avatar size="sm">
-                <Avatar.Fallback>{k.name.split(" ").map((w) => w[0]).join("")}</Avatar.Fallback>
-              </Avatar>
+              <PersonaAvatar
+                archetype="karigar"
+                name={k.name}
+                haloState={k.flagged.length ? "idle" : "signed"}
+                size="sm"
+              />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--ink)]">{k.name}</p>
                 <p className="text-xs text-[var(--ink-3)]">{k.orders_this_week} {k.orders_this_week === 1 ? "order" : "orders"} on the ledger</p>

@@ -75,12 +75,12 @@ export function WasmTamperPlayground() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-medium text-[var(--ink-3)]">
-            Client-Side Rust WASM Verifier · 39.6 KB gzipped
-          </span>
-          <h3 className="mt-1 text-lg font-semibold text-[var(--ink)]">
+          <h3 className="text-lg font-semibold text-[var(--ink)]">
             Alter 1 milligram and watch the SHA-256 hash chain break in {state.elapsedMs} ms
           </h3>
+          <p className="mt-0.5 text-xs text-[var(--ink-3)]">
+            Executed locally via 39.6 KB Rust WebAssembly · zero server round-trip
+          </p>
         </div>
 
         <button
@@ -97,15 +97,15 @@ export function WasmTamperPlayground() {
         </button>
       </div>
 
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
-        <div className="rounded-[var(--r-md)] border border-[var(--hairline)] bg-[var(--bg-2)] p-4">
+      <div className="mt-5 grid gap-5 border-t border-[var(--hairline)] pt-5 md:grid-cols-3">
+        <div>
           <span className="text-xs text-[var(--ink-3)]">Payload Gross & Fine (WASM i64)</span>
           <p className="tabular-gram mt-1 text-base font-semibold text-[var(--ink)]">
             {tampered ? "39.999 g" : "40.000 g"} → {(state.fineMg / 1000).toFixed(3)} g fine
           </p>
         </div>
 
-        <div className="rounded-[var(--r-md)] border border-[var(--hairline)] bg-[var(--bg-2)] p-4">
+        <div>
           <span className="text-xs text-[var(--ink-3)]">Computed SHA-256 Chain Head</span>
           <p className="tabular-gram mt-1 truncate text-xs text-[var(--ink)]">
             {state.chainHash || "Loading /wasm/tola_ledger_wasm.wasm..."}
@@ -113,15 +113,15 @@ export function WasmTamperPlayground() {
         </div>
 
         <div
-          className={`rounded-[var(--r-md)] border p-4 ${
+          className={
             !state.ready
-              ? "border-[var(--hairline)] bg-[var(--bg-2)]"
+              ? "text-[var(--ink-3)]"
               : chainValid
-                ? "border-[var(--green-200)] bg-[var(--tick-sealed-bg)] text-[var(--tick-sealed)]"
-                : "border-[var(--red-200)] bg-[var(--chain-broken-bg)] text-[var(--chain-broken)]"
-          }`}
+                ? "text-[var(--tick-sealed)]"
+                : "text-[var(--chain-broken)]"
+          }
         >
-          <span className="text-xs opacity-85">Dual-Signature & Checkpoint Verdict</span>
+          <span className="text-xs text-[var(--ink-3)]">Dual-Signature & Checkpoint Verdict</span>
           <p className="mt-1 text-sm font-semibold">
             {!state.ready
               ? "Initializing WASM..."

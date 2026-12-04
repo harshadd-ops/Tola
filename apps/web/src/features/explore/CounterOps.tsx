@@ -53,9 +53,8 @@ function CounterShell({ title, subtitle, children }: { title: string; subtitle: 
         <ArrowLeft />
         Back to counter
       </LinkButton>
-      <p className="t-label">Live Counter Operations · Shetty Jewellers</p>
-      <h1 className="t-section mt-2">{title}</h1>
-      <p className="mt-2 max-w-2xl text-sm text-[var(--ink-3)]">{subtitle}</p>
+      <h1 className="t-section">{title}</h1>
+      <p className="mt-2 max-w-2xl text-sm text-[var(--ink-3)]">Shetty Jewellers · {subtitle}</p>
       <div className="mt-8">{children}</div>
     </div>
   );
@@ -104,7 +103,9 @@ export function LiveIssueCounter() {
 
   const selectedKarigar = karigars.find((k) => k.id === karigarId);
   const selectedScale = devices.find((d) => d.id === deviceId);
-  const normBp = selectedKarigar?.norms_bp[orderType] ?? (orderType === "studded" ? 350 : orderType === "antique" ? 400 : 250);
+  const defaultBp = orderType === "studded" ? 350 : orderType === "antique" ? 400 : 250;
+  const rawBp = selectedKarigar?.norms_bp[orderType];
+  const normBp = typeof rawBp === "number" && rawBp > 0 && rawBp <= 1000 ? rawBp : defaultBp;
 
   const submitIssue = async () => {
     if (capturedMg === null) return;
@@ -145,6 +146,7 @@ export function LiveIssueCounter() {
           stone_mg: stoneMg,
           fineness,
           norm_bp: normBp,
+          wastage_mode: wastageMode,
           auto_sign_karigar: false,
         }),
       });
@@ -301,10 +303,10 @@ export function LiveIssueCounter() {
                 onChange={(e) => setWastageMode(e.target.value as typeof wastageMode)}
                 className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--ink)]"
               >
-                <option value="PercentOfGross">PercentOfGross ({(normBp / 100).toFixed(2)}%)</option>
-                <option value="PercentOfFine">PercentOfFine (24K fine basis)</option>
-                <option value="ExtraTouchPpt">ExtraTouchPpt (Zaveri Fine Hisab)</option>
-                <option value="SetharamInKind">SetharamInKind (Coimbatore zero-cash)</option>
+                <option value="PercentOfGross">Gross weight allowance ({(normBp / 100).toFixed(2)}%)</option>
+                <option value="PercentOfFine">24K fine-gold allowance</option>
+                <option value="ExtraTouchPpt">Zaveri Fine Hisab (+touch ‰)</option>
+                <option value="SetharamInKind">Coimbatore zero-cash Setharam</option>
               </select>
             </div>
             <div className="mt-2 flex justify-between">
@@ -592,13 +594,17 @@ export function LiveReconcileCounter() {
   };
 
   const addKharchi = async () => {
+    const kName =
+      ({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
+        kharchiKarigar
+      ] ?? kharchiKarigar;
     const res = await fetch("/v1/shops/shop-shetty/kharchi", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ karigar_id: kharchiKarigar, amount_paise: kharchiInr * 100, note: "Counter kharchi advance" }),
     });
     if (res.ok) {
-      setKharchiMsg(`Recorded ${formatInr(kharchiInr * 100)} kharchi advance for ${kharchiKarigar}.`);
+      setKharchiMsg(`Recorded ${formatInr(kharchiInr * 100)} kharchi advance for ${kName}.`);
     }
   };
 
@@ -625,7 +631,10 @@ export function LiveReconcileCounter() {
             Run live reconciliation
           </Button>
           <Button size="lg" variant="secondary" onPress={() => void draftSettlement(kharchiKarigar)} data-testid="live-draft-settle">
-            Draft settlement for {kharchiKarigar}
+            Draft settlement for{" "}
+            {({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
+              kharchiKarigar
+            ] ?? kharchiKarigar}
           </Button>
           {settlementId && (
             <LinkButton href={`/settlements/${settlementId}`} variant="primary" testId="live-open-settlement">
@@ -648,7 +657,10 @@ export function LiveReconcileCounter() {
                 <div key={r.order_id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3 last:border-0 last:pb-0">
                   <div>
                     <p className="text-sm font-semibold">
-                      {r.order} · {r.karigar_id}
+                      {r.order} ·{" "}
+                      {({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
+                        r.karigar_id
+                      ] ?? r.karigar_id}
                     </p>
                     <p className="font-mono text-xs text-[var(--ink-3)]">
                       Issued {formatGrams(r.issued_mg)} · Returned {formatGrams(r.returned_mg)} · Variance {r.variance_mg >= 0 ? "+" : ""}{formatGrams(r.variance_mg)}

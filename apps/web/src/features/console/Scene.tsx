@@ -28,13 +28,13 @@ export function Scene({
     >
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="t-label">{eyebrow}</p>
           <h2
-            className="mt-1.5 text-[1.625rem] leading-tight text-[var(--ink)]"
+            className="text-[1.625rem] leading-tight text-[var(--ink)]"
             style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em", fontWeight: 540 }}
           >
             {title}
           </h2>
+          <p className="t-label mt-1">{eyebrow}</p>
         </div>
         {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
       </header>

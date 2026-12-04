@@ -1,4 +1,4 @@
-/* Accessibility: skip link, visible focus rings, reduced motion & transparency */
+/* Accessibility: skip link, 3:1 focus-visible rings, tiered reduced-motion (`accessible-animation`) & reduced-transparency */
 .skip-link {
   position: absolute;
   top: -100px;
@@ -21,6 +21,15 @@
   outline-offset: 2px;
 }
 
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Tiered Reduced Motion (`accessible-animation` + `impeccable/audit.md`):
+   - Stops vestibular spatial travel, parallax, scale jumps, and infinite loops (`animation-iteration-count: 1`).
+   - Preserves short 150ms opacity/color/border state transitions so actions remain legible without teleporting. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -28,9 +37,10 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 150ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: opacity, color, background-color, border-color, outline-color !important;
+    transition-duration: 150ms !important;
   }
 }
 

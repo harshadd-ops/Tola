@@ -1,7 +1,8 @@
 "use client";
 
-import { Avatar, Button, Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { Clock, Pencil, TriangleExclamationFill } from "@gravity-ui/icons";
+import { PersonaAvatar } from "@/components/tola/Avatars";
 import { Gram } from "@/components/tola/Gram";
 import { HashChip } from "@/components/tola/Chips";
 import { Ticks } from "@/components/tola/Ticks";
@@ -38,9 +39,7 @@ export function IssueScene() {
 
         <div className="flex flex-col rounded-[20px] border border-[var(--hairline-strong)] p-5" data-testid="issue-card">
           <div className="flex items-center gap-3">
-            <Avatar size="sm">
-              <Avatar.Fallback>RS</Avatar.Fallback>
-            </Avatar>
+            <PersonaAvatar archetype="karigar" name="Rafiq Sheikh" size="sm" haloState={done("S03") ? "signed" : "idle"} />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[var(--ink)]">
                 Rafiq Sheikh <span lang="bn" className="font-normal text-[var(--ink-3)]">· রফিক শেখ</span>

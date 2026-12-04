@@ -1,9 +1,10 @@
 "use client";
 
-import { Avatar, Button, Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { CircleCheckFill, Clock, Pencil, QrCode } from "@gravity-ui/icons";
 import { QRCodeSVG } from "qrcode.react";
 import { AgentNote } from "@/components/tola/AgentNote";
+import { PersonaAvatar } from "@/components/tola/Avatars";
 import { Gram } from "@/components/tola/Gram";
 import { HashChip, SimChip } from "@/components/tola/Chips";
 import { Ticks } from "@/components/tola/Ticks";
@@ -14,9 +15,12 @@ import { Line, RevealAnchor, Scene, useBeat } from "./Scene";
 function Approver({ initials, name, approved }: { initials: string; name: string; approved: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <Avatar size="sm">
-        <Avatar.Fallback>{initials}</Avatar.Fallback>
-      </Avatar>
+      <PersonaAvatar
+        archetype={initials === "SS" ? "saraf" : "karigar"}
+        name={name}
+        size="sm"
+        haloState={approved ? "signed" : "idle"}
+      />
       <div>
         <p className="text-sm font-medium text-[var(--ink)]">{name}</p>
         <p className={`flex items-center gap-1 text-xs ${approved ? "text-[var(--indigo-700)]" : "text-[var(--ink-3)]"}`}>

@@ -148,7 +148,12 @@ export function LedgerPage() {
           ) : (
             <div className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="t-section">{karigarId} · Full SHA-256 Chain</h2>
+                <h2 className="t-section">
+                  {({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
+                    karigarId
+                  ] ?? karigarId}{" "}
+                  · Full SHA-256 Chain
+                </h2>
                 {otherValid && (
                   <Chip color={otherValid.valid ? "success" : "danger"} variant="soft">
                     <ShieldCheck width={14} height={14} />
@@ -330,8 +335,13 @@ export function SettlementPage({ id }: { id: string }) {
         <div className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="t-label">Settlement {dyn.id} · {dyn.karigar_id}</p>
-              <h1 className="t-section mt-1">Statement ({dyn.period_start} to {dyn.period_end})</h1>
+              <h1 className="t-section">Statement ({dyn.period_start} to {dyn.period_end})</h1>
+              <p className="t-label mt-1">
+                Settlement {dyn.id} ·{" "}
+                {({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
+                  dyn.karigar_id
+                ] ?? dyn.karigar_id}
+              </p>
             </div>
             <Ticks count={(Number(dyn.jeweller_approved) + Number(dyn.karigar_approved)) as 0 | 1 | 2} />
           </div>

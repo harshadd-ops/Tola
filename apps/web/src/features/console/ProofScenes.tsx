@@ -279,7 +279,7 @@ export function LedgerScene({ standalone = false }: { standalone?: boolean }) {
             <li
               key={e.id}
               className={`grid grid-cols-[3.25rem_1fr_auto] items-center gap-3 border-b border-[var(--hairline)] py-2.5 last:border-0 ${
-                broken ? "rounded-xl bg-[var(--chain-broken-bg)] px-2" : after ? "rounded-lg border-l-2 border-l-[var(--danger)] bg-[var(--bg-2)] px-2" : ""
+                broken ? "rounded-xl border border-[var(--red-200)] bg-[var(--chain-broken-bg)] px-2" : after ? "rounded-xl border border-[var(--red-200)] bg-[var(--bg-2)] px-2" : ""
               }`}
             >
               <span className="font-mono text-sm font-medium text-[var(--ink)]">{e.id}</span>
