@@ -3,16 +3,17 @@ package `in`.tola.app.glance
 import android.content.Context
 import android.os.Build
 import android.view.WindowManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -26,10 +27,13 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import `in`.tola.app.MainActivity
 
 /**
- * Jetpack Glance Home-Screen Balance & Pending Co-Sign Widget (`CP-10-3`).
+ * Jetpack Glance Home-Screen Balance & Pending Co-Sign Widget (`CP-10-3`)
+ * styled in CRED-NeoPOP Dark Vault tokens (`#0D0D0D` canvas, `#121212` Velvet card,
+ * `#E8C05A` 24K Bullion Gold header, `#FFFFFF` fine balance, `#E5FE40` Neo Paccha CTA).
  *
  * Follows `glance-canonical-layouts` & `glance-appwidget-updates-and-memory`:
  *   - Uses `SizeMode.Exact` (`glance-canonical-layouts` Step 4).
@@ -41,13 +45,29 @@ class TolaKarigarWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val memoryCapBytes = calculateWidgetMemoryCapBytes(context)
+
+        val popBlack = ColorProvider(Color(0xFF0D0D0D))
+        val velvetCard = ColorProvider(Color(0xFF121212))
+        val tolaGold = ColorProvider(Color(0xFFE8C05A))
+        val fgWhite = ColorProvider(Color(0xFFFFFFFF))
+        val fgMuted = ColorProvider(Color(0xFFC7C7C7))
+        val neoPaccha = ColorProvider(Color(0xFFE5FE40))
+        val pacchaInk = ColorProvider(Color(0xFF0D0D0D))
+
         provideContent {
-            GlanceTheme {
+            Column(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .background(popBlack)
+                    .clickable(actionStartActivity<MainActivity>())
+                    .padding(8.dp),
+                verticalAlignment = Alignment.Vertical.CenterVertically,
+            ) {
                 Column(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(GlanceTheme.colors.surface)
-                        .clickable(actionStartActivity<MainActivity>())
+                        .cornerRadius(20.dp)
+                        .background(velvetCard)
                         .padding(14.dp),
                     verticalAlignment = Alignment.Vertical.CenterVertically,
                 ) {
@@ -56,36 +76,52 @@ class TolaKarigarWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.Vertical.CenterVertically,
                     ) {
                         Text(
-                            text = "Tola · রফিক শেখ",
+                            text = "TOLA · রফিক শেখ",
                             style = TextStyle(
-                                color = GlanceTheme.colors.onSurfaceVariant,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
+                                color = tolaGold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
                             ),
                         )
                     }
                     Spacer(modifier = GlanceModifier.height(6.dp))
                     Text(
-                        text = "36.640 g fine · 3 shops",
+                        text = "36.640 g fine",
                         style = TextStyle(
-                            color = GlanceTheme.colors.onSurface,
-                            fontSize = 18.sp,
+                            color = fgWhite,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                     )
-                    Spacer(modifier = GlanceModifier.height(4.dp))
                     Text(
-                        text = if (memoryCapBytes > 0) {
-                            "1 pending co-sign (#14 · 40.000 g) · Tap to hear"
-                        } else {
-                            "Tap to open ledger"
-                        },
+                        text = "40.000 g gross · 916 ‰ · 3 shops",
                         style = TextStyle(
-                            color = GlanceTheme.colors.primary,
-                            fontSize = 12.sp,
+                            color = fgMuted,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                         ),
                     )
+                    Spacer(modifier = GlanceModifier.height(8.dp))
+                    Row(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .background(neoPaccha)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.Vertical.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (memoryCapBytes > 0) {
+                                "▶ CO-SIGN #14 (40.000 g)"
+                            } else {
+                                "▶ OPEN VAULT LEDGER"
+                            },
+                            style = TextStyle(
+                                color = pacchaInk,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        )
+                    }
                 }
             }
         }

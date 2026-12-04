@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tola_pop_void">#FF000000</color>
+    <color name="tola_pop_black">#FF0D0D0D</color>
+    <color name="tola_card">#FF121212</color>
+    <color name="tola_gold">#FFE8C05A</color>
+    <color name="tola_neo_paccha">#FFE5FE40</color>
+    <color name="tola_white">#FFFFFFFF</color>
+</resources>

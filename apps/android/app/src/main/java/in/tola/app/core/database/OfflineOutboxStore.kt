@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Ultra-Lean WAL-Mode Append-Only SQLite Outbox (`0 KB` Room KSP bloat, `0` Main-Thread I/O).
- * Includes SQLite `BEFORE UPDATE` / `BEFORE DELETE` immutability triggers matching Postgres 16!
+ * Includes SQLite `BEFORE UPDATE` & `BEFORE DELETE` immutability triggers matching Postgres 16 RLS!
  */
 data class LocalOutboxEvent(
     val eventId: String,
@@ -21,7 +21,7 @@ data class LocalOutboxEvent(
     val synced: Boolean,
 )
 
-class OfflineOutboxDb(context: Context) : SQLiteOpenHelper(context, "tola_karigar_wal.db", null, 1) {
+class OfflineOutboxDb(context: Context) : SQLiteOpenHelper(context, "tola_karigar_wal.db", null, 2) {
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.enableWriteAheadLogging()
@@ -41,16 +41,9 @@ class OfflineOutboxDb(context: Context) : SQLiteOpenHelper(context, "tola_kariga
             )
             """.trimIndent(),
         )
-        // Enforce append-only immutability on local SQLite events too!
-        db.execSQL(
-            """
-            CREATE TRIGGER trg_local_events_no_delete
-            BEFORE DELETE ON local_ledger_events
-            BEGIN
-                SELECT RAISE(ABORT, 'immutable_ledger_violation: local ledger is append-only');
-            END;
-            """.trimIndent(),
-        )
+        // Enforce append-only immutability on local SQLite events (matching Postgres 16 RLS!)
+        db.execSQL(TRIGGER_NO_UPDATE_SQL)
+        db.execSQL(TRIGGER_NO_DELETE_SQL)
         db.execSQL(
             """
             CREATE TABLE sync_outbox (
@@ -61,7 +54,12 @@ class OfflineOutboxDb(context: Context) : SQLiteOpenHelper(context, "tola_kariga
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL(TRIGGER_NO_UPDATE_SQL)
+            db.execSQL(TRIGGER_NO_DELETE_SQL)
+        }
+    }
 
     suspend fun appendSignedEvent(ev: LocalOutboxEvent, payloadJson: String) = withContext(Dispatchers.IO) {
         writableDatabase.beginTransactionNonExclusive()
@@ -78,6 +76,24 @@ class OfflineOutboxDb(context: Context) : SQLiteOpenHelper(context, "tola_kariga
         } finally {
             writableDatabase.endTransaction()
         }
+    }
+
+    companion object {
+        val TRIGGER_NO_UPDATE_SQL: String = """
+            CREATE TRIGGER IF NOT EXISTS trg_local_events_no_update
+            BEFORE UPDATE ON local_ledger_events
+            BEGIN
+                SELECT RAISE(ABORT, 'immutable_ledger_violation: local ledger is append-only');
+            END;
+        """.trimIndent()
+
+        val TRIGGER_NO_DELETE_SQL: String = """
+            CREATE TRIGGER IF NOT EXISTS trg_local_events_no_delete
+            BEFORE DELETE ON local_ledger_events
+            BEGIN
+                SELECT RAISE(ABORT, 'immutable_ledger_violation: local ledger is append-only');
+            END;
+        """.trimIndent()
     }
 }
 

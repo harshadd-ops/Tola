@@ -1,10 +1,15 @@
 package `in`.tola.app
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import `in`.tola.app.core.ai.OfflineVernacularMunim
 import `in`.tola.app.core.ai.ZeroUnsanctionedDigitGuard
 import `in`.tola.app.core.crypto.KarkhanaPinSwitcher
+import `in`.tola.app.core.database.OfflineOutboxDb
 import `in`.tola.app.core.hardware.ZplpGuardState
 import `in`.tola.app.core.hardware.ZplpZeroPanStateMachine
 import `in`.tola.app.core.jni.TolaLedgerNative
+import `in`.tola.app.ui.theme.TolaTokens
 import java.io.File
 import java.security.MessageDigest
 import org.json.JSONObject
@@ -94,6 +99,92 @@ class TolaAndroidCoreTest {
             val ehHex = md.digest().joinToString("") { "%02x".format(it) }
             assertEquals(ev.getString("event_hash_hex"), ehHex)
         }
+    }
+
+    @Test
+    fun darkVaultAndAlabasterVaultMeetWcagAaContrast() {
+        val dark = TolaTokens.DarkVaultColors
+        val light = TolaTokens.AlabasterVaultColors
+
+        val pairs = listOf(
+            // Dark Vault foreground & semantic pill/button contrasts
+            Triple("dark fg on popBlack", dark.fg, dark.popBlack),
+            Triple("dark fg on card", dark.fg, dark.card),
+            Triple("dark fg2 on card", dark.fg2, dark.card),
+            Triple("dark muted on card", dark.muted, dark.card),
+            Triple("dark muted on card2", dark.muted, dark.card2),
+            Triple("dark tolaGoldInk on card", dark.tolaGoldInk, dark.card),
+            Triple("dark tolaGoldInk on goldBg", dark.tolaGoldInk, dark.goldBg),
+            Triple("dark button ink on tolaGold", Color(0xFF0D0D0D), dark.tolaGold),
+            Triple("dark pacchaInk on neoPaccha", dark.pacchaInk, dark.neoPaccha),
+            Triple("dark pacchaText on vaultBg", dark.pacchaText, dark.vaultBg),
+            Triple("dark orangeSunshine on freezeBg", dark.orangeSunshine, dark.freezeBg),
+            Triple("dark dangerInk on danger", dark.dangerInk, dark.danger),
+            Triple("dark dangerText on dangerBg", dark.dangerText, dark.dangerBg),
+            Triple("dark assayBlue on assayBg", dark.assayBlue, dark.assayBg),
+            // Alabaster Vault foreground & semantic pill/button contrasts
+            Triple("light fg on popBlack", light.fg, light.popBlack),
+            Triple("light fg on card", light.fg, light.card),
+            Triple("light fg2 on card", light.fg2, light.card),
+            Triple("light muted on card", light.muted, light.card),
+            Triple("light muted on card2", light.muted, light.card2),
+            Triple("light tolaGoldInk on card", light.tolaGoldInk, light.card),
+            Triple("light tolaGoldInk on goldBg", light.tolaGoldInk, light.goldBg),
+            Triple("light button ink on tolaGold", Color(0xFF0D0D0D), light.tolaGold),
+            Triple("light pacchaInk on neoPaccha", light.pacchaInk, light.neoPaccha),
+            Triple("light pacchaText on vaultBg", light.pacchaText, light.vaultBg),
+            Triple("light orangeSunshine on freezeBg", light.orangeSunshine, light.freezeBg),
+            Triple("light dangerInk on danger", light.dangerInk, light.danger),
+            Triple("light dangerText on dangerBg", light.dangerText, light.dangerBg),
+            Triple("light assayBlue on assayBg", light.assayBlue, light.assayBg),
+        )
+
+        for ((label, fg, bg) in pairs) {
+            val ratio = TolaTokens.contrastRatio(fg, bg)
+            assertTrue(
+                "WCAG AA contrast failed for $label: %.2f:1 (required >= 4.5:1)".format(ratio),
+                ratio >= 4.5,
+            )
+        }
+    }
+
+    @Test
+    fun karigarTapTargetsAndPinPadGeometryMeetBenchSpec() {
+        assertTrue("MinTouchTarget must be >= 48.dp", TolaTokens.MinTouchTarget >= 48.dp)
+        assertTrue("TapKarigar must be >= 56.dp", TolaTokens.TapKarigar >= 56.dp)
+        assertEquals(64.dp, TolaTokens.KarigarPrimaryButtonHeight)
+        assertEquals(64.dp, TolaTokens.KarkhanaPinKeySize)
+        assertEquals(8.dp, TolaTokens.KarkhanaPinGutter)
+    }
+
+    @Test
+    fun offlineVernacularMunimFourLanguagesPassDigitGuard() {
+        val openFineMg = 36_640L
+        val allowed = setOf("36.640", "3", "82", "100")
+
+        for (lang in listOf("bn", "hi", "kn", "en")) {
+            val summary = OfflineVernacularMunim.formatBalanceSummary(
+                lang = lang,
+                karigarName = "Rafiq Sheikh",
+                openFineMg = openFineMg,
+                shopCount = 3,
+                vishwakarmaUpiCount = 82,
+            )
+            assertTrue("Expected 36.640 in $lang summary: $summary", summary.contains("36.640"))
+            assertTrue("Expected 82/100 in $lang summary: $summary", summary.contains("82/100"))
+            assertTrue(
+                "ZeroUnsanctionedDigitGuard rejected $lang summary: $summary",
+                ZeroUnsanctionedDigitGuard.verify(summary, allowed),
+            )
+        }
+    }
+
+    @Test
+    fun sqliteOutboxDefinesBothAppendOnlyTriggers() {
+        assertTrue(OfflineOutboxDb.TRIGGER_NO_UPDATE_SQL.contains("trg_local_events_no_update"))
+        assertTrue(OfflineOutboxDb.TRIGGER_NO_UPDATE_SQL.contains("BEFORE UPDATE ON local_ledger_events"))
+        assertTrue(OfflineOutboxDb.TRIGGER_NO_DELETE_SQL.contains("trg_local_events_no_delete"))
+        assertTrue(OfflineOutboxDb.TRIGGER_NO_DELETE_SQL.contains("BEFORE DELETE ON local_ledger_events"))
     }
 
     private fun hexToBytes(hex: String): ByteArray =

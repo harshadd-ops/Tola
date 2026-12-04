@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 24K Bullion Gold fulcrum pillar & pedestal (safe 66dp center zone) -->
+    <path
+        android:strokeColor="#E8C05A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,32 L54,75 M41,75 L67,75" />
+    <!-- Precision 24K Gold balance beam -->
+    <path
+        android:strokeColor="#E8C05A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M29,43 L79,43" />
+    <!-- Left weighing pan -->
+    <path
+        android:strokeColor="#E8C05A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M33,43 L26,61 L42,61 Z" />
+    <!-- Right weighing pan -->
+    <path
+        android:strokeColor="#E8C05A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M75,43 L66,61 L82,61 Z" />
+    <!-- Neo Paccha (#E5FE40) cryptographic dual-sign seal tick + fulcrum jewel -->
+    <path
+        android:strokeColor="#E5FE40"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M47,28 L52,33 L62,23" />
+    <path
+        android:fillColor="#E5FE40"
+        android:pathData="M54,39.5 A3.5,3.5 0 1,0 54,46.5 A3.5,3.5 0 1,0 54,39.5 Z" />
+</vector>
