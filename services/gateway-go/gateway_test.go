@@ -24,6 +24,16 @@ import (
 	"github.com/tech4bharat/tola/services/gateway-go/internal/ws"
 )
 
+func testKeyPairHex(t *testing.T, seedByte byte) (pubHex string, seed []byte) {
+	t.Helper()
+	seed = bytes.Repeat([]byte{seedByte}, 32)
+	pub, _, err := crypto.SignFromSeed(seed, []byte("init"))
+	if err != nil {
+		t.Fatalf("SignFromSeed: %v", err)
+	}
+	return hex.EncodeToString(pub), seed
+}
+
 func makeSignedSyncItem(t *testing.T, eventID, pairID, shopID, karigarID, eventType string, weightMg int64) store.SyncItemInput {
 	t.Helper()
 	jSeed := bytes.Repeat([]byte{0x11}, 32)
@@ -128,10 +138,22 @@ func TestGoMatchesRustChainV2GoldenVectorsBitForBit(t *testing.T) {
 
 func TestHundredConcurrentSyncRequestsLinearChainAndRLSIsolation(t *testing.T) {
 	st := store.NewLedgerStore(nil, nil)
+	jPubHex, _ := testKeyPairHex(t, 0x11)
+	kPubHex, _ := testKeyPairHex(t, 0x22)
+	oldTime := time.Now().UTC().Add(-100 * time.Hour)
+	st.RegisterDeviceKey("KEY-SURESH", "p-suresh", jPubHex, oldTime)
+	st.RegisterDeviceKey("KEY-MEHTA", "p-mehta", jPubHex, oldTime)
+	st.RegisterDeviceKey("KEY-RAFIQ", "p-rafiq", kPubHex, oldTime)
+
 	hub := ws.NewHub()
 	gw := server.NewGatewayServer(st, hub, "")
 	ts := httptest.NewServer(gw.Handler())
 	defer ts.Close()
+
+	sureshTok, err := gw.IssueSessionToken("p-suresh")
+	if err != nil {
+		t.Fatalf("IssueSessionToken: %v", err)
+	}
 
 	// 1. 100 concurrent sync requests on the SAME (shop-shetty, p-rafiq) pair!
 	const n = 100
@@ -147,7 +169,7 @@ func TestHundredConcurrentSyncRequestsLinearChainAndRLSIsolation(t *testing.T) {
 			payload, _ := json.Marshal(map[string]any{"items": []store.SyncItemInput{item}})
 
 			req, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/sync", bytes.NewReader(payload))
-			req.Header.Set("Authorization", "Bearer p-suresh")
+			req.Header.Set("Authorization", "Bearer "+sureshTok)
 			req.Header.Set("Idempotency-Key", "IDEM-"+evID)
 			resp, err := http.DefaultClient.Do(req)
 			if err != nil {
@@ -217,35 +239,65 @@ func TestHundredConcurrentSyncRequestsLinearChainAndRLSIsolation(t *testing.T) {
 
 func TestSub15msWebSocketDualSignRoomCoolingOffPassportAndWebhooks(t *testing.T) {
 	st := store.NewLedgerStore(nil, nil)
+	jPubHex, _ := testKeyPairHex(t, 0x11)
+	kPubHex, kSeed := testKeyPairHex(t, 0x22)
+	now := time.Now().UTC()
+	st.RegisterDeviceKey("KEY-SURESH", "p-suresh", jPubHex, now.Add(-100*time.Hour))
+	st.RegisterDeviceKey("KEY-RAFIQ-OLD", "p-rafiq", kPubHex, now.Add(-100*time.Hour))
+
 	hub := ws.NewHub()
 	gw := server.NewGatewayServer(st, hub, "")
 	ts := httptest.NewServer(gw.Handler())
 	defer ts.Close()
+
+	sureshTok, err := gw.IssueSessionToken("p-suresh")
+	if err != nil {
+		t.Fatalf("IssueSessionToken suresh: %v", err)
+	}
+	rafiqTok, err := gw.IssueSessionToken("p-rafiq")
+	if err != nil {
+		t.Fatalf("IssueSessionToken rafiq: %v", err)
+	}
 
 	// 1. Sub-15ms Live WebSocket Dual-Signature Room (`Haan` -> `TWO_TICK_SEALED` & `Na` -> `COUNTER_REJECT_ALERT`)
 	wsURL := "ws" + ts.URL[len("http"):] + "/v1/rooms/shop-shetty/p-rafiq/ws"
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	counterConn, _, err := websocket.Dial(ctx, wsURL, nil)
+	counterConn, _, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": []string{"Bearer " + sureshTok}},
+	})
 	if err != nil {
 		t.Fatalf("counter ws dial: %v", err)
 	}
 	defer counterConn.CloseNow()
 
-	karigarConn, _, err := websocket.Dial(ctx, wsURL, nil)
+	karigarConn, _, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": []string{"Bearer " + rafiqTok}},
+	})
 	if err != nil {
 		t.Fatalf("karigar ws dial: %v", err)
 	}
 	defer karigarConn.CloseNow()
 
 	start := time.Now()
-	signMsg, _ := json.Marshal(ws.RoomMessage{
+	liveMsg := ws.RoomMessage{
 		Type:     "KARIGAR_SIGNED",
+		PairID:   "shop-shetty:p-rafiq",
 		EventID:  "EV-LIVE-14",
 		WeightMg: 40_000,
 		Role:     "karigar",
-	})
+	}
+	preimage, err := ws.CanonicalRoomSigningPreimage("shop-shetty:p-rafiq", liveMsg)
+	if err != nil {
+		t.Fatalf("CanonicalRoomSigningPreimage: %v", err)
+	}
+	_, liveSig, err := crypto.SignFromSeed(kSeed, preimage)
+	if err != nil {
+		t.Fatalf("SignFromSeed live: %v", err)
+	}
+	liveMsg.SignatureHex = hex.EncodeToString(liveSig)
+	signMsg, _ := json.Marshal(liveMsg)
 	if err := karigarConn.Write(ctx, websocket.MessageText, signMsg); err != nil {
 		t.Fatalf("karigar write: %v", err)
 	}
@@ -281,8 +333,7 @@ func TestSub15msWebSocketDualSignRoomCoolingOffPassportAndWebhooks(t *testing.T)
 	}
 
 	// 2. 72-Hour New-Device Settlement Cooling-Off Enforcement
-	now := time.Now().UTC()
-	st.RegisterDeviceKey("KEY-NEW-PHONE", "p-rafiq", "aa", now)
+	st.RegisterDeviceKey("KEY-NEW-PHONE", "p-rafiq", kPubHex, now)
 	settleItem := makeSignedSyncItem(t, "EV-STL-COOL", "PAIR-SHETTY-RAFIQ", "shop-shetty", "p-rafiq", "SETTLEMENT", 0)
 	settleItem.SignerKeyID = "KEY-NEW-PHONE"
 	_, err = st.SyncBatch("p-rafiq", "", []store.SyncItemInput{settleItem}, now.Add(2*time.Hour))
@@ -298,7 +349,7 @@ func TestSub15msWebSocketDualSignRoomCoolingOffPassportAndWebhooks(t *testing.T)
 	// 3. Work Passport Create -> View -> Instant Revoke -> 410 Gone
 	pBody := []byte(`{"recipient_label":"Karnataka Co-op Bank","tier_a_fine_mg":184000,"distinct_gstin_shops":3,"vishwakarma_upi_txns":104,"expires_in_days":7}`)
 	pReq, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/gateway/passport/shares", bytes.NewReader(pBody))
-	pReq.Header.Set("Authorization", "Bearer p-rafiq")
+	pReq.Header.Set("Authorization", "Bearer "+rafiqTok)
 	pResp, _ := http.DefaultClient.Do(pReq)
 	var share store.PassportShareRecord
 	_ = json.NewDecoder(pResp.Body).Decode(&share)
@@ -311,7 +362,7 @@ func TestSub15msWebSocketDualSignRoomCoolingOffPassportAndWebhooks(t *testing.T)
 	vResp.Body.Close()
 
 	revReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/v1/gateway/passport/shares/"+share.ID, nil)
-	revReq.Header.Set("Authorization", "Bearer p-rafiq")
+	revReq.Header.Set("Authorization", "Bearer "+rafiqTok)
 	revResp, _ := http.DefaultClient.Do(revReq)
 	revResp.Body.Close()
 	if revResp.StatusCode != http.StatusNoContent {

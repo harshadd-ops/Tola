@@ -5,11 +5,14 @@ import (
 	"crypto/ed25519"
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"sort"
+	"strings"
+	"time"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -199,4 +202,73 @@ func PseudonymizePhoneHMAC(pepper []byte, phone string) string {
 	mac := hmac.New(sha256.New, pepper)
 	mac.Write([]byte(phone))
 	return hex.EncodeToString(mac.Sum(nil))[:16]
+}
+
+type sessionTokenClaims struct {
+	Sub string `json:"sub"`
+	Iat int64  `json:"iat"`
+	Exp int64  `json:"exp"`
+}
+
+// IssueSessionToken mints an HMAC-SHA256 signed bearer token bound to personID.
+func IssueSessionToken(secret []byte, personID string, ttl time.Duration) (string, error) {
+	if len(secret) == 0 {
+		return "", errors.New("empty auth secret")
+	}
+	if personID == "" {
+		return "", errors.New("empty person_id")
+	}
+	if ttl <= 0 {
+		ttl = 24 * time.Hour
+	}
+	now := time.Now().UTC()
+	claims := sessionTokenClaims{
+		Sub: personID,
+		Iat: now.Unix(),
+		Exp: now.Add(ttl).Unix(),
+	}
+	rawClaims, err := json.Marshal(claims)
+	if err != nil {
+		return "", err
+	}
+	payloadB64 := base64.RawURLEncoding.EncodeToString(rawClaims)
+	mac := hmac.New(sha256.New, secret)
+	mac.Write([]byte(payloadB64))
+	sigB64 := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	return payloadB64 + "." + sigB64, nil
+}
+
+// VerifySessionToken verifies the HMAC-SHA256 signature and expiration of a session token.
+func VerifySessionToken(secret []byte, token string, now time.Time) (string, error) {
+	if len(secret) == 0 {
+		return "", errors.New("empty auth secret")
+	}
+	parts := strings.Split(token, ".")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return "", errors.New("malformed session token")
+	}
+	sigBytes, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return "", errors.New("invalid session token signature encoding")
+	}
+	mac := hmac.New(sha256.New, secret)
+	mac.Write([]byte(parts[0]))
+	if !hmac.Equal(mac.Sum(nil), sigBytes) {
+		return "", errors.New("invalid session token signature")
+	}
+	rawClaims, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil {
+		return "", errors.New("invalid session token payload encoding")
+	}
+	var claims sessionTokenClaims
+	if err := json.Unmarshal(rawClaims, &claims); err != nil {
+		return "", errors.New("invalid session token claims")
+	}
+	if claims.Sub == "" {
+		return "", errors.New("missing subject in session token")
+	}
+	if now.UTC().Unix() >= claims.Exp {
+		return "", errors.New("session token expired")
+	}
+	return claims.Sub, nil
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,6 +20,7 @@ var (
 	ErrImmutableLedgerViolation = errors.New("immutable_ledger_violation: UPDATE or DELETE on append-only ledger is forbidden")
 	ErrCrossShopForbidden       = errors.New("rls_isolation_denied: caller is not authorized on this shop-karigar pair")
 	ErrDeviceCoolingOff         = errors.New("device_cooling_off_active: newly registered device key must wait 72h before signing settlements")
+	ErrUnregisteredSignerKey    = errors.New("unregistered_signer_key: public key is unregistered or does not match authorized person")
 	ErrPassportRevokedOrExpired = errors.New("passport_gone: share link has expired or been revoked by karigar")
 	ErrNotFound                 = errors.New("resource_not_found")
 )
@@ -106,26 +108,37 @@ type TransitPassPublicView struct {
 	VehiclePartB  string `json:"vehicle_part_b"`
 }
 
+type idemCacheKey struct {
+	callerPersonID string
+	key            string
+}
+
+type personPubKey struct {
+	personID  string
+	pubKeyHex string
+}
+
 // LedgerStore provides thread-safe, RLS-enforced storage with optional PostgreSQL 16 pgxpool backing.
 type LedgerStore struct {
 	pgPool        *pgxpool.Pool
 	witnessSeed   []byte
 
-	mu            sync.RWMutex
-	pairLocksMu   sync.Mutex
-	pairLocks     map[string]*sync.Mutex
+	mu                    sync.RWMutex
+	pairLocksMu           sync.Mutex
+	pairLocks             map[string]*sync.Mutex
 
-	shopOwners    map[string]string            // shopID -> ownerPersonID
-	delegations   map[string]map[string]bool   // ostagarID -> helperKarigarID -> allowed
-	deviceKeys    map[string]DeviceKey         // keyID -> DeviceKey
-	eventsByPair  map[string][]CommittedEvent  // pairID -> ordered slice (seq 1..N)
-	eventsByID    map[string]CommittedEvent    // eventID -> CommittedEvent (idempotency)
-	idemResponses map[string][]CommittedEvent  // Idempotency-Key -> cached batch result
-	outbox        []OutboxJob
-	passports     map[string]*PassportShareRecord // token -> record
-	passportsByID map[string]*PassportShareRecord // id -> record
-	transitPasses map[string]TransitPassPublicView
-	webhookNonces map[string]time.Time
+	shopOwners            map[string]string               // shopID -> ownerPersonID
+	delegations           map[string]map[string]bool      // ostagarID -> helperKarigarID -> allowed
+	deviceKeys            map[string]DeviceKey            // keyID -> DeviceKey
+	deviceKeysByPersonPub map[personPubKey]DeviceKey      // (personID, lower(pubKeyHex)) -> DeviceKey
+	eventsByPair          map[string][]CommittedEvent     // pairID -> ordered slice (seq 1..N)
+	eventsByID            map[string]CommittedEvent       // eventID -> CommittedEvent (idempotency)
+	idemResponses         map[idemCacheKey][]CommittedEvent // (callerPersonID, Idempotency-Key) -> cached batch result
+	outbox                []OutboxJob
+	passports             map[string]*PassportShareRecord // token -> record
+	passportsByID         map[string]*PassportShareRecord // id -> record
+	transitPasses         map[string]TransitPassPublicView
+	webhookNonces         map[string]time.Time
 }
 
 func NewLedgerStore(pgPool *pgxpool.Pool, witnessSeed []byte) *LedgerStore {
@@ -141,11 +154,12 @@ func NewLedgerStore(pgPool *pgxpool.Pool, witnessSeed []byte) *LedgerStore {
 			"shop-zaveri":  "p-mehta",
 			"shop-bowbazar": "p-sen",
 		},
-		delegations:   make(map[string]map[string]bool),
-		deviceKeys:    make(map[string]DeviceKey),
-		eventsByPair:  make(map[string][]CommittedEvent),
-		eventsByID:    make(map[string]CommittedEvent),
-		idemResponses: make(map[string][]CommittedEvent),
+		delegations:           make(map[string]map[string]bool),
+		deviceKeys:            make(map[string]DeviceKey),
+		deviceKeysByPersonPub: make(map[personPubKey]DeviceKey),
+		eventsByPair:          make(map[string][]CommittedEvent),
+		eventsByID:            make(map[string]CommittedEvent),
+		idemResponses:         make(map[idemCacheKey][]CommittedEvent),
 		passports:     make(map[string]*PassportShareRecord),
 		passportsByID: make(map[string]*PassportShareRecord),
 		transitPasses: make(map[string]TransitPassPublicView),
@@ -207,15 +221,48 @@ func (s *LedgerStore) GrantOstagarDelegation(ostagarID, helperKarigarID string) 
 func (s *LedgerStore) RegisterDeviceKey(keyID, personID, pubKeyHex string, registeredAt time.Time) DeviceKey {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	normPub := strings.ToLower(strings.TrimSpace(pubKeyHex))
 	dk := DeviceKey{
 		KeyID:             keyID,
 		PersonID:          personID,
-		PublicKeyHex:      pubKeyHex,
+		PublicKeyHex:      normPub,
 		RegisteredAt:      registeredAt,
 		SettlementReadyAt: registeredAt.Add(72 * time.Hour),
 	}
 	s.deviceKeys[keyID] = dk
+	s.deviceKeysByPersonPub[personPubKey{personID: personID, pubKeyHex: normPub}] = dk
 	return dk
+}
+
+// RegisteredPublicKeys returns all registered hex public keys for personID.
+func (s *LedgerStore) RegisteredPublicKeys(personID string) []string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var keys []string
+	seen := make(map[string]struct{})
+	for ppk := range s.deviceKeysByPersonPub {
+		if ppk.personID == personID && ppk.pubKeyHex != "" {
+			if _, ok := seen[ppk.pubKeyHex]; !ok {
+				seen[ppk.pubKeyHex] = struct{}{}
+				keys = append(keys, ppk.pubKeyHex)
+			}
+		}
+	}
+	return keys
+}
+
+// ResolvePairParticipants extracts (shopID, karigarID) from a canonical "shopId:karigarId" pairID
+// or from an existing committed pair chain.
+func (s *LedgerStore) ResolvePairParticipants(pairID string) (shopID, karigarID string, ok bool) {
+	if parts := strings.SplitN(pairID, ":", 2); len(parts) == 2 && parts[0] != "" && parts[1] != "" {
+		return parts[0], parts[1], true
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if chain := s.eventsByPair[pairID]; len(chain) > 0 {
+		return chain[0].ShopID, chain[0].KarigarID, true
+	}
+	return "", "", false
 }
 
 // CanAccessPair enforces strict Row-Level Security (RLS) semantics:
@@ -250,27 +297,68 @@ func (s *LedgerStore) getPairMutex(pairID string) *sync.Mutex {
 
 // SyncBatch processes offline/online signed events idempotently under a per-pair lock.
 func (s *LedgerStore) SyncBatch(callerPersonID, idempotencyKey string, items []SyncItemInput, now time.Time) ([]CommittedEvent, error) {
-	if idempotencyKey != "" {
-		s.mu.RLock()
-		if cached, ok := s.idemResponses[idempotencyKey]; ok {
-			s.mu.RUnlock()
-			return cached, nil
-		}
-		s.mu.RUnlock()
-	}
-
-	results := make([]CommittedEvent, 0, len(items))
 	for _, item := range items {
 		if !s.CanAccessPair(callerPersonID, item.ShopID, item.KarigarID) {
 			return nil, ErrCrossShopForbidden
 		}
+	}
 
-		// Enforce 72-hour settlement cooling-off on newly registered device keys
-		if item.EventType == "SETTLEMENT" && item.SignerKeyID != "" {
-			s.mu.RLock()
-			dk, exists := s.deviceKeys[item.SignerKeyID]
-			s.mu.RUnlock()
-			if exists && now.Before(dk.SettlementReadyAt) {
+	if idempotencyKey != "" {
+		cacheKey := idemCacheKey{callerPersonID: callerPersonID, key: idempotencyKey}
+		s.mu.RLock()
+		cached, ok := s.idemResponses[cacheKey]
+		s.mu.RUnlock()
+		if ok {
+			for _, ev := range cached {
+				if !s.CanAccessPair(callerPersonID, ev.ShopID, ev.KarigarID) {
+					return nil, ErrCrossShopForbidden
+				}
+			}
+			return append([]CommittedEvent(nil), cached...), nil
+		}
+	}
+
+	results := make([]CommittedEvent, 0, len(items))
+	for _, item := range items {
+		jPubNorm := strings.ToLower(strings.TrimSpace(item.JewellerPubHex))
+		kPubNorm := strings.ToLower(strings.TrimSpace(item.KarigarPubHex))
+
+		s.mu.RLock()
+		ownerID, hasOwner := s.shopOwners[item.ShopID]
+		var jDK, kDK, signerDK DeviceKey
+		var jOK, kOK, signerOK bool
+		if hasOwner {
+			jDK, jOK = s.deviceKeysByPersonPub[personPubKey{personID: ownerID, pubKeyHex: jPubNorm}]
+		}
+		kDK, kOK = s.deviceKeysByPersonPub[personPubKey{personID: item.KarigarID, pubKeyHex: kPubNorm}]
+		if item.SignerKeyID != "" {
+			signerDK, signerOK = s.deviceKeys[item.SignerKeyID]
+		}
+		s.mu.RUnlock()
+
+		if !hasOwner || !jOK {
+			return nil, fmt.Errorf("%w: jeweller public key is not registered for shop %s", ErrUnregisteredSignerKey, item.ShopID)
+		}
+		if !kOK {
+			return nil, fmt.Errorf("%w: karigar public key is not registered for karigar %s", ErrUnregisteredSignerKey, item.KarigarID)
+		}
+		if item.SignerKeyID != "" {
+			if !signerOK {
+				return nil, fmt.Errorf("%w: signer_key_id %q is not registered", ErrUnregisteredSignerKey, item.SignerKeyID)
+			}
+			matchesJeweller := signerDK.PersonID == ownerID && signerDK.PublicKeyHex == jPubNorm
+			matchesKarigar := signerDK.PersonID == item.KarigarID && signerDK.PublicKeyHex == kPubNorm
+			if !matchesJeweller && !matchesKarigar {
+				return nil, fmt.Errorf("%w: signer_key_id %q does not match event signer keys", ErrUnregisteredSignerKey, item.SignerKeyID)
+			}
+			if item.EventType == "SETTLEMENT" && now.Before(signerDK.SettlementReadyAt) {
+				return nil, ErrDeviceCoolingOff
+			}
+		}
+
+		// Enforce 72-hour settlement cooling-off by public key even when SignerKeyID is omitted
+		if item.EventType == "SETTLEMENT" {
+			if now.Before(jDK.SettlementReadyAt) || now.Before(kDK.SettlementReadyAt) {
 				return nil, ErrDeviceCoolingOff
 			}
 		}
@@ -306,6 +394,11 @@ func (s *LedgerStore) SyncBatch(callerPersonID, idempotencyKey string, items []S
 
 		s.mu.Lock()
 		if existing, dup := s.eventsByID[item.EventID]; dup {
+			if existing.PairID != item.PairID || existing.ShopID != item.ShopID || existing.KarigarID != item.KarigarID {
+				s.mu.Unlock()
+				pLock.Unlock()
+				return nil, errors.New("event_id_conflict: event_id already committed for a different pair")
+			}
 			s.mu.Unlock()
 			pLock.Unlock()
 			results = append(results, existing)
@@ -383,9 +476,10 @@ func (s *LedgerStore) SyncBatch(callerPersonID, idempotencyKey string, items []S
 		results = append(results, committed)
 	}
 
-	if idempotencyKey != "" {
+	if idempotencyKey != "" && len(items) > 0 {
+		cacheKey := idemCacheKey{callerPersonID: callerPersonID, key: idempotencyKey}
 		s.mu.Lock()
-		s.idemResponses[idempotencyKey] = results
+		s.idemResponses[cacheKey] = append([]CommittedEvent(nil), results...)
 		s.mu.Unlock()
 	}
 	return results, nil

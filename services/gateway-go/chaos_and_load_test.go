@@ -22,8 +22,17 @@ import (
 func TestHundredShopThousandKarigarBurstChaosAndPenetration(t *testing.T) {
 	// Point AI upstream at an unreachable closed port to test chaos circuit-breaker failover!
 	st := store.NewLedgerStore(nil, nil)
+	jPubHex, _ := testKeyPairHex(t, 0x11)
+	kPubHex, _ := testKeyPairHex(t, 0x22)
+	oldTime := time.Now().UTC().Add(-100 * time.Hour)
 	for shopIdx := 0; shopIdx < 100; shopIdx++ {
-		st.RegisterShopOwner(fmt.Sprintf("shop-%03d", shopIdx), fmt.Sprintf("owner-%03d", shopIdx))
+		ownerID := fmt.Sprintf("owner-%03d", shopIdx)
+		st.RegisterShopOwner(fmt.Sprintf("shop-%03d", shopIdx), ownerID)
+		st.RegisterDeviceKey("KEY-"+ownerID, ownerID, jPubHex, oldTime)
+	}
+	for kIdx := 0; kIdx < 10; kIdx++ {
+		karigarID := fmt.Sprintf("karigar-%02d", kIdx)
+		st.RegisterDeviceKey("KEY-"+karigarID, karigarID, kPubHex, oldTime)
 	}
 	hub := ws.NewHub()
 	gw := server.NewGatewayServer(st, hub, "http://127.0.0.1:59999")
@@ -33,6 +42,15 @@ func TestHundredShopThousandKarigarBurstChaosAndPenetration(t *testing.T) {
 	const shops = 100
 	const karigarsPerShop = 10
 	const totalRequests = shops * karigarsPerShop
+
+	ownerTokens := make([]string, shops)
+	for sIdx := 0; sIdx < shops; sIdx++ {
+		tok, err := gw.IssueSessionToken(fmt.Sprintf("owner-%03d", sIdx))
+		if err != nil {
+			t.Fatalf("IssueSessionToken owner-%03d: %v", sIdx, err)
+		}
+		ownerTokens[sIdx] = tok
+	}
 
 	latenciesUs := make([]int64, totalRequests)
 	var wg sync.WaitGroup
@@ -50,7 +68,6 @@ func TestHundredShopThousandKarigarBurstChaosAndPenetration(t *testing.T) {
 				defer func() { <-sem }()
 
 				shopID := fmt.Sprintf("shop-%03d", sN)
-				ownerID := fmt.Sprintf("owner-%03d", sN)
 				karigarID := fmt.Sprintf("karigar-%02d", kN)
 				pairID := shopID + ":" + karigarID
 				evID := fmt.Sprintf("EV-BURST-%04d", slot)
@@ -60,7 +77,7 @@ func TestHundredShopThousandKarigarBurstChaosAndPenetration(t *testing.T) {
 
 				t0 := time.Now()
 				req, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/sync", bytes.NewReader(payload))
-				req.Header.Set("Authorization", "Bearer "+ownerID)
+				req.Header.Set("Authorization", "Bearer "+ownerTokens[sN])
 				req.Header.Set("Idempotency-Key", "IDEM-"+evID)
 				resp, err := http.DefaultClient.Do(req)
 				latenciesUs[slot] = time.Since(t0).Microseconds()
@@ -113,7 +130,7 @@ func TestHundredShopThousandKarigarBurstChaosAndPenetration(t *testing.T) {
 	forged := makeSignedSyncItem(t, "EV-FORGED-IDOR", "shop-001:karigar-00", "shop-001", "karigar-00", "ISSUE", 99_000)
 	forgedBytes, _ := json.Marshal(map[string]any{"items": []store.SyncItemInput{forged}})
 	idorReq, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/sync", bytes.NewReader(forgedBytes))
-	idorReq.Header.Set("Authorization", "Bearer owner-000")
+	idorReq.Header.Set("Authorization", "Bearer "+ownerTokens[0])
 	idorResp, err := http.DefaultClient.Do(idorReq)
 	if err != nil {
 		t.Fatalf("idor req: %v", err)
@@ -125,7 +142,7 @@ func TestHundredShopThousandKarigarBurstChaosAndPenetration(t *testing.T) {
 
 	// Owner of shop-000 attempts to read shop-001 events via query param tampering -> MUST return 0 events!
 	readReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/v1/sync/events?shopId=shop-001", nil)
-	readReq.Header.Set("Authorization", "Bearer owner-000")
+	readReq.Header.Set("Authorization", "Bearer "+ownerTokens[0])
 	readResp, err := http.DefaultClient.Do(readReq)
 	if err != nil {
 		t.Fatalf("idor read: %v", err)
