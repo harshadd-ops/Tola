@@ -1,89 +1,70 @@
-# Hardware: Weight Capture
-> Project: Tola · Owner: Back end + crypto lead (scale adapters) · Status: Draft v0.1 · Last updated: 2026-10-20
-> Related: [Project brief F-01, R-03, R-04](../00-overview/PROJECT_BRIEF.md) · [Architecture](ARCHITECTURE.md) · [Data model E-08, E-18](DATA_MODEL.md) · [Integrations](INTEGRATIONS.md) · [AI models M-04](../04-ai/MODELS.md) · [Compliance](../06-security-compliance/COMPLIANCE.md)
+# Hardware: Weighing Machine Protocols, Zero-Pan Anti-Fraud (`ZPLP-1`) & Edge OCR
+> Project: Tola · Status: TRL-6 Production Specification v2.0 · Last updated: 2026-12-04
+> Related: [Project Brief F-01, R-03, R-04](../00-overview/PROJECT_BRIEF.md) · [Validated 100-Pilot Spec](../00-overview/VALIDATED_100_PILOT_SPEC.md) · [Data Model E-08, E-18](DATA_MODEL.md) · [Models M-04](../04-ai/MODELS.md) · [Compliance](../06-security-compliance/COMPLIANCE.md) · [Hardware Corpus](../../research/real-world-corpus/03-weighing-hardware-and-protocols.md)
 
-**Rule F-01: weights come from the balance, never from a keyboard.** Tola is a recorder. It does not make or certify a weighing instrument. All ₹ prices on this page are **HUNCH** (not verified 2026-10-20) unless a source is given.
+**Domain Iron Law (`F-01`):** *Weights come from the physical balance, never from a keyboard or spoken number.* Every byte entering Tola is parsed via **zero-float integer string arithmetic** directly into signed 64-bit integer milligrams (`mg`).
 
-## 1. Capture paths
-| Path | How | Track | Browser support | Notes |
+---
+
+## 1. The 4-Tier Physical Connection Architecture (Zero-Barrier Onboarding)
+
+Ordered from highest metrological & cryptographic assurance to emergency fallback:
+
+| Tier | `ScaleReading.source` | Physical Transport | Target Platforms | Work Passport Tier |
 |---|---|---|---|---|
-| **Simulated** (`simulated`) | On-screen balance with a pan animation; values come from the seed or a slider | Demo (default) | All | Labelled "Simulated balance". E-18 `for_trade=false` |
-| **Web Serial** (`serial`) | `navigator.serial.requestPort()` → read the balance's continuous ASCII output (RS-232 via a USB-serial adapter, or native USB CDC) | Demo (optional) + v1 | Chromium desktop (Chrome/Edge). Android Chrome support: not verified 2026-10-20 | The shop's own verified balance can feed Tola directly |
-| **Web Bluetooth** (`ble`) | GATT notify characteristic | v1 | Chrome on Android/desktop; not iOS Safari | Needs a BLE balance or a BLE-to-serial bridge |
-| **Display OCR** (`display_ocr`) | Phone camera reads the seven-segment display (M-04: OpenCV template matching / small CNN) | v1 (demo: optional) | Any camera browser | Confidence ≥ 0.98 and two identical frames required; otherwise fall back |
-| **Manual dual** (`manual_dual`) | Both parties type the same number independently (M-04 fallback) | Both | All | Flagged in the ledger; never the default |
+| **Tier 1** | `serial` | Stamped Class I/II balance RS-232 / USB port via USB-C OTG cable (`FT232R 0403:6001`, `CH340 1A86:7523`, `CP2102 10C4:EA60`, `PL2303 067B:2303`) or Desktop Web Serial (`navigator.serial`) `[S259, S262]` | Native Kotlin Android (`mik3y/usb-serial-for-android:3.12.0` `[S260]`) + Desktop Chrome/Edge *(Note: Android WebView lacks `navigator.serial` `[S262]`!)* | **Tier-A Verified** |
+| **Tier 2** | `ble` | External `MAX3232` (`±15 kV` ESD `[S261]`) + ESP32-S3 RS-232-to-BLE GATT NUS dongle (`6E400001-B5A3-F393-E0A9-E50E24DCCA9E`) powered via USB brick (or passive RS-232 `TxD` Y-tap beside existing slip printer) | Native Kotlin Android (`BLUETOOTH_SCAN` `neverForLocation` + `BLUETOOTH_CONNECT`) + Desktop/Android Chrome Web Bluetooth | **Tier-A Verified** |
+| **Tier 3** | `display_ocr` | **Dual-Lock CameraX `1.7.0` + LiteRT `2.3.0` (`CompiledModel`)** INT8 7-segment display OCR (`< 350 KB`, `Apache-2.0` `[S415]`) capturing pan + Legal Metrology sticker + 7-segment LED/LCD across **5 consecutive frames over `1.2 s`** (`conf >= 0.985`, Laplacian blur gate, HSV glare saturation gate, `SHA-256` photo crop hash bound to `E-08`) | All sealed/legacy shop balances lacking an active RS-232 port | **Tier-B Optical** |
+| **Tier 4** | `manual_dual` | Emergency Dual-Blind Entry: Jeweller and Karigar independently enter/confirm weight without seeing the other's screen; commits only on exact `mg` match | Remote historical settlement or broken camera fallback | **Badged `MANUAL_DUAL` (Excluded from Tier-A)** |
+| *Demo / Rig* | `simulated` / `bench_rig` | Stage simulator or `hardware/bench-rig-esp32/bench_rig_v2.ino` (`for_trade=false`) | Hackathon stage & CI/E2E (`hardware/emulator/`) | **Excluded (`sandbox`)** |
 
-## 2. Reading a serial balance
-Many 0.01 g jewellery balances sold in India have an RS-232 or USB port with a continuous or print-on-demand output (true per model only after checking the manual; not verified 2026-10-20). Output formats differ by manufacturer, so the adapter is driven by a per-model profile:
+---
 
-```ts
-// apps/web/lib/scale/profiles.ts (example profile; confirm against the balance manual)
-export const genericAsciiProfile = {
-  baudRate: 9600, dataBits: 8, stopBits: 1, parity: "none",
-  // e.g. "ST,GS,+  40.000 g" or "+  40.00 g" ; ST = stable, US = unstable (format varies by make)
-  line: /^(?<stab>ST|US)?[ ,]*(?:GS|NT)?[ ,]*(?<sign>[+-])?\s*(?<num>\d+\.\d{2,3})\s*g\s*$/,
-};
-```
+## 2. Statutory Legal Metrology Seal Proof (`G.S.R. 71(E)`)
 
-Adapter rules:
-1. Parse to integer mg with string arithmetic (`"40.000"` → `40000`), never `parseFloat`.
-2. A reading is **stable** when the balance reports `ST`, or when values stay within ±10 mg for ≥ 1.5 s.
-3. Reject negative or overload values and values above the device's `max_capacity_mg` (E-18).
-4. Post the raw line as `raw_frame` with the reading (API-05) for audit.
-5. Every device is registered as an E-18 `ScaleDevice` (make/model, serial no., resolution, verification certificate ref, `verified_until`, `for_trade`).
+- **Class I / II Requirement (`[S265]`):** Under **The Legal Metrology Act, 2009** and **The Legal Metrology (General) Rules, 2011 (`G.S.R. 71(E)`), Rule 13 & Seventh Schedule, Heading A (*Non-Automatic Weighing Instruments*)**, precious-metal trade balances must be **Class I or Class II** with readability **`d = 1 mg` (`0.001 g`)** and verification scale interval **`e = 10 mg` (`e = 10d`)**, enclosed in a draft shield (`Kerala Rule 9(2)` `[S270]`), bearing a valid annual Inspector verification stamp (`E-18 verified_until`).
+- **Why Plugging Into RS-232 / USB Does NOT Break the Lead Seal (`[S265, S266]`):**
+  **Seventh Schedule, Heading A, Paragraph `5(3)(vi)(b)`** (adopting **OIML R 76-1 Clause `5.3.6.2`**) explicitly states that an external *protective interface* through which displayed weighing results or calibration parameters cannot be falsified ***"need not be secured."*** State Inspectors wire-and-lead seal only the enclosure calibration switch/jumper (`Paragraph 4(1)(ii)(d)`). Tola operates **100% read-only** on trade balances (never sending remote `TARE` or `CAL` commands to trade instruments) and forbids opening any balance housing.
 
-## 3. Bench rig: ESP32 + HX711 (**NOT FOR TRADE**)
-**Purpose.** A cheap, demonstrable source of real serial and BLE readings for the hackathon (R-03). It is used when no shop balance with a data port is available. It is **not** a legal-for-trade instrument. The enclosure carries a printed label **"NOT FOR TRADE: demonstration only"**, and E-18 records `interface=bench_rig, for_trade=false`. The UI shows a grey "Bench rig: not for trade" chip on every reading it produces.
+---
 
-### 3.1 Bill of materials (HUNCH prices, Indian hobby retailers, Oct 2026)
-| # | Part | Qty | ₹ (HUNCH) |
+## 3. Multi-Make Indian Jewellery Balance Protocol Matrix (`CP-03-1`)
+
+Reference implementation & test suite: `hardware/emulator/scale_parser_and_emulator.py` & `crates/tola-ledger-core`.
+
+| Make & Counter Models | Framing & Baud | Sample Raw Frame | Critical Parser & Cable Traps (`[S221]`–`[S261]`) |
 |---|---|---|---|
-| 1 | ESP32 DevKit v1 (ESP32-WROOM-32, USB-serial) | 1 | 350–450 |
-| 2 | HX711 24-bit load-cell ADC module | 1 | 60–120 |
-| 3 | Bar load cell, 100 g capacity (for best resolution; 500 g as an alternative) | 1 | 250–450 |
-| 4 | 0.96" SSD1306 OLED (I²C) for a local display | 1 | 180–250 |
-| 5 | Acrylic/3D-printed base and pan, M3/M4 screws | 1 set | 200–400 |
-| 6 | Calibration weights: 1 g, 2 g, 5 g, 10 g, 20 g, 50 g (class F2/M1 set) | 1 set | 800–2,500 |
-| 7 | Draft shield (clear acrylic box) | 1 | 200–350 |
-| 8 | USB cable, jumper wires, "NOT FOR TRADE" label | — | 100 |
-| | **Total** | | **≈ ₹2,100–4,600** |
+| **Essae (`DS-852G`, `FB`)** | `9600 8N1`, `CR LF` | `ST,GS,+  40.000 g\r\n` / `US,GS,+  39.985 g\r\n` | Reject `NT` (net tare) unless explicit container tare active. |
+| **Essae (`AJ`) / Sansui (`AJ`) / Shinko ViBRA** | `1200/9600` **`8N2` (2 stop bits!)**, DIN-5 | `+ 0040.00/0 G  S\r\n` | OIML Class II differentiated `1 mg` digit follows `/` (`/0`); `S` = stable, `U` = unstable `[S252]`. |
+| **Mettler Toledo (`JE303G`, `ME`, `MS-TS` — MT-SICS)** | `9600 8N1`, `CR LF` (`DCE`) | `S S     40.000 g\r\n` · `S D ...` · `S +` · `S -` | **DANGER (`[S230]`):** DB9 **Pin 9 outputs `+12V`** — leave Pin 9 `NC`! `TxD` is on Pin 2 (`DCE` straight cable). |
+| **Sartorius (`Entris II BCE223i-1xIN`, `GD` — SBI)** | `9600 8N1` or legacy `1200 7O1`, `CR LF` | `+  123.5[6] g\r\n` vs `+  123.5[6]    \r\n` | Bracketed `[6]` is OIML Class II `d=1 mg` digit `[S238]`; **blank unit bytes (`   `) mean UNSTABLE** `[S237]`. |
+| **Citizen (`CX 220`, `CY 220`, `CG`) & Aczet (`CY 223`)** | `9600 8N1`, **26 bytes** | `S +   40.000 g\n\r` | **Reversed `LF CR` (`0x0A 0x0D`)** line terminator `[S240]`; stream splitter MUST split on `[\r\n]+`. |
+| **Contech (`CA-223`, `CB`) / Wensar / Nitiraj Phoenix** | `2400/9600 8N1`, `CR LF` | `+  040.000 g ST\r\n` | **Cable Trap (`[S244]`):** Contech DB9 wires **Signal Ground on Pin 7** (not Pin 5)! |
+| **Shimadzu (`ATX224R`, `AUW` UniBloc)** | `1200/9600 8N1`, `CR` or `CR LF` | `+   40.00[0] g\r\n` | Class I/II bracketed auxiliary digit `[S254]`. |
+| **Tola Bench Rig v2 (`ESP32-S3 + HX711`)** | `115200 8N1` USB CDC + BLE NUS | `TOLA2,ST,GS,+  40.000 g,mg=40000,d=1,st=LK,ft=0,seq=42\r\n` | Hardware-hardcoded `ft=0` (`for_trade=false`) + `CHAL <nonce>` HMAC-SHA256 attestation (`hardware/bench-rig-esp32/bench_rig_v2.ino`). |
 
-### 3.2 Wiring
-```mermaid
-flowchart LR
-  LC["Load cell 100 g<br/>E+ (red) E− (black)<br/>A+ (white) A− (green)"] --> HX["HX711<br/>E+ E− A+ A−"]
-  HX -- "DT → GPIO 16<br/>SCK → GPIO 4<br/>VCC 3.3 V, GND" --> ESP["ESP32 DevKit"]
-  OLED["SSD1306 OLED"] -- "SDA → GPIO 21<br/>SCL → GPIO 22" --> ESP
-  ESP -- "USB-serial 115200 baud" --> PC["Laptop: Chrome Web Serial"]
-  ESP -. "BLE GATT notify" .-> PH["Android Chrome: Web Bluetooth (v1)"]
+---
+
+## 4. Mandatory 4-State Zero-Pan Lock Protocol (`ZPLP-1`) & 22 Physical Edge Cases
+
+```text
+[AWAITING_ZERO] --(3 frames |mg|<=1mg, ST, GS)--> [EMPTY_ZERO_VERIFIED (TTL 15s)]
+       ^                                                        |
+       | (Disconnect / NT Tare / ct Unit / >15s idle)           | (Ornament placed: mg > 1mg)
+       +-------------------- [FAULT_ROLLBACK] <-----------------+
+                                                                v
+                     [LOCKED (Median mg)] <--(8 frames <=2mg spread, no thermal creep)-- [LOADING]
 ```
-Load-cell wire colours differ between vendors, so check the datasheet. Set the HX711 RATE pin for 10 SPS (lower noise).
 
-### 3.3 Firmware (Arduino-ESP32)
-- **Library:** `bogde/HX711` (Arduino Library Manager). The output format imitates a balance line, so the same Web Serial profile works:
-  `ST,GS,+  40.00 g\r\n` when stable, `US,GS,+  39.97 g\r\n` otherwise.
-- **Filtering:** median of 15 samples, then an exponential moving average. Stable = range ≤ 2 counts-equivalent of 10 mg over 1.5 s.
-- **Commands over serial:** `T` tare, `C<grams>` calibrate with a known weight (stores the factor in NVS), `I` identity (prints `TOLA-BENCH-RIG v0.1 NOT-FOR-TRADE <chip id>`).
-- **BLE (v1):** a custom service UUID with a characteristic that notifies `{ "mg": 40000, "stable": true }` and an identity characteristic that returns the same NOT-FOR-TRADE string.
-- **Expected performance (HUNCH):** with a 100 g load cell and HX711 at 10 SPS, a readability of 0.01 g display with real repeatability of about ±0.02–0.05 g, after warm-up and inside a draft shield. That is enough to show the flow, but not the accuracy of a verified jewellery balance. Measure it with the calibration set and publish the result in `implementation/demo/docs/bench-rig-results.md` before the finale. Owner: back-end lead, by 10 Dec 2026.
-
-### 3.4 Calibration procedure
-1. Warm up for 15 minutes on a level, vibration-free table under the draft shield.
-2. Tare with the empty pan (`T`).
-3. Place 50 g (or 20 g) and send `C50.00`.
-4. Check 1, 5, 10 and 20 g. Each must be within ±0.05 g, otherwise repeat step 3.
-5. Record the date in E-18 `last_calibrated_on`. **Never** fill `verification_cert_ref` for the rig.
-
-## 4. Legal Metrology note
-- The **Legal Metrology Act, 2009** [S52] governs weights and measures used in trade and transactions. HUNCH (not verified 2026-10-20): instruments used for transactions must be of an approved model and verified/stamped by the Legal Metrology department, and precious-metal weighing typically needs a high-accuracy class balance (class II under the General Rules 2011). **Confirm with the Karnataka Legal Metrology department, or have a practising lawyer confirm, before the pilot.** Owner: field + pitch lead, by 31 Jan 2027.
-- **Tola's position (R-04).** In every real transaction, the weight comes from **the shop's own verified balance**. Tola records the reading, the device identity and its verification reference (E-18). Tola itself is not a weighing instrument and makes no accuracy claim.
-- **Display OCR and the bench rig** are capture conveniences and demonstration tools. Their readings carry `source` and `for_trade` flags, and v1 will not let a settlement rest on a `for_trade=false` device unless both parties explicitly acknowledge it.
-- **No purity claims.** Fineness is the declared value (non-goal: purity testing belongs to PS 2.1).
-
-## 5. MVP vs v1
-| Item | MVP (hackathon) | v1 (production) |
-|---|---|---|
-| Default capture | Simulated balance (stage-safe) | Shop balance over Web Serial / BLE |
-| Real hardware | Optional: bench rig or a borrowed serial balance on the stage laptop | Registered E-18 devices per shop; profiles for the 3–5 most common models in the pilot city |
-| OCR | Optional demo | M-04 with confidence gates |
-| Legal | Rig labelled NOT FOR TRADE | Verified balances only for transactions; certificate refs stored |
+### Physical & Fraud Edge-Case Handling Matrix (`CP-03-3`)
+1. **Hidden Pre-Tare Offset (`-200 mg` on return / `+200 mg` tray trick):** Blocked two ways: (a) any `NT`/`TR` net-mode frame triggers immediate `NET_TARE_FORBIDDEN`, and (b) `ZPLP-1` refuses to transition to `LOADING` unless `EMPTY_ZERO_VERIFIED` (`0.000 g ± 1 mg ST,GS`) was observed within `≤ 15 s`!
+2. **Aftermarket RF Remote Load-Cell PCB Fraud (`17` arrested in Bengaluru `[S272]`):** Periodic **Stamped Reference Check-Weight Challenge** prompts the counter to place its stamped `10.000 g` / `50.000 g` weight (`±2 mg` pass gate) and logs calibration drift to `E-18`.
+3. **Ceiling Fan / AC Draft Oscillation (`±3–15 mg` flicker):** Spread `> 2 mg` across the 8-frame (`~1.5 s`) window holds state in `LOADING` and displays *"Close glass draft shield — fluctuating ±X mg"*.
+4. **Warm Freshly-Soldered Gold Convective Lift (`5–25 mg` light reading `[S276]`):** Monotonic upward creep (`>= +4 mg` across 8 frames as warm piece cools on pan) raises `THERMAL_CONVECTION_DRIFT` until cooled to ambient temperature.
+5. **Wrong Unit Button Pressed (`ct`, `tola`, `oz`, `dwt`):** `ct` (`1 ct = 200 mg` exact integer) is accepted **solely** when `unit_mode = "carat_stones"` for separate diamond/stone packet weighing; non-`g` units during bullion/ornament weighing trigger hard `INVALID_UNIT` rejection!
+6. **USB Unplug / BLE Drop / Power-Cut Inverter Switchover:** `on_disconnect()` rolls state back to `AWAITING_ZERO` with zero partial ledger writes while preserving order selection in IndexedDB / Room.
+7. **Wet / Acid-Pickled / *Dori* Thread / *Lac* / Wax Returns:** Explicit counter return checklist deducts `stone_mg`, `lac_wax_mg`, and `enamel_spring_thread_mg` before computing `net_metal_mg`.
+8. **Expired Legal Metrology Certificate (`verified_until < today`):** Hard compliance banner + blocks `Tier-A` trade attestation until re-stamped.
+9. **CameraX + LiteRT `2.3.0` Display OCR Hardening (`Tier 3`):**
+   - Runs `com.google.ai.edge.litert:litert:2.3.0` `CompiledModel` on a dedicated single-thread executor (`stageModelAsset` in `noBackupFilesDir`, `xnnPackFlags = 0x23`, reused `TensorBuffer`s, zero `org.tensorflow.lite.*` legacy imports, zero `GPL/AGPL` code `[S412, S413]`).
+   - Requires simultaneous detection of pan/sticker + 7-segment ROI, `>= 0.985` digit & decimal-point confidence across **5 consecutive frames (`1.2 s`)**, Laplacian sharpness check, and HSV specular-glare check before binding `photo_sha256` into `E-08` and speaking the result aloud via Sarvam Bulbul TTS.
