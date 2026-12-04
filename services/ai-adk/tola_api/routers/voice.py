@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
@@ -64,6 +65,7 @@ def voice_readback(body: ReadbackRequestModel, db: Session = Depends(get_db)) ->
     if res.value.get("audio_b64"):
         audio_b64 = str(res.value["audio_b64"])
 
+    readback_sha256 = hashlib.sha256((audio_b64 or text_out).encode("utf-8")).hexdigest()
     return {
         "event_id": ev_id,
         "lang": body.lang,
@@ -71,6 +73,7 @@ def voice_readback(body: ReadbackRequestModel, db: Session = Depends(get_db)) ->
         "caption_en": caption_en,
         "audio_b64": audio_b64,
         "audio_url": audio_url or "/v1/demo/audio/S03_readback_bn.mp3",
+        "readback_sha256": readback_sha256,
         "source": res.source,
         "cached": res.source != "live",
         "latency_ms": res.latency_ms,

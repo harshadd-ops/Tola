@@ -15,7 +15,7 @@ TECH4BHARAT_GAVS_TOLA/
 │  ├─ web/                           Next.js 16 + HeroUI v3 + Tailwind 4 + Rust WASM + Three.js + GSAP
 │  └─ android/                       Native Kotlin + Jetpack Compose (<8 MB APK) + USB/BLE/LiteRT OCR + Glance
 ├─ packages/
-│  └─ ledger-wasm/                   TypeScript + WebAssembly package generated from crates/tola-ledger-core
+│  └─ ledger-wasm/                   Zero-dependency WebAssembly package (39.6 KB gzipped) built from crates/tola-ledger-core
 ├─ hardware/
 │  ├─ bench-rig-esp32/               ESP32-S3 + HX711 bench_rig_v2.ino (USB CDC + BLE NUS + HMAC attestation)
 │  └─ emulator/                      Zero-float multi-make parser, ZPLP-1 Zero-Pan guard & replay curves
@@ -24,19 +24,20 @@ TECH4BHARAT_GAVS_TOLA/
 │  ├─ docker/docker-compose.yml      Postgres 16, Redis 7, gateway-go, ai-adk, web
 │  └─ terraform/main.tf              GCP asia-south1 Cloud Run + Cloud SQL + KMS + CERT-In 400d sink
 ├─ seed/                             Canonical Order #14 story.json, pre-baked Sarvam audio/ & ai-cache/
-├─ tests/vectors/                    Cross-language canonical-vectors.json
+├─ tests/vectors/                    Cross-language canonical-vectors.json & chain_v2.json
+├─ .github/workflows/                polyglot-ci.yml (Rust + Go -race + Python 180-eval + Web + Android) + dependabot.yml
 ├─ research/
 │  ├─ real-world-corpus/             432 verified URLs (sources.jsonl), 01..08 corpus, real-market-reference-data.json
 │  └─ handoffs/                      Deterministic cross-prompt handoffs (HANDOFF-01..14)
 └─ docs/
-   ├─ 00-overview/                   PROJECT_BRIEF, VALIDATED_100_PILOT_SPEC, DEMO_SPEC, MENTOR_PLAYBOOK, PITCH
+   ├─ 00-overview/                   PROJECT_BRIEF, VALIDATED_100_PILOT_SPEC, DEMO_SPEC, MENTOR_AND_ORANGE_CATERPILLAR_PLAYBOOK, PITCH, HACKATHON_PLAN
    ├─ 01-product/                    PRD, PERSONAS, USER_JOURNEYS, USER_STORIES, FEATURES, COMPETITIVE_ANALYSIS
    ├─ 02-design/                     DESIGN, DESIGN_SYSTEM, UI_SPEC, ACCESSIBILITY, LOCALIZATION
-   ├─ 03-engineering/                ARCHITECTURE, HARDWARE, DATA_MODEL, API_SPEC, INTEGRATIONS, adr/ADR-0001..0010
-   ├─ 04-ai/                         MODELS, PROMPTS, AI_EVALS, DATA_PIPELINE, RESPONSIBLE_AI
+   ├─ 03-engineering/                ARCHITECTURE, HARDWARE, DATA_MODEL, API_SPEC, BENCHMARKS_AND_PROOF, TRL6_VERIFICATION_MATRIX, adr/ADR-0001..0010
+   ├─ 04-ai/                         AI_SPEC, ANDROID_EDGE_AI_SPEC, MODELS, PROMPTS, AI_EVALS, DATA_PIPELINE, RESPONSIBLE_AI
    ├─ 05-ops/                        CICD, DEPLOYMENT, INFRASTRUCTURE, OBSERVABILITY, RUNBOOK, COST, PERFORMANCE
    ├─ 06-security-compliance/        SECURITY_ARCHITECTURE, THREAT_MODEL, PRIVACY, COMPLIANCE, RISK_REGISTER
-   ├─ 07-business/                   BUSINESS_MODEL, GTM, FINANCIALS, IMPACT
+   ├─ 07-business/                   PILOT_100_PLAYBOOK, BUSINESS_MODEL, GTM, FINANCIALS, IMPACT
    └─ 08-project/                    BACKLOG, TEAM, GLOSSARY
 ```
 

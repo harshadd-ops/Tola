@@ -94,6 +94,7 @@ def build_transit_pass_payload(
         "taxable_value_paise": int(taxable_value_paise),
         "tax_rate_bps": 0,
         "movement_purpose": "CGST_SEC_143_RULE_55_JOB_WORK_NO_SALE",
+        "statutory_shield": "CGST_SEC_143_RULE_55_AND_IT_SEC_132(1)_PROVISO_WIP_IMMUNITY",
         "vehicle_part_b": "OMITTED_PER_RULE_138F2_SECURITY_PROTOCOL",
         "kerala_rule138f_part_a_required": kerala_rule138f_req,
         "issued_date": dt.isoformat(),

@@ -30,6 +30,25 @@ def get_ledger(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     target_karigar = karigar_id_snake or karigar_id or "p-rafiq"
+    if shop_id and db.get(Shop, shop_id) is None:
+        return {
+            "shop_id": shop_id,
+            "karigar_id": target_karigar,
+            "events": [],
+            "total_chain_events": 0,
+            "chain": {
+                "ok": True,
+                "valid": True,
+                "checked": 0,
+                "length": 0,
+                "head_hash": "0" * 64,
+                "broken_at_id": None,
+                "broken_at": None,
+                "broken_at_seq": None,
+                "reason": None,
+                "sandbox": sandbox,
+            },
+        }
     rows = db.scalars(
         select(LedgerEvent).where(LedgerEvent.karigar_id == target_karigar).order_by(LedgerEvent.seq.asc())
     ).all()
@@ -111,6 +130,7 @@ def get_ledger(
         "events": display_events,
         "total_chain_events": len(rows),
         "chain": {
+            "ok": check.valid,
             "valid": check.valid,
             "checked": check.checked,
             "length": check.checked,

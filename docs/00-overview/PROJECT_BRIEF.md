@@ -1,6 +1,6 @@
 # Project Brief: Tola
-> Project: Tola · Owner: Product lead · Status: Draft v0.1 · Last updated: 2026-10-20
-> Related: [PRD](../01-product/PRD.md) · [Architecture](../03-engineering/ARCHITECTURE.md) · [Design](../02-design/DESIGN.md) · [Demo build](../../implementation/demo/README.md) · [Scalable build](../../implementation/scalable/README.md)
+> Project: Tola · Owner: Product lead · Status: TRL-6 Production & Stage v2.0 (`ADR-0010`) · Last updated: 2026-12-04
+> Related: [PRD](../01-product/PRD.md) · [Validated 100-Pilot Spec](VALIDATED_100_PILOT_SPEC.md) · [Architecture](../03-engineering/ARCHITECTURE.md) · [Design](../02-design/DESIGN.md) · [Benchmarks](../03-engineering/BENCHMARKS_AND_PROOF.md) · [100-Pilot Playbook](../07-business/PILOT_100_PLAYBOOK.md)
 
 **This file is the single source of truth.** Every other doc uses the names, IDs, versions, ports and env vars defined here. If a doc disagrees with this file, this file wins. Fix the doc.
 
@@ -131,7 +131,9 @@ Base path `/v1`. JSON. The demo implements all endpoints marked ✓.
 | API-20 | `POST /v1/webhooks/psp` | UPI payment status | ✗ (scalable only) |
 | API-21 | `GET /v1/me` | Current user, roles, feature flags | ✗ (scalable only) |
 | API-22 | `POST /v1/telemetry` | Client analytics and performance beacons (PII-free) | ✗ (scalable only) |
-| API-23 | `POST /v1/pairs/{pairId}/norms` · `POST /v1/norms/{id}/signatures` | Propose a wastage-norm version (E-05) and have both parties sign it | ✗ (scalable only; the demo seeds signed norms) |
+| API-23 | `POST /v1/pairs/{pairId}/norms` · `POST /v1/norms/{id}/signatures` | Propose a wastage-norm version (E-05, 4 `WastageMode`s) and have both parties sign it | ✓ |
+| API-24 | `POST /v1/events/{id}/transit-pass` · `GET /v1/transit-passes/{token}` · `GET /v1/transit-passes/{token}/pdf` | Instant Offline QR-Signed CGST Rule 55 Safe-Transit Pass + Police/GST Verifier | ✓ |
+| API-25 | `WS /v1/ws/rooms/{pairId}` | `< 15 ms` Live Dual-Sign Counter Room (`gateway-go`) | ✓ |
 
 **Contract tags:** `x-tola-track: both | demo-only | scalable-only`.
 
@@ -228,19 +230,18 @@ Sarvam's proprietary fonts (Matter, Season Mix) and its logo are **not** used.
 - No custody of money or gold. Payments go PSP → bank; gold stays with the parties.
 - Not a full jewellery ERP (billing, retail POS, hallmark inventory).
 
-## 13. Hackathon constraints
-- **Team:** 4 STEM students (official rules say 4; HackCulture says 1–4; confirm with tech4bharath@rvce.edu.in). Suggested roles: front end + design, back end + crypto, AI/voice, field + pitch.
-- **Timeline:**
-  - idea submission **15 Nov 2026**;
-  - prototype round **23 Nov – 15 Dec 2026**;
-  - AMA 24 Dec;
-  - **offline final 27 Dec 2026, Bangalore Palace** (working demo required).
+## 13. Hackathon constraints (Updated per Official Dec 4, 2026 AMA)
+- **Team:** `1–4` STEM members officially confirmed valid on HackCulture.
+- **Official Timeline:**
+  - Idea submission **15 Nov 2026**;
+  - Orange Caterpillar 2-hour Masterclass **5 Dec 2026** & Industry Mentor allotment **5 Dec 2026**;
+  - **HARD Final Prototype Submission Lock on HackCulture: 13 Dec 2026** (`160 -> ~50` teams cut by Industry SMEs on Completeness, Constraints, Edge Cases, Real Market Data & TRL-6);
+  - **GAVS 3-Day Summit 25–27 Dec 2026 & Grand Finale 27 Dec 2026 at Bangalore Palace** (live working product required).
 - **Judging:**
-  - *technical merit*: architecture, AI quality, working prototype, innovation;
-  - *entrepreneurial potential*: relevance, market, business model, scalability, **job creation**;
-  - must work for **low literacy, limited connectivity, low-cost phones**.
-- **Likely jury lens** (hunch, from the hackathon bible): Madan Padaki (JanAI: voice-first, village entrepreneurs, outcome-paid), CA Dr I S Prasad (numbers must reconcile), the jeweller/trader community of KAVMS, RVCE faculty (engineering rigour), Lyzr (agent design).
-- **Sponsor tech:** Lyzr (AI Partner; credits) used visibly. Indic speech via Sarvam.
+  - *technical merit*: architecture, TRL-6 readiness, AI governance, working prototype, innovation;
+  - *entrepreneurial potential*: completeness across shop-floor edge cases, real market data, unit economics (`~79%` gross margin at `₹16.48/mo` AI cost), scalability, **job creation**;
+  - must work for **low literacy, limited connectivity, low-cost ₹6,999 phones (`1.66 MB` APK)**.
+- **Sponsor & AI Engine:** **Google ADK (`google-adk`) + Google GenAI SDK (`google-genai`, Gemini 2.5 Flash) + Sarvam AI (`Saaras` STT / `Bulbul` TTS)** + Android Edge AI (`LiteRT` / `ML Kit GenAI`) as the unrestricted primary engine; Lyzr Agent Studio (`0` point deduction per Dec 4 AMA) retained as an optional plug-in adapter.
 
 ## 14. Business model (summary; detailed in BUSINESS_MODEL.md)
 - **The jeweller pays per active karigar** (**₹79 floor** "Shop", ₹99 "Shop Pro"; HUNCH, see [BUSINESS_MODEL](../07-business/BUSINESS_MODEL.md); benchmark: ERP spend ₹12k–2L/yr [S25]).
@@ -265,15 +266,16 @@ Sarvam's proprietary fonts (Matter, Season Mix) and its logo are **not** used.
 
 R-11 to R-32 are in [RISK_REGISTER](../06-security-compliance/RISK_REGISTER.md). Lender revenue is a **flat per-pull data fee, never linked to a loan**, which keeps Tola outside the RBI lending-service-provider rules (R-21).
 
-## 16. Repository layout (decided)
-```
+## 16. Repository layout (`ADR-0010` Unified Polyglot Monorepo)
+```text
 TECH4BHARAT_GAVS_TOLA/
-├─ docs/                  common to both builds: overview, product, design, engineering core, AI, security, business, project
-├─ api/openapi.yaml       one contract; the demo implements the ✓ subset
-├─ implementation/
-│  ├─ demo/               prototype: no login, role switcher, seeded story; Next.js + FastAPI + SQLite
-│  └─ scalable/           production path: OTP auth, Postgres, offline PWA, WhatsApp/IVR, GCP Mumbai
-└─ .github/workflows/     demo-ci.yml, scalable-ci.yml, scalable-deploy.yml, evals.yml (path-filtered)
+├─ docs/                  shared product, design, engineering, AI, compliance & 100-pilot playbook
+├─ api/openapi.yaml       normative OpenAPI 3.1 contract (API-01..API-25)
+├─ crates/                Rust zero-float ledger-core -> WASM (39.6 KB gz) + Android JNI + CLI
+├─ services/              gateway-go (<15ms WS rooms + Postgres 16 RLS) & ai-adk (Google ADK + Sarvam + PDFs)
+├─ apps/                  web (Next.js 16.5 + HeroUI v3 + WASM) & android (Kotlin Compose 1.66 MB APK)
+├─ hardware/ · infra/     ESP32-S3 bench rig, ZPLP-1 scale emulator, Postgres RLS SQL, Docker & Terraform
+└─ .github/workflows/     polyglot-ci.yml + dependabot.yml
 ```
 
 ## 17. Source references

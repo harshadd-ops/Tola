@@ -1,8 +1,8 @@
 # Business Model
-> Project: Tola · Owner: Field + pitch lead · Status: Draft v0.1 · Last updated: 2026-10-20
-> Related: [Project Brief](../00-overview/PROJECT_BRIEF.md) · [PRD](../01-product/PRD.md) · [GTM](GTM.md) · [Financials](FINANCIALS.md) · [Impact](IMPACT.md) · [Competitive analysis](../01-product/COMPETITIVE_ANALYSIS.md) · [Pitch](../00-overview/PITCH.md)
+> Project: Tola · Owner: Field + pitch lead · Status: Validated 100-Pilot Economics (`v2.0`) · Last updated: 2026-12-04
+> Related: [Project Brief](../00-overview/PROJECT_BRIEF.md) · [100-Pilot Playbook](PILOT_100_PLAYBOOK.md) · [GTM](GTM.md) · [Financials](FINANCIALS.md) · [Benchmarks](../03-engineering/BENCHMARKS_AND_PROOF.md)
 
-**One line:** the jeweller pays for dispute insurance, the karigar uses it free forever, and his signed record pulls lenders, refiners and other jewellers onto the same ledger.
+**One line:** the jeweller pays for dispute & safe-transit insurance (`₹299/mo` Starter, **`₹99/active karigar/mo`** Growth, `₹1,499/mo` Showroom Pro cap — **`~79.1%` gross margin** at `₹16.48/mo` Google ADK + cached Sarvam COGS), the karigar uses it **free forever**, and his signed Tier-A Work Passport (`₹150` flat FIU pull) pulls co-op banks and other jewellers onto the same ledger.
 
 Conventions:
 - **HUNCH** means a ₹ figure or behaviour we have not yet tested in the field. Every HUNCH is a field-interview question in [HACKATHON_PLAN.md §3](../00-overview/HACKATHON_PLAN.md).

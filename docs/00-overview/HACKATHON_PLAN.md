@@ -1,8 +1,8 @@
 # Hackathon Plan
-> Project: Tola · Owner: Field + pitch lead (FP) · Status: Draft v0.1 · Last updated: 2026-10-20
-> Related: [Project Brief](PROJECT_BRIEF.md) · [Pitch](PITCH.md) · [Backlog](../08-project/BACKLOG.md) · [Team](../08-project/TEAM.md) · [Demo spec](../../implementation/demo/docs/DEMO_SPEC.md) · [Risk register](../06-security-compliance/RISK_REGISTER.md) · [AI evals](../04-ai/AI_EVALS.md)
+> Project: Tola · Owner: Field + pitch lead (FP) · Status: Active Championship Execution (Dec 4 AMA Calibrated) · Last updated: 2026-12-04
+> Related: [Project Brief](PROJECT_BRIEF.md) · [Mentor & Orange Caterpillar Playbook](MENTOR_AND_ORANGE_CATERPILLAR_PLAYBOOK.md) · [Pitch](PITCH.md) · [Backlog](../08-project/BACKLOG.md) · [Demo spec](DEMO_SPEC.md) · [TRL-6 Matrix](../03-engineering/TRL6_VERIFICATION_MATRIX.md) · [100-Pilot Playbook](../07-business/PILOT_100_PLAYBOOK.md)
 
-**Goal:** win Theme 2 (Jeweltech, PS 2.2) at the **27 Dec 2026** offline final with a working demo, and leave with one pilot jeweller and a co-op bank conversation.
+**Goal:** Clear the **13 Dec 2026** HackCulture Final Prototype Lock (`160 -> ~50` Industry SME cut) with full TRL-6 verification, win Theme 2 (Jeweltech, PS 2.2) at the **25–27 Dec 2026** GAVS Summit & **27 Dec** Grand Finale at Bangalore Palace, and launch the first 10 Avenue Road / Chickpet pilot shops.
 
 **Ground rules:**
 - Dates are IST.
@@ -27,16 +27,15 @@ gantt
   Shortlist (23 Nov)               :milestone, m2, 2026-11-23, 0d
   section Prototype (3 weeks)
   W1 ledger, signing, scale issue  :b1, 2026-11-23, 7d
-  W2 voice, return, reconcile      :b2, 2026-11-30, 7d
-  W3 settle, UPI, passport, story  :b3, 2026-12-07, 9d
-  Prototype submission (15 Dec)    :milestone, m3, 2026-12-15, 0d
-  section Pilot + polish
-  Pilot week (1 J + 3 K)           :c1, 2026-12-16, 7d
-  Polish + motion + a11y           :c2, 2026-12-16, 7d
+  W2 voice, return, reconcile      :b2, 2026-11-30, 6d
+  W3 polyglot TRL-6 + 180 evals    :b3, 2026-12-06, 7d
+  HARD Prototype Lock (13 Dec)     :milestone, m3, 2026-12-13, 0d
+  section Pilot + GAVS Summit
+  Pilot week (Avenue Rd / Chickpet):c1, 2026-12-14, 8d
   Demo freeze (22 Dec)             :milestone, m4, 2026-12-22, 0d
-  Rehearsals                       :c3, 2026-12-23, 4d
-  AMA (24 Dec 17:00)               :milestone, m5, 2026-12-24, 0d
-  Final (27 Dec)                   :milestone, m6, 2026-12-27, 0d
+  10-Run Rehearsals                :c3, 2026-12-23, 2d
+  GAVS 3-Day Summit (25-27 Dec)    :c4, 2026-12-25, 3d
+  Grand Finale (27 Dec)            :milestone, m6, 2026-12-27, 0d
 ```
 
 | Phase | Dates | Exit gate |

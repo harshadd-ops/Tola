@@ -141,14 +141,39 @@ fn emit_chain_v2_vectors() -> String {
     serde_json::to_string_pretty(&out).expect("json")
 }
 
+fn print_help() {
+    println!(
+        "tola-verify-cli — Tola Zero-Float Cryptographic Vector Generator & Verifier\n\n\
+         USAGE:\n  \
+           tola-verify-cli [OPTIONS]\n\n\
+         OPTIONS:\n  \
+           -h, --help                     Print this help message and exit\n  \
+           --emit-vectors                 Print canonical chain_v2.json vectors to stdout (default)\n  \
+           --emit-vectors-file <PATH>     Write UTF-8 (no BOM) chain_v2.json vectors to <PATH>\n"
+    );
+}
+
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let payload = emit_chain_v2_vectors();
-    if let Some(pos) = args.iter().position(|a| a == "--emit-vectors-file") {
-        if let Some(out_path) = args.get(pos + 1) {
-            std::fs::write(out_path, format!("{payload}\n")).expect("write vectors file");
-            return;
-        }
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        print_help();
+        return;
     }
-    println!("{payload}");
+    let payload = emit_chain_v2_vectors();
+    if args.is_empty() || (args.len() == 1 && args[0] == "--emit-vectors") {
+        println!("{payload}");
+        return;
+    }
+    if args.len() == 2 && args[0] == "--emit-vectors-file" {
+        if let Err(err) = std::fs::write(&args[1], format!("{payload}\n")) {
+            eprintln!("ERROR [E_WRITE_VECTORS]: Failed to write '{}': {err}", args[1]);
+            std::process::exit(1);
+        }
+        return;
+    }
+    eprintln!(
+        "ERROR [E_INVALID_ARGS]: Unrecognized arguments: {:?}\nFIX: Run `tola-verify-cli --help` to see valid options.",
+        args
+    );
+    std::process::exit(2);
 }

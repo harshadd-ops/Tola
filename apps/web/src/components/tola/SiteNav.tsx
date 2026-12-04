@@ -110,9 +110,17 @@ export function SiteFooter() {
     <footer className="border-t border-[var(--hairline)]">
       <div className="mx-auto flex max-w-[1240px] flex-col gap-3 px-4 py-8 text-xs text-[var(--ink-3)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>
-          Prototype. UPI simulated. Lender view mocked. Not a verified weighing instrument. Synthetic data only.
+          Prototype &amp; 100-Pilot Build · UPI intent simulated in demo · Commercial weights require a stamped Class II balance.
         </p>
-        <p>Tech4Bharat · GAVS 2026 · Theme 2 Jeweltech · PS 2.2</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <NextLink href="/privacy" className="hover:text-[var(--ink)]">
+            Privacy (DPDP)
+          </NextLink>
+          <NextLink href="/terms" className="hover:text-[var(--ink)]">
+            Terms &amp; Scope
+          </NextLink>
+          <span>Tech4Bharat · GAVS 2026 · PS 2.2</span>
+        </div>
       </div>
     </footer>
   );

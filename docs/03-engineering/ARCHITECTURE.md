@@ -1,17 +1,12 @@
 # Architecture
-> Project: Tola · Owner: Back end + crypto lead · Status: Draft v0.1 · Last updated: 2026-10-20
-> Related: [Project brief](../00-overview/PROJECT_BRIEF.md) · [PRD](../01-product/PRD.md) · [Tech stack](TECH_STACK.md) · [Data model](DATA_MODEL.md) · [API spec](API_SPEC.md) · [Integrations](INTEGRATIONS.md) · [Hardware](HARDWARE.md) · [AI models](../04-ai/MODELS.md) · [Security architecture](../06-security-compliance/SECURITY_ARCHITECTURE.md) · [OpenAPI](../../api/openapi.yaml)
+> Project: Tola · Owner: Back end + crypto lead · Status: TRL-6 Polyglot Production (`ADR-0010`) · Last updated: 2026-12-04
+> Related: [Project brief](../00-overview/PROJECT_BRIEF.md) · [ADR-0010 Polyglot Monorepo](adr/ADR-0010-unified-polyglot-production-architecture.md) · [Benchmarks](BENCHMARKS_AND_PROOF.md) · [TRL-6 Matrix](TRL6_VERIFICATION_MATRIX.md) · [Hardware](HARDWARE.md) · [AI Spec](../04-ai/AI_SPEC.md) · [OpenAPI](../../api/openapi.yaml)
 
-Tola is a **two-party, append-only gold ledger**. The scale supplies the weight, the karigar confirms it by voice, both parties sign, and deterministic code (`ledger-core`) does all the arithmetic. AI agents (Lyzr, M-03) listen, extract, explain and draft. They never compute grams and never sign anything.
-
-This document is **common** to both builds:
-
-| Track | Folder | Scope |
-|---|---|---|
-| **MVP (hackathon)** | [`implementation/demo`](../../implementation/demo/README.md) | No login, role switcher, seeded story week, SQLite, inline jobs, Vercel + Render or one Docker Compose |
-| **v1 (production)** | [`implementation/scalable`](../../implementation/scalable/README.md) | OTP auth, Postgres, offline-first PWA, WhatsApp/IVR, workers, GCP asia-south1 |
-
-Both builds implement the same contract ([`api/openapi.yaml`](../../api/openapi.yaml)) and the same chain format, so a ledger exported from the demo verifies with the scalable verifier ([ADR-0001](adr/ADR-0001-two-track-repo.md)).
+Tola is a **two-party, append-only gold job-work ledger** consolidated into a **single unified polyglot monorepo (`ADR-0010`)**:
+- **`crates/tola-ledger-core` (Rust 2021):** `#![forbid(unsafe_code)]`, `#![deny(clippy::float_arithmetic)]` integer-milligram, 4-mode wastage, Unicode `NFC` + RFC 8785 JCS, `TOLA-ED25519-STRICT`, and RFC 6962 Merkle core — compiled to **`packages/ledger-wasm` (`39.60 KB` gzipped)** and **`crates/tola-ledger-jni`**.
+- **`services/gateway-go` (Go 1.24+):** `< 15 ms` WebSocket dual-sign counter rooms (`API-25`), `800 syncs/s` per-pair locked offline batch sync (`POST /v1/sync`), `72h` new-device cooling-off, transactional PostgreSQL 16 Row-Level Security (`infra/migrations/0001_initial_ledger_rls.sql`), and `1 ms` circuit-broken failover.
+- **`services/ai-adk` (Python 3.13 + FastAPI):** Google ADK (`LoopAgent` + `request_confirmation()` HITL) + Google GenAI (`gemini-2.5-flash`) + Sarvam (`Saaras` STT / `Bulbul` TTS), 5-script Indic Zero-Unsanctioned-Digit guardrails, Instant Offline QR CGST Rule 55 Safe-Transit Pass PDF (`API-24`), and BSA 2023 Sec 63 Certificate PDF.
+- **`apps/web` (Next.js 16.5 + HeroUI v3) & `apps/android` (Kotlin Jetpack Compose `1.66 MB` APK):** Unified `/stage` zero-login sandbox + live `/jeweller/*`, `/karigar/*`, `/ledger`, and `/transit/*` pilot routes.
 
 ---
 

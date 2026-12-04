@@ -1,6 +1,6 @@
 # Go-to-Market
-> Project: Tola · Owner: Field + pitch lead · Status: Draft v0.1 · Last updated: 2026-10-20
-> Related: [Business model](BUSINESS_MODEL.md) · [Financials](FINANCIALS.md) · [Impact](IMPACT.md) · [Personas](../01-product/PERSONAS.md) · [Roadmap](../01-product/ROADMAP.md) · [Pitch](../00-overview/PITCH.md)
+> Project: Tola · Owner: Field + pitch lead · Status: Validated 100-Pilot Rollout (`v2.0`) · Last updated: 2026-12-04
+> Related: [100-Pilot Playbook](PILOT_100_PLAYBOOK.md) · [Business model](BUSINESS_MODEL.md) · [Financials](FINANCIALS.md) · [Impact](IMPACT.md) · [Personas](../01-product/PERSONAS.md) · [Pitch](../00-overview/PITCH.md)
 
 **Strategy in one line:** win one street of jewellers in Bengaluru, let their karigars carry Tola to their other jewellers, then repeat in the three big karigar clusters.
 
