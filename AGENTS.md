@@ -1,9 +1,8 @@
 # AGENTS.md
 
-All instructions for AI coding agents (Codex, Cursor, Gemini CLI, Copilot, Windsurf and others) are in **[CLAUDE.md](CLAUDE.md)**.
+All instructions for AI coding agents (Codex, Cursor, Claude Code, Gemini CLI, Copilot, Windsurf) are in **[CLAUDE.md](CLAUDE.md)**.
 
-Track-specific instructions:
-- [implementation/demo/CLAUDE.md](implementation/demo/CLAUDE.md)
-- [implementation/scalable/CLAUDE.md](implementation/scalable/CLAUDE.md)
-
-Source of truth: [docs/00-overview/PROJECT_BRIEF.md](docs/00-overview/PROJECT_BRIEF.md).
+Sources of truth:
+- [docs/00-overview/PROJECT_BRIEF.md](docs/00-overview/PROJECT_BRIEF.md)
+- [docs/00-overview/VALIDATED_100_PILOT_SPEC.md](docs/00-overview/VALIDATED_100_PILOT_SPEC.md)
+- [docs/03-engineering/adr/ADR-0010-unified-polyglot-production-architecture.md](docs/03-engineering/adr/ADR-0010-unified-polyglot-production-architecture.md)

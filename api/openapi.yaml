@@ -940,6 +940,59 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/WastageNorm' }
 
+  /v1/events/{id}/transit-pass:
+    post:
+      tags: [ledger]
+      operationId: issueTransitPass
+      summary: Issue an instant offline-verifiable QR CGST Rule 55 Safe-Transit Pass for an ISSUE or HANDOFF_ENDORSE event
+      x-tola-api-id: API-24
+      x-tola-track: both
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '201':
+          description: QR-signed Rule 55 Safe-Transit Pass created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransitPass' }
+
+  /v1/transit-passes/{token}:
+    get:
+      tags: [ledger]
+      operationId: verifyTransitPass
+      summary: Verify a QR CGST Rule 55 Safe-Transit Pass (police / GST mobile squad / offline WASM payload)
+      x-tola-api-id: API-24a
+      x-tola-track: both
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Verified Rule 55 Safe-Transit Pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransitPass' }
+        '404': { description: Unknown or revoked transit pass }
+
+  /v1/rooms/{pairId}/ws:
+    get:
+      tags: [sync]
+      operationId: connectDualSignRoom
+      summary: WebSocket upgrade for <15 ms real-time Jeweller-Karigar dual-sign counter room
+      x-tola-api-id: API-25
+      x-tola-track: both
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '101':
+          description: Switching Protocols to WebSocket dual-sign room
+
 components:
   securitySchemes:
     personaHeader:
@@ -1974,3 +2027,28 @@ components:
       properties:
         session_hash: { type: string, pattern: '^[0-9a-f]{16,64}$', description: Random per-session id, rotated daily }
         events: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/TelemetryEvent' } }
+    WastageMode:
+      type: string
+      enum: [PercentOfGross, PercentOfFine, ExtraTouchPpt, SetharamInKind]
+      description: Dual-signed shop-floor wastage calculation regime (ADR-0010 / VALIDATED_100_PILOT_SPEC)
+    TransitPass:
+      type: object
+      description: QR-signed CGST Rule 55 Safe-Transit Pass (API-24; omits Part-B vehicle plates per Rule 138F anti-heist rule)
+      required: [pass_id, challan_serial, event_id, pair_id, hsn_code, gross_mg, net_metal_mg, fineness_ppt, taxable_value_paise, return_due_by, qr_verify_token, server_sig]
+      properties:
+        pass_id: { type: string }
+        challan_serial: { type: string, maxLength: 16 }
+        event_id: { type: string }
+        pair_id: { type: string }
+        hsn_code: { type: string, enum: ['7108', '7113', '7112'] }
+        gross_mg: { type: integer }
+        net_metal_mg: { type: integer }
+        fineness_ppt: { type: integer, minimum: 1, maximum: 1000 }
+        ibja_rate_paise_per_g: { type: integer }
+        taxable_value_paise: { type: integer }
+        kerala_rule138f_req: { type: boolean }
+        return_due_by: { type: string, format: date }
+        qr_verify_token: { type: string }
+        qr_payload_jcs: { type: string }
+        server_sig: { type: string }
+        issued_at: { type: string, format: date-time }

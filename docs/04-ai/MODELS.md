@@ -37,7 +37,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | M-01 | STT for voice notes and "haan/na" | Sarvam **Saaras** `saaras:v3`, REST, `mode=transcribe`, via `sarvamai` 0.1.37 | `saaras:v4` (v1, for keyterms) → AI4Bharat IndicConformer-600M (self-host) → demo: pre-recorded transcripts | Cloud (Sarvam, India) | ≈ ₹0.13 for a 15 s note |
 | M-02 | TTS read-back | Sarvam **Bulbul** `bulbul:v3` | Pre-generated clips (demo) → AI4Bharat IndicF5 (v1 self-host) → on-screen text + digits | Cloud | ≈ ₹0.48 for 160 chars |
-| M-03 | Agent LLM: Manager, IntakeAgent, ReconcileAgent, SettleAgent | **Lyzr Agent Studio** via `lyzr-adk` 0.1.12, provider `gpt-4o-mini` | Gemini Flash via Lyzr → deterministic template (no LLM) | Cloud (Lyzr SaaS) | ≈ ₹5.3 per single-agent run, ≈ ₹15.8 per Manager run (HUNCH FX) |
+| M-03 | Agent LLM: Dispute Forensic Mediator (`LoopAgent`), Karigar Munim, Intake/Reconcile/Settle | **Google ADK (`google-adk`)** (`LoopAgent` + `LlmAgent` with deterministic `ledger-core` `FunctionTool`s & `tool_context.request_confirmation()` HITL gate, provider Gemini 2.5 Flash) + Lyzr Studio wrapper | ADK deterministic tool replay (`AI_FALLBACK_MODE=cached`) → deterministic template (no LLM) | Cloud (Vertex/Gemini or Lyzr) | ≈ ₹0.8–₹5.3 per run |
 | M-04 | Scale display reader (seven-segment) | OpenCV template matching (`opencv-python-headless` 5.0 server; `@techstark/opencv-js` 5.0 in browser) + small CNN (ONNX, `onnxruntime-web` 1.30) | Manual two-person confirm (both type the same number) | On-device (browser) | ₹0 |
 | M-05 | Variance anomaly scoring | Deterministic rules + modified z-score (median/MAD) over the karigar's own history, NumPy 2.5 | Rules only (cold start) | Server (`ledger-core`) | ₹0 |
 

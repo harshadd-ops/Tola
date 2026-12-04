@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/tola-ledger-core",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Tola Sovereign Engineering"]
+
+[workspace.lints.clippy]
+float_arithmetic = "deny"
+unwrap_used = "warn"

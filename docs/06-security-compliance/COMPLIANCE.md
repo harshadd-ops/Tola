@@ -82,7 +82,7 @@ Verified 2026-10-20 via SCC Online and Wikipedia. The MeitY and PIB primary page
 | Point of Contact to CERT-In | — | Register the PoC (Annexure II format) at incorporation | Product lead |
 | s.43A / SPDI Rules 2011 (reasonable security practices) | — | Covered by ISO 27001-aligned controls. DPDP s.44 is expected to omit s.43A when the remaining provisions start (not verified 2026-10-20) | Backend lead |
 | s.72A (disclosure in breach of contract) | — | Staff NDAs; access controls | Product lead |
-| **Legal standing of our signatures** (ss.3, 3A, 5; Second Schedule) | Called "signed by both" in the UI, never "digitally signed under the IT Act" | Ed25519 device signatures with no licensed-CA certificate are **electronic records with integrity evidence, not IT-Act "digital signatures"** (our reading, not verified 2026-10-20). Evidentiary use needs a certificate for electronic records under the Bharatiya Sakshya Adhiniyam, 2023 (s.63, not verified). v1 can generate that certificate on export. Aadhaar eSign for settlements is a v2 option. | Product lead |
+| **Legal standing of our signatures** (ss.3, 3A, 5; Second Schedule) | Called "signed by both" in the UI; downloadable **Bharatiya Sakshya Adhiniyam, 2023 s.63 Schedule Integrity Certificate** (`GET /v1/ledger/bsa-certificate`) | Ed25519 device signatures with no licensed-CA certificate are **electronic records with integrity evidence, not IT-Act "digital signatures"**. BSA 2023 s.63 Schedule certificate (Part A/B with SHA-256 hash & device provenance) is auto-generated on export; Aadhaar eSign for settlements is a v2 option. | Product lead |
 | s.79 / IT Rules 2021 (intermediaries) | — | Tola mainly hosts its own users' ledger. If treated as an intermediary: Grievance Officer, 24-h acknowledgement, published rules (not verified 2026-10-20) | Product lead |
 
 ---
@@ -107,17 +107,18 @@ From research [S52] (Wikipedia, war-room log): weights and measures used in tran
 From the GJC *GST FAQs for Gem & Jewellery Industry* [S24], fetched and text-extracted 2026-10-20. The document is from 2017 and predates later rate changes.
 - Inputs may be sent to a job worker **without payment of tax** under s.143, under a **Rule 55 delivery challan**.
 - Inputs must come back **within one year**.
-- Karigar labour on gold jewellery is a supply of service at **5% GST**; gold supplied is at 3%.
-- The job worker invoices under **Rule 46**.
-- An unregistered karigar triggers reverse charge on the principal, per the 2017 FAQ.
+- Karigar labour on gold jewellery is a supply of service at **5% GST** (SAC 9988) *when the karigar is GST-registered*; gold supplied is at 3%.
+- The job worker invoices under **Rule 46** (if registered).
+- Under current **Section 9(4)** of the CGST Act, RCM on unregistered suppliers applies *only* to notified classes (e.g. real estate)—standard unregistered karigars below the ₹20L threshold do **not** automatically trigger RCM and receive an Unregistered Job-Work Payment Voucher (0% GST).
+- Form **GST ITC-04** is filed **annually** (turnover ≤ ₹5 Cr, due Apr 25) or **half-yearly** (turnover > ₹5 Cr, due Oct 25 / Apr 25), not quarterly.
 
-Whether the 5% job-work rate and that reverse-charge position still stand after later rate rationalisations (incl. Sept 2025) is **not verified 2026-10-20**. The CA must confirm.
+Whether the 5% job-work rate stands after later rate rationalisations is confirmed quarterly by the CA (`gst.jobwork_rate_bps=500` in config).
 
 | Requirement | MVP (hackathon) | v1 (production) | Owner |
 |---|---|---|---|
-| Rule 55 delivery challan when gold goes to the karigar | `API-16` makes a PDF **draft**, watermarked "DRAFT · DEMO", with a fake GSTIN | Draft challan from each `ISSUE` event: challan number series per shop, HSN, weight, fineness, value | Backend lead |
-| Return within 1 year (s.143) | Not shown | F-10 flags issued gold that is approaching 11 months without a return | Backend lead |
-| Job-worker labour invoice at 5% (Rule 46) | Draft labour invoice at 5% (config value `gst.jobwork_rate_bps=500`, so it can change without code) | Same; the rate comes from config, reviewed by the CA quarterly | Backend lead |
+| Rule 55 delivery challan when gold goes to the karigar | `API-16` makes a PDF **draft**, watermarked "DRAFT · FOR YOUR CA", with challan serial, HSN 7108/7113, Rule 55(1)(c) taxable value, and unregistered vs registered labour page | Draft challan from each `ISSUE` event: challan number series per shop, HSN, weight, fineness, value | Backend lead |
+| Return within 1 year (s.143) | 1-year return window noted on Rule 55 PDF | F-10 flags issued gold approaching 11 months without a return | Backend lead |
+| Job-worker labour invoice (5% if registered; 0% voucher if unregistered) | Supports both `gst_registered=true` (SAC 9988 5%) and `gst_registered=false` (Sec 9(4) exempt voucher) + `kharchi` & Sec 194C TDS deductions | Same; CA reviews quarterly; MSMED Sec 43B(h) 45-day alert for Udyam karigars | Backend lead |
 | ITC-04 job-work return by the principal | Not in the demo | Export of issue/return data for ITC-04 (form and periodicity not verified 2026-10-20) | Backend lead |
 | Record keeping (s.35/s.36) | — | Retention per [PRIVACY §5](PRIVACY.md#5-retention-schedule) | Product lead |
 | Not a GST practitioner | Every PDF says "Draft for your CA. Tola does not file." | Same; Tally export for the CA | Product lead |

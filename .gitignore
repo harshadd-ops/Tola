@@ -10,6 +10,9 @@
 **/.eggs/
 
 # Build, Test & Cache Artifacts
+/target/
+**/target/
+*.exe
 **/.next/
 **/out/
 **/dist/

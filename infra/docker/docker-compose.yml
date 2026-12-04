@@ -1,0 +1,84 @@
+name: tola-sovereign
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tola
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tola_local_dev}
+      POSTGRES_DB: tola
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../migrations/0001_initial_ledger_rls.sql:/docker-entrypoint-initdb.d/0001_initial_ledger_rls.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tola -d tola"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ai-adk:
+    build:
+      context: ../..
+      dockerfile: services/ai-adk/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${AI_ADK_DATABASE_URL:-sqlite:///./tola-sandbox.db}
+      POSTGRES_URL: postgresql+asyncpg://tola:${POSTGRES_PASSWORD:-tola_local_dev}@postgres:5432/tola
+      AI_FALLBACK_MODE: ${AI_FALLBACK_MODE:-cached}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      LYZR_API_KEY: ${LYZR_API_KEY:-}
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway-go:
+    build:
+      context: ../../services/gateway-go
+    restart: unless-stopped
+    environment:
+      GATEWAY_ADDR: ":8080"
+      DATABASE_URL: postgres://tola:${POSTGRES_PASSWORD:-tola_local_dev}@postgres:5432/tola?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      AI_ADK_UPSTREAM: http://ai-adk:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ../../apps/web
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8080}
+      NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-1}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - ai-adk
+      - gateway-go
+
+volumes:
+  pgdata:

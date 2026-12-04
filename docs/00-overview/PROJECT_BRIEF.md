@@ -94,7 +94,9 @@ The karigar's record is worth more to **him** than to the jeweller, because it i
 | E-15 | `ConsentRecord` | DPDP notice version, language, purpose, timestamp, withdrawal |
 | E-16 | `Delegation` | Head karigar / karkhana owner signs on behalf of helpers (v1) |
 | E-17 | `Checkpoint` | Daily signed chain checkpoint (stops server-side history rewrites) |
-| E-18 | `ScaleDevice` | Registered balance: make/model, verification certificate ref (Legal Metrology), last calibration |
+| E-18 | `ScaleDevice` | Registered balance: make/model, accuracy Class II `1 mg`, verification cert ref (Legal Metrology), expiry |
+| E-19 | `AiTrace` | Model, prompt version, input hash, tool calls, output, latency, HITL human decision |
+| E-20 | `KharchiAdvance` | Mid-week cash advances against making charges, netted at settlement |
 
 **Signature details (E-07):** fields `alg` (`ed25519`, or `es256` for passkeys), `key_id`, `assurance_tier` (`device_key` · `channel_whatsapp_ivr` · `witnessed_in_person`) and nullable WebAuthn fields. Verification accepts both algorithms.
 
@@ -147,7 +149,7 @@ Base path `/v1`. JSON. The demo implements all endpoints marked ✓.
 |---|---|---|---|
 | M-01 | Speech-to-text (karigar voice notes, "haan/na"). Real-time input ≤ **30 s** per clip; longer clips use the Batch API | Sarvam **Saaras** STT via `sarvamai` 0.1.37: `saaras:v3` in the demo, **`saaras:v4`** in the scalable build (keyterm prompting for trade words) | AI4Bharat IndicConformer-600M (self-host); demo: pre-recorded transcripts |
 | M-02 | Text-to-speech read-back | Sarvam **Bulbul** v3 | Pre-generated audio clips (demo); AI4Bharat IndicF5 |
-| M-03 | Agent LLM (intake extraction, reconciliation explanation, settlement narrative) | **Lyzr Agent Studio** (`lyzr-adk` 0.1.12) with `gpt-4o-mini` as provider | Gemini Flash via Lyzr; deterministic template if Lyzr is unreachable |
+| M-03 | Agent LLM (dispute forensic mediation, karigar munim, intake/reconcile/settle) | **Google ADK (`google-adk`)** (`LoopAgent` + `LlmAgent` + `tool_context.request_confirmation()` HITL gate, Gemini 2.5 Flash) + **Lyzr Agent Studio** (`lyzr-adk` 0.1.12) | ADK deterministic tool replay (`AI_FALLBACK_MODE=cached`) → deterministic template |
 | M-04 | Scale display reader (seven-segment OCR) | Small on-device CNN / template matching (OpenCV) | Manual 2-person confirm (both type the same number) |
 | M-05 | Variance anomaly scoring | Deterministic rules + robust z-score over the karigar's own history | — |
 
