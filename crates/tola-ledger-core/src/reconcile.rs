@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::math::{bps_floor_mg, fine_mg, MathError, WastageMode};
+use crate::math::{bps_floor_mg, fine_mg, signed_fine_mg, MathError, WastageMode};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReconcileInput {
@@ -44,6 +44,7 @@ pub fn reconcile_order(inp: &ReconcileInput) -> Result<ReconcileResult, MathErro
         || inp.scrap_mg < 0
         || inp.assay_cornet_mg < 0
         || inp.dust_credit_mg < 0
+        || inp.adjustments_mg < 0
     {
         return Err(MathError::NegativeWeight);
     }
@@ -113,17 +114,17 @@ pub fn reconcile_order(inp: &ReconcileInput) -> Result<ReconcileResult, MathErro
         .and_then(|v| v.checked_sub(allowed_gross))
         .ok_or(MathError::Overflow)?;
 
-    let tunch_mismatch = assayed_ppt < inp.declared_ppt;
+    let tunch_mismatch = assayed_ppt != inp.declared_ppt;
     let bis_xrf_reject_risk = assayed_ppt < (inp.declared_ppt - 5);
 
-    // When purity matches and mode is PercentOfGross/Setharam, fine variance = fine_mg(net_variance_gross)
-    // preserving Canonical Story Order #14 (`250 mg` gross @ `916` -> `229 mg` fine!).
+    // When purity matches and mode is PercentOfGross/Setharam, fine variance = signed_fine_mg(net_variance_gross)
+    // preserving Canonical Story Order #14 (`250 mg` gross @ `916` -> `229 mg` fine!) with symmetric negative rounding.
     let net_variance_fine = if !tunch_mismatch
         && matches!(
             inp.wastage_mode,
             WastageMode::PercentOfGross | WastageMode::SetharamInKind
         ) {
-        fine_mg(net_variance_gross, inp.declared_ppt)?
+        signed_fine_mg(net_variance_gross, inp.declared_ppt)?
     } else {
         issued_fine
             .checked_sub(accounted_fine)

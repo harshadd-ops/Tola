@@ -36,14 +36,38 @@ pub enum MathError {
 }
 
 /// Floor fine-gold conversion matching `PROJECT_BRIEF.md`: `floor(weight_mg * fineness_ppt / 1000)`.
+///
+/// Rejects negative physical weights with `MathError::NegativeWeight`.
 pub fn fine_mg(weight_mg: i64, fineness_ppt: i32) -> Result<i64, MathError> {
     if !(1..=1_000).contains(&fineness_ppt) {
         return Err(MathError::InvalidFineness(fineness_ppt));
+    }
+    if weight_mg < 0 {
+        return Err(MathError::NegativeWeight);
     }
     let prod = i128::from(weight_mg)
         .checked_mul(i128::from(fineness_ppt))
         .ok_or(MathError::Overflow)?;
     let q = prod.div_euclid(1_000);
+    i64::try_from(q).map_err(|_| MathError::Overflow)
+}
+
+/// Symmetric signed fine-gold conversion for variances/deltas that may be negative (under-norm).
+///
+/// Truncates symmetrically toward zero so `signed_fine_mg(-w, ppt) == -signed_fine_mg(w, ppt)`.
+pub fn signed_fine_mg(weight_mg: i64, fineness_ppt: i32) -> Result<i64, MathError> {
+    if !(1..=1_000).contains(&fineness_ppt) {
+        return Err(MathError::InvalidFineness(fineness_ppt));
+    }
+    let sign: i128 = if weight_mg < 0 { -1 } else { 1 };
+    let abs_mg = i128::from(weight_mg).abs();
+    let prod = abs_mg
+        .checked_mul(i128::from(fineness_ppt))
+        .ok_or(MathError::Overflow)?;
+    let q = prod
+        .div_euclid(1_000)
+        .checked_mul(sign)
+        .ok_or(MathError::Overflow)?;
     i64::try_from(q).map_err(|_| MathError::Overflow)
 }
 

@@ -22,7 +22,7 @@ mod tests {
         GENESIS_HASH,
     };
     use crate::crypto::{canonicalize_jcs_nfc, sha256_hex, sign_ed25519_from_seed};
-    use crate::math::{fine_mg, net_gold_from_gross_mg, WastageMode};
+    use crate::math::{fine_mg, net_gold_from_gross_mg, signed_fine_mg, MathError, WastageMode};
     use crate::reconcile::{reconcile_order, ReconcileInput};
     use crate::scale_parser::{parse_scale_frame, ScaleFrameStatus, ScaleUnitMode};
     use crate::settle::{compute_settlement, PanEntityType, PaymentRailRoute, SettlementInput};
@@ -124,6 +124,93 @@ mod tests {
         assert_eq!(reg.payment_rail, PaymentRailRoute::UpiSingleP2p);
     }
 
+    fn base_reconcile_input(wastage_mode: WastageMode) -> ReconcileInput {
+        ReconcileInput {
+            order_code: "TEST".into(),
+            wastage_mode,
+            issued_net_mg: 40_000,
+            declared_ppt: 916,
+            returned_piece_net_mg: 38_120,
+            returned_fineness_ppt: None,
+            scrap_mg: 500,
+            assay_cornet_mg: 0,
+            dust_credit_mg: 0,
+            adjustments_mg: 130,
+            norm_bps: 250,
+            extra_touch_ppt: 0,
+        }
+    }
+
+    #[test]
+    fn signed_fine_mg_is_symmetric_and_fine_mg_rejects_negative_weights() {
+        assert_eq!(fine_mg(-1, 916), Err(MathError::NegativeWeight));
+        assert_eq!(fine_mg(1, 916), Ok(0));
+        assert_eq!(signed_fine_mg(0, 916), Ok(0));
+        assert_eq!(signed_fine_mg(1, 916), Ok(0));
+        assert_eq!(signed_fine_mg(-1, 916), Ok(0));
+        assert_eq!(signed_fine_mg(250, 916), Ok(229));
+        assert_eq!(signed_fine_mg(-250, 916), Ok(-229));
+        assert_eq!(signed_fine_mg(40_000, 916), Ok(36_640));
+        assert_eq!(signed_fine_mg(-40_000, 916), Ok(-36_640));
+        assert_eq!(signed_fine_mg(-1, 0), Err(MathError::InvalidFineness(0)));
+        assert_eq!(signed_fine_mg(1, 1_001), Err(MathError::InvalidFineness(1_001)));
+    }
+
+    #[test]
+    fn over_purity_preserves_exact_fine_gold_conservation_in_gross_and_setharam_modes() {
+        for mode in [WastageMode::PercentOfGross, WastageMode::SetharamInKind] {
+            let mut inp = base_reconcile_input(mode);
+            inp.returned_fineness_ppt = Some(999);
+            let res = reconcile_order(&inp).expect("over-purity reconcile");
+
+            assert!(res.tunch_mismatch_flag);
+            assert!(!res.bis_xrf_reject_risk);
+            // Conservation: issued_fine (36_640) - accounted_fine (38_081 + 458 + 119 = 38_658) - allowed_fine (916) == -2_934
+            assert_eq!(
+                res.issued_fine_mg - res.returned_accounted_fine_mg - res.allowed_fine_mg,
+                res.net_variance_fine_mg
+            );
+            assert_eq!(res.net_variance_fine_mg, -2_934);
+        }
+    }
+
+    #[test]
+    fn under_norm_return_rounds_symmetrically_toward_zero() {
+        for mode in [WastageMode::PercentOfGross, WastageMode::SetharamInKind] {
+            // -1 mg under-norm (39_001 returned vs 39_000 expected after 1_000 allowed)
+            let mut one_mg_under = base_reconcile_input(mode);
+            one_mg_under.returned_piece_net_mg = 39_001;
+            one_mg_under.scrap_mg = 0;
+            one_mg_under.adjustments_mg = 0;
+            let res_one = reconcile_order(&one_mg_under).expect("-1 mg under-norm");
+            assert_eq!(res_one.net_variance_gross_mg, -1);
+            assert_eq!(res_one.net_variance_fine_mg, 0);
+            assert!(!res_one.over_norm_flag);
+
+            // -250 mg under-norm -> -229 mg fine, symmetric with +250 mg -> +229 mg
+            let mut sym_under = one_mg_under;
+            sym_under.returned_piece_net_mg = 39_250;
+            let res_sym = reconcile_order(&sym_under).expect("-250 mg under-norm");
+            assert_eq!(res_sym.net_variance_gross_mg, -250);
+            assert_eq!(res_sym.net_variance_fine_mg, -229);
+            assert!(!res_sym.over_norm_flag);
+        }
+    }
+
+    #[test]
+    fn negative_adjustments_rejected_with_negative_weight() {
+        for mode in [
+            WastageMode::PercentOfGross,
+            WastageMode::PercentOfFine,
+            WastageMode::ExtraTouchPpt,
+            WastageMode::SetharamInKind,
+        ] {
+            let mut inp = base_reconcile_input(mode);
+            inp.adjustments_mg = -1;
+            assert_eq!(reconcile_order(&inp), Err(MathError::NegativeWeight));
+        }
+    }
+
     // -------------------------------------------------------------------------
     // 10,000+ Property-Based Fuzz Cases (`proptest`) — CP-06-5
     // -------------------------------------------------------------------------
@@ -204,7 +291,7 @@ mod tests {
                 karigar_pubkey_hex: hex::encode(k_pk),
                 karigar_sig_hex: hex::encode(k_sig),
             };
-            prop_assert!(verify_pair_chain(&[valid_ev.clone()]).ok);
+            prop_assert!(verify_pair_chain(std::slice::from_ref(&valid_ev)).ok);
 
             // Flip 1 bit in karigar signature -> MUST fail strict verification!
             k_sig[flip_byte_idx] ^= 1u8 << flip_bit;
@@ -245,6 +332,91 @@ mod tests {
                 parse_scale_frame(us_frame.as_bytes(), ScaleUnitMode::GoldGrams, false).status,
                 ScaleFrameStatus::Unstable
             );
+        }
+
+        #[test]
+        fn prop_signed_fine_mg_is_symmetric_and_matches_fine_mg_for_non_negative(
+            weight_mg in -1_000_000_000i64..=1_000_000_000i64,
+            ppt in 1i32..=1_000i32,
+        ) {
+            let pos = signed_fine_mg(weight_mg, ppt).unwrap();
+            let neg = signed_fine_mg(-weight_mg, ppt).unwrap();
+            prop_assert_eq!(pos, -neg);
+            if weight_mg >= 0 {
+                prop_assert_eq!(pos, fine_mg(weight_mg, ppt).unwrap());
+            } else {
+                prop_assert_eq!(fine_mg(weight_mg, ppt), Err(MathError::NegativeWeight));
+            }
+        }
+
+        #[test]
+        fn prop_over_purity_and_under_norm_reconcile_invariants(
+            issued_net_mg in 5_000i64..200_000i64,
+            declared_ppt in 375i32..=999i32,
+            assayed_ppt in 375i32..=1_000i32,
+            returned_piece_net_mg in 0i64..220_000i64,
+            scrap_mg in 0i64..10_000i64,
+            assay_cornet_mg in 0i64..2_000i64,
+            dust_credit_mg in 0i64..2_000i64,
+            adjustments_mg in 0i64..5_000i64,
+            norm_bps in 0i32..=2_500i32,
+            mode_idx in 0usize..4usize,
+        ) {
+            let modes = [
+                WastageMode::PercentOfGross,
+                WastageMode::PercentOfFine,
+                WastageMode::ExtraTouchPpt,
+                WastageMode::SetharamInKind,
+            ];
+            let wastage_mode = modes[mode_idx];
+            let res = reconcile_order(&ReconcileInput {
+                order_code: "PROP-OVER".into(),
+                wastage_mode,
+                issued_net_mg,
+                declared_ppt,
+                returned_piece_net_mg,
+                returned_fineness_ppt: Some(assayed_ppt),
+                scrap_mg,
+                assay_cornet_mg,
+                dust_credit_mg,
+                adjustments_mg,
+                norm_bps,
+                extra_touch_ppt: 12,
+            })
+            .unwrap();
+
+            prop_assert_eq!(res.tunch_mismatch_flag, assayed_ppt != declared_ppt);
+            prop_assert_eq!(res.bis_xrf_reject_risk, assayed_ppt < (declared_ppt - 5));
+
+            if assayed_ppt != declared_ppt
+                || matches!(wastage_mode, WastageMode::PercentOfFine | WastageMode::ExtraTouchPpt)
+            {
+                prop_assert_eq!(
+                    res.issued_fine_mg - res.returned_accounted_fine_mg - res.allowed_fine_mg,
+                    res.net_variance_fine_mg
+                );
+            } else {
+                prop_assert_eq!(
+                    res.net_variance_fine_mg,
+                    signed_fine_mg(res.net_variance_gross_mg, declared_ppt).unwrap()
+                );
+            }
+        }
+
+        #[test]
+        fn prop_negative_adjustments_always_rejected(
+            neg_adj in -1_000_000i64..=-1i64,
+            mode_idx in 0usize..4usize,
+        ) {
+            let modes = [
+                WastageMode::PercentOfGross,
+                WastageMode::PercentOfFine,
+                WastageMode::ExtraTouchPpt,
+                WastageMode::SetharamInKind,
+            ];
+            let mut inp = base_reconcile_input(modes[mode_idx]);
+            inp.adjustments_mg = neg_adj;
+            prop_assert_eq!(reconcile_order(&inp), Err(MathError::NegativeWeight));
         }
     }
 }
