@@ -270,8 +270,14 @@ def render_android_lowspec_card() -> Path:
 
 
 if __name__ == "__main__":
+    import subprocess
     triplet = write_architecture_triplet()
     p1 = render_polyglot_architecture()
-    p2 = render_android_lowspec_card()
+    harfbuzz_script = REPO_ROOT / "video" / "tola-film" / "scripts" / "render_harfbuzz_assets.mjs"
+    if harfbuzz_script.exists():
+        subprocess.run(["node", str(harfbuzz_script)], cwd=str(harfbuzz_script.parent.parent), check=True)
+        p2 = SHOT_DIR / "07-android-lowspec-glance.png"
+    else:
+        p2 = render_android_lowspec_card()
     print("Triplet:", [str(p) for p in triplet])
     print("Rendered:", p1, "and", p2)

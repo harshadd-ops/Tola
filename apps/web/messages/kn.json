@@ -22,7 +22,7 @@
     "ctaExplore": "ಸ್ವತಂತ್ರವಾಗಿ ನೋಡಿ",
     "ctaJeweller": "ಜುವೆಲ್ಲರ್ ಕನ್ಸೋಲ್ ತೆರೆಯಿರಿ",
     "ctaLedger": "ಹ್ಯಾಶ್ ಚೈನ್ ಪರಿಶೀಲಿಸಿ",
-    "builtWith": "Voice by Sarvam AI · Agents by Lyzr · Integer ledger-core",
+    "builtWith": "Voice by Sarvam AI · Agents by Google ADK · Rust integer ledger-core",
     "howTitle": "ವಾರದಲ್ಲಿ ಚಿನ್ನದ ಲೆಕ್ಕ ಹೇಗೆ ನಡೆಯುತ್ತದೆ",
     "step01Title": "01 · ತಕ್ಕಡಿಯಿಂದ ನೇರ ತೂಕ",
     "step01Body": "ತೂಕವು ತಕ್ಕಡಿಯಿಂದ ಬರುತ್ತದೆ. ಕಾರಿಗಾರ ತನ್ನ ಭಾಷೆಯಲ್ಲಿ ಕೇಳಿ ಸಹಿ ಮಾಡುತ್ತಾನೆ.",

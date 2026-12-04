@@ -22,7 +22,7 @@
     "ctaExplore": "स्वतंत्र रूप से देखें",
     "ctaJeweller": "ज्वेलर कंसोल खोलें",
     "ctaLedger": "हैश चेन जांचें",
-    "builtWith": "Voice by Sarvam AI · Agents by Lyzr · Integer ledger-core",
+    "builtWith": "Voice by Sarvam AI · Agents by Google ADK · Rust integer ledger-core",
     "howTitle": "सप्ताह भर एक ग्राम कैसे चलता है",
     "step01Title": "01 · कांटे पर वज़न और इश्यू",
     "step01Body": "वज़न कांटे से आता है, कीबोर्ड से नहीं। कारीगर बांग्ला में सुनकर हाँ दबाता है।",

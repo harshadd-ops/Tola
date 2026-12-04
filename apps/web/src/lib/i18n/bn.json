@@ -22,7 +22,7 @@
     "ctaExplore": "নিজে ঘুরে দেখুন",
     "ctaJeweller": "জুয়েলার কনসোল খুলুন",
     "ctaLedger": "হ্যাশ চেইন যাচাই করুন",
-    "builtWith": "Voice by Sarvam AI · Agents by Lyzr · Integer ledger-core",
+    "builtWith": "Voice by Sarvam AI · Agents by Google ADK · Rust integer ledger-core",
     "howTitle": "সপ্তাহজুড়ে সোনার হিসাব যেভাবে চলে",
     "step01Title": "০১ · কাঁটায় ওজন ও ইস্যু",
     "step01Body": "ওজন আসে সরাসরি কাঁটা থেকে। কারিগর বাংলায় শুনে হ্যাঁ চেপে স্বাক্ষর করেন।",

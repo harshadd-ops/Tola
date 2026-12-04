@@ -13,7 +13,7 @@ const ROWS: ReadonlyArray<{ surface: string; real: boolean; note: string }> = [
   { surface: "Bengali read-back (Sarvam Bulbul in the product)", real: false, note: "Cached clip, captions always on; see the label under each read-back" },
   { surface: "Voice notes (Sarvam Saaras in the product)", real: false, note: "A synthetic stand-in for Rafiq's voice, with its transcript" },
   { surface: "WhatsApp and IVR", real: false, note: "The simulated phone stands in for both" },
-  { surface: "Lyzr agents: intake, reconcile, settle", real: false, note: "Cached replies; they never compute grams" },
+  { surface: "Google ADK agents: intake, reconcile, settle", real: false, note: "Cached replies in offline mode; they never compute grams" },
   { surface: "UPI intent and QR", real: false, note: "Real URI format, no PSP, no money moves" },
   { surface: "Work Passport link", real: true, note: "Real token, expiry and server signature" },
   { surface: "Lender view", real: false, note: "Mocked page. Tola does not score or lend." },

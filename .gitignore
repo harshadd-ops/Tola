@@ -22,6 +22,8 @@
 **/.pytest_cache/
 **/.ruff_cache/
 **/.mypy_cache/
+**/.cache/
+video/tola-film/public/sfx/
 **/playwright-report/
 **/test-results/
 **/blob-report/

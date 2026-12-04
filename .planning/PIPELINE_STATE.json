@@ -1,8 +1,8 @@
 {
   "project": "Tola — 100-Pilot Sovereign Polyglot Platform & Tech4Bharat GAVS 2026 Championship",
   "workspace": "G:\\HACKATHON_PROJECTS\\TECH4BHARAT_GAVS_TOLA",
-  "current_prompt": "COMPLETE",
-  "updated_at": "2026-12-04T09:16:00+05:30",
+  "current_prompt": "COMPLETED",
+  "updated_at": "2026-12-04T10:25:00+05:30",
   "prompts": {
     "01": { "file": "prompts/01-DEEP-INTERNET-SCRAPING-SOCIAL-AND-FIELD-INTELLIGENCE.md", "status": "completed", "completed_checkpoints": ["CP-01-1", "CP-01-2", "CP-01-3", "CP-01-4", "CP-01-5", "CP-01-6", "CP-01-7", "CP-01-8"], "pending_checkpoints": [], "rate_limit_events": [] },
     "02": { "file": "prompts/02-WAR-ROOM-PROBLEM-WORKFLOW-AND-ADOPTION-VALIDATION.md", "status": "completed", "completed_checkpoints": ["CP-02-1", "CP-02-2", "CP-02-3", "CP-02-4", "CP-02-5"], "pending_checkpoints": [], "rate_limit_events": [] },
@@ -33,7 +33,7 @@
       "pending_checkpoints": [],
       "rate_limit_events": [],
       "artifacts": [
-        "services/gateway-go/internal/server/chaos_and_load_test.go",
+        "services/gateway-go/chaos_and_load_test.go",
         "services/ai-adk/tests/test_180_multilingual_eval.py",
         "apps/web/e2e/chaos-and-offline.spec.ts",
         "docs/03-engineering/BENCHMARKS_AND_PROOF.md",
@@ -61,12 +61,17 @@
       "pending_checkpoints": [],
       "rate_limit_events": [],
       "artifacts": [
-        "docs/00-overview/TOLA_100_PILOT_EVIDENCE_DOSSIER.pdf",
         "docs/00-overview/TOLA_Pitch_Deck.pptx",
         "docs/00-overview/TOLA_Pitch_Deck.pdf",
+        "docs/00-overview/TOLA_100_PILOT_EVIDENCE_DOSSIER.pdf",
         "docs/00-overview/DEC13_SUBMISSION_ANSWERS.md",
+        "docs/00-overview/PITCH.md",
+        "docs/07-business/TOLA_100_Pilot_Unit_Economics.xlsx",
         "docs/assets/video/tola-championship-film.mp4",
         "docs/assets/video/tola-dual-sign-loop.mp4",
+        "docs/assets/video/tola-dual-sign-loop.gif",
+        "docs/assets/video/ATTRIBUTION.md",
+        "video/tola-film/src/Film.tsx",
         "scripts/verify_championship_ready.ps1",
         "research/handoffs/HANDOFF-14.md"
       ]

@@ -306,8 +306,8 @@ def build_slide_02_hidden_truth(prs):
     add_pic_fit(slide, "slide02_radial_network.png", 105, 92, 1230, 355)
 
     cols = [
-        (95, "Every\nJeweller", "ISSUES ₹4–5L GOLD", "on paper slips and verbal\nwastage norms (2–3% plain,\n20–30% studded)"),
-        (535, "Every\nKarigar", "RISKS A MONTH'S PAY", "on a single 1-gram dispute\n(₹13,650–₹15,000 vs ₹15k wage)\nwith zero signed proof"),
+        (95, "Every\nJeweller", "ISSUES ₹4–5L GOLD", "on paper slips and verbal\nwastage norms (2–3% plain,\nExtra Touch, or Setharam)"),
+        (535, "Every\nKarigar", "RISKS A WEEK'S PAY", "on a 0.380 g dispute (₹5,188\nat IBJA ₹1,27,695/10g vs\n₹5,040 wage) with zero proof"),
         (985, "Every\nJewellery ERP", "RECORDS ONE SIDE", "keeping mutable owner books\nwith no karigar login, voice,\nor portable work history"),
     ]
     for x_pos, l1, verb, l3 in cols:
@@ -365,13 +365,13 @@ def build_slide_03_missing_layer(prs):
     add_pic_fit(slide, "slide03_tola_prism.png", 345, 185, 535, 435)
 
     outputs = [
-        ("slide03_icon_1.png", "SCALE-LOCKED WEIGHTS", "Integer mg · USB/BLE & OCR"),
-        ("slide03_icon_2.png", "VOICE READ-BACK", "Sarvam Bulbul v3 in Bengali/Hindi"),
+        ("slide03_icon_1.png", "SCALE-LOCKED WEIGHTS", "1 mg Class II · ZPLP-1 Lock"),
+        ("slide03_icon_2.png", "VOICE READ-BACK", "Sarvam Bulbul in bn/hi/kn/mr/ta"),
         ("slide03_icon_3.png", "DUAL SIGNATURES", "Jeweller + Karigar Ed25519"),
-        ("slide03_icon_4.png", "HASH-CHAIN LEDGER", "Append-only SHA-256 lineage"),
-        ("slide03_icon_5.png", "VARIANCE FLAGS", "Deterministic M-05 rule engine"),
-        ("slide03_icon_6.png", "SETTLEMENT & GST", "Direct UPI intent + Rule 55 PDF"),
-        ("slide03_icon_7.png", "WORK PASSPORT", "Consented 7-day credit proof"),
+        ("slide03_icon_4.png", "HASH-CHAIN LEDGER", "Unicode NFC + JCS + SHA-256"),
+        ("slide03_icon_5.png", "VARIANCE FLAGS", "Zero-Float Rust + ADK Mediator"),
+        ("slide03_icon_6.png", "SAFE-TRANSIT & GST", "QR Rule 55 PDF + UPI Intent"),
+        ("slide03_icon_7.png", "WORK PASSPORT", "Consented Tier-A Credit Proof"),
     ]
     y_starts = [115, 205, 295, 385, 475, 565, 655]
     x_offsets = [905, 925, 955, 935, 965, 925, 895]
@@ -413,14 +413,14 @@ def build_slide_04_wedge(prs):
     )
     bullets = (
         "• Avenue Road, Chickpet &\n  Raja Market (250+ workshops)\n"
-        "• 5–30 karigars per shop;\n  15–30s counter handoff limit\n"
-        "• ₹79/karigar/mo entry SaaS\n  (15 yrs < one 1-gram dispute)\n"
-        "• Deployed via JanAI Cafe Doots\n  & KAVMS Jeweller Association"
+        "• Day-1 Wedge: Instant QR\n  Rule 55 Safe-Transit Pass\n"
+        "• ₹99/active karigar/mo SaaS\n  (79.1% margin · Karigar ₹0)\n"
+        "• Deployed via JanAI Doots\n  (₹150/pair) & KAVMS Assoc."
     )
     add_text_box(slide, 82, 325, 336, 255, text=bullets, font_name=FONT_BODY, font_size=18, color=C_INK, line_spacing=1.22)
     add_text_box(
         slide, 75, 595, 350, 75,
-        text="The ideal high-trust wedge into\nIndia's ₹4–5L/karigar gold economy.",
+        text="1 prevented 1g dispute (₹12,770)\npays for 129 karigar-months.",
         font_name=FONT_BODY, font_size=17.5, italic=True, color=C_INK, align=PP_ALIGN.CENTER
     )
 
@@ -468,7 +468,7 @@ def build_slide_04_wedge(prs):
 
     add_text_box(
         slide, 60, 722, 1320, 44,
-        text="10 mg Scale Capture  →  Indic Voice Read-Back  →  Dual Ed25519 Signatures  →  Weekly Reconcile  →  Work Passport",
+        text="1 mg Class II Scale  →  Indic Voice Read-Back  →  Dual Ed25519 + QR Rule 55  →  Weekly Reconcile  →  Work Passport",
         font_name=FONT_BODY, font_size=22, color=C_INK, align=PP_ALIGN.CENTER
     )
 
@@ -510,14 +510,14 @@ def build_slide_05_meet_tola(prs):
     tb_bot.fill.fore_color.rgb = C_WHITE
 
     nodes = [
-        ("slide05_node_1.png", 442, 180, 195, 112, "WEIGHS", "Captures 10 mg scale reads\nvia USB, BLE, or photo OCR."),
-        ("slide05_node_2.png", 268, 265, 38, 250, "SPEAKS", "Reads back weight & wastage\nin Bengali, Hindi, or Kannada."),
+        ("slide05_node_1.png", 442, 180, 195, 112, "WEIGHS", "Captures 1 mg Class II reads\nvia USB, BLE, or LiteRT OCR."),
+        ("slide05_node_2.png", 268, 265, 38, 250, "SPEAKS", "Reads back weight & wastage\nin bn, hi, kn, mr, or ta."),
         ("slide05_node_3.png", 268, 468, 38, 465, "CO-SIGNS", "Locks Jeweller + Karigar\nEd25519 keys on every row."),
         ("slide05_node_4.png", 442, 565, 195, 602, "RECONCILES", "Flags over-norm variance &\nrecords voice rework notes."),
-        ("slide05_node_5.png", 922, 180, 1022, 112, "TRANSLATES", "Converts colloquial ratti/ana\nand Bengali voice into JSON."),
+        ("slide05_node_5.png", 922, 180, 1022, 112, "TRANSLATES", "Converts spoken ratti/tunch\nand Bengali voice into JSON."),
         ("slide05_node_6.png", 1096, 265, 1190, 250, "CHAINS", "Links ISSUE, RETURN, SCRAP &\nDUST in a SHA-256 hash chain."),
-        ("slide05_node_7.png", 1096, 468, 1190, 465, "SETTLES", "Triggers direct UPI labour pay\n& Rule 55 GST challan PDF."),
-        ("slide05_node_8.png", 922, 565, 1022, 602, "UNLOCKS CREDIT", "Exports a consented 7-day\nKarigar Work Passport."),
+        ("slide05_node_7.png", 1096, 468, 1190, 465, "SETTLES", "Triggers direct UPI labour pay\n& QR Rule 55 Safe-Transit PDF."),
+        ("slide05_node_8.png", 922, 565, 1022, 602, "UNLOCKS CREDIT", "Exports a consented Tier-A\nKarigar Work Passport."),
     ]
     for ic_file, nx, ny, tx, ty, nhead, nbody in nodes:
         ring = slide.shapes.add_shape(MSO_SHAPE.OVAL, Pt(nx), Pt(ny), Pt(76), Pt(76))
@@ -566,8 +566,8 @@ def build_slide_06_architecture(prs):
 
     # Layer 1 pills
     l1_pills = [
-        "USB-OTG Scale (10 mg)", "BLE GATT Scale (0x181D)", "Scale Display OCR",
-        "Bengali / Hindi Voice", "Scrap & Dust Pouches", "Job-Work Order Norms", "Offline PWA / IVR Queue"
+        "USB-OTG Scale (1 mg)", "BLE GATT Scale (0x181D)", "LiteRT 7-Seg OCR",
+        "5-Script Indic Voice", "Scrap & Nyara Dust", "4 Wastage Modes", "Offline Outbox Sync"
     ]
     for i, ptxt in enumerate(l1_pills):
         px = 325 + i * 152
@@ -577,11 +577,11 @@ def build_slide_06_architecture(prs):
 
     # Layer 2 pastel flow pills
     l2_steps = [
-        ("Scale / OCR Parser", RGBColor(0xDC, 0xEA, 0xFE)),
-        ("Sarvam Saaras v3 STT", RGBColor(0xE0, 0xF2, 0xFE)),
-        ("Deterministic Numeral Parser", RGBColor(0xDC, 0xFC, 0xE7)),
+        ("ZPLP-1 Scale Parser", RGBColor(0xDC, 0xEA, 0xFE)),
+        ("Sarvam Saaras v4 STT", RGBColor(0xE0, 0xF2, 0xFE)),
+        ("5-Script Digit Armor", RGBColor(0xDC, 0xFC, 0xE7)),
         ("Spoken-vs-Scale Check", RGBColor(0xFE, 0xF3, 0xC7)),
-        ("Sarvam Bulbul v3 TTS", RGBColor(0xFF, 0xED, 0xD5)),
+        ("Sarvam Bulbul TTS", RGBColor(0xFF, 0xED, 0xD5)),
         ("Dual Ed25519 Sign Request", RGBColor(0xF3, 0xE8, 0xFF)),
     ]
     for i, (stxt, scol) in enumerate(l2_steps):
@@ -835,7 +835,7 @@ def build_slide_09_live_scenario(prs):
     add_styled_card(slide, 54, 340, 636, 74, solid_fill=C_OUTCOME_BG, solid_border=C_INDIGO, border_w=1.0, radius_adj=0.1)
     add_text_box(
         slide, 66, 344, 612, 66,
-        text="Karigar Bengali Voice Note (Saaras v3 STT):\n“বাবু, দ্বিতীয় চুড়ির জোড় দুইবার ফেটে গেছে, দুবার রাঙ ঝালাই করতে হয়েছে।”\n(“Babu, the second bangle joint cracked twice; had to solder-rework it twice.”)",
+        text="Karigar Bengali Voice Note (Saaras v4 STT):\n“বাবু, দ্বিতীয় চুড়ির জোড় দুইবার ফেটে গেছে, দুবার রাঙ ঝালাই করতে হয়েছে।”\n(“Babu, the second bangle joint cracked twice; had to solder-rework it twice.”)",
         font_name=FONT_UI, font_size=12, bold=True, color=C_INDIGO, line_spacing=1.15
     )
 
@@ -876,10 +876,10 @@ def build_slide_09_live_scenario(prs):
     add_knockout_pill(slide, 792, 443, 552, 36, "GENERATED AUDIT & CREDIT PACK", font_size=15)
 
     arts = [
-        ("slide09_art_1.png", "CGST Rule 55 Job-Work Challan PDF", "Auto-filled HSN 7113, 40,000 mg issue, 38,620 mg return & signatures."),
-        ("slide09_art_2.png", "8-Event SHA-256 Hash-Chain Receipt", "Cryptographic proof: 8/8 hashes valid & 16/16 Ed25519 signatures verified."),
-        ("slide09_art_3.png", "Bilingual Settlement Summary + UPI", "Bengali & English receipt with UTR reference for ₹5,040 labour payout."),
-        ("slide09_art_4.png", "Updated Karigar Work Passport", "Order #14 appended: 15 verified orders, 194.000 g volume, QR token."),
+        ("slide09_art_1.png", "QR CGST Rule 55 Safe-Transit PDF", "Instant QR pass: 9 Rule 55 fields, IBJA value & IT Sec 132(1) WIP shield."),
+        ("slide09_art_2.png", "11-Event SHA-256 Hash-Chain & WASM", "Cryptographic proof: 0.10 ms WASM verify & Dual Ed25519 signatures."),
+        ("slide09_art_3.png", "Bilingual Settlement + BSA Sec 63 PDF", "Bengali & English receipt + court-admissible Sec 63(4) schedule."),
+        ("slide09_art_4.png", "Updated Tier-A Work Passport", "Order #14 appended: 15 verified orders, 194.000 g volume, QR token."),
     ]
     for aidx, (aimg, atitle, adesc) in enumerate(arts):
         ay = 492 + aidx * 66
@@ -1007,40 +1007,40 @@ def build_slide_11_roadmap(prs):
     bar.line.fill.background()
 
     stages = [
-        ("1", "slide11_stage_1.png", "VALIDATE", "DAYS 1–15", [
-            "Core integer-mg ledger & DAG",
-            "Ed25519 + RFC 8785 hash chain",
-            "Sarvam Bengali/Hindi voice flow",
-            "Lyzr 4-agent governed pipeline",
-            "500-event deterministic eval",
-        ], "Working Dual-Track Prototype\n(Built Today)"),
-        ("2", "slide11_stage_2.png", "STREET PILOT", "DAYS 16–30", [
-            "25 workshops in Raja Market",
-            "& Chickpet (Bengaluru cluster)",
-            "USB-OTG & BLE scale kits live",
-            "Weekly Friday hisab on Tola",
-            "Karigar Sangha co-sign audits",
-        ], "25 Benches · 150 Karigars\n(Days 16–30)"),
+        ("1", "slide11_stage_1.png", "TRL-6 BUILT", "DEC 13 LOCK", [
+            "Rust zero-float i64 mg core",
+            "Unicode NFC + JCS + Ed25519",
+            "Google ADK 5-agent HITL engine",
+            "1.66 MB APK + 39.6 KB WASM",
+            "51k proptest + 180/180 AI evals",
+        ], "TRL-6 Polyglot Platform\n(Built & Verified Today)"),
+        ("2", "slide11_stage_2.png", "100-SHOP PILOT", "DAYS 1–30", [
+            "100 Avenue Rd & Chickpet shops",
+            "₹240 Class II RS-232/OCR kits",
+            "Instant QR Rule 55 passes live",
+            "Saturday hisab + ITC-04 CSVs",
+            "KAVMS & JanAI Doot onboarding",
+        ], "100 Shops · ~700 Karigars\n(Jan 2027 Cohort)"),
         ("3", "slide11_stage_3.png", "CLUSTER LOOP", "DAYS 31–60", [
-            "Expand to Bowbazar (Kolkata)",
-            "& Zaveri Bazaar (Mumbai)",
-            "Feature-phone IVR callback live",
-            "Rule 55 GST challan automation",
-            "JanAI Doot Sangh distribution",
-        ], "250 Workshops · 1,500 Karigars\n(Days 31–60)"),
+            "Migrant karigar k=1.35 pull to",
+            "Bowbazar & Zaveri Bazaar",
+            "Extra Touch & Setharam modes",
+            "Shared karkhana 64dp PINs",
+            "JanAI Doot ₹150/pair scale-up",
+        ], "500 Shops · 3,500 Karigars\n(Days 31–60)"),
         ("4", "slide11_stage_4.png", "CREDIT & DPI RAILS", "DAYS 61–90", [
-            "NBFC & Co-op Bank pilots on",
-            "Karigar Work Passport tokens",
-            "NPCI UPI Autopay & Setu AA",
-            "Tamil, Gujarati, Marathi packs",
-            "Self-hosted IndicConformer",
-        ], "1,000 Workshops · 1st Loans\n(Days 61–90)"),
+            "Co-op Bank & PM Vishwakarma",
+            "Tier-A Work Passport ₹150 FIU",
+            "NPCI OC-185B MCC 5944 rails",
+            "6-language voice & Edge Munim",
+            "BSA Sec 63 court certificates",
+        ], "1,500 Shops · 1st 5% Loans\n(Days 61–90)"),
         ("5", "slide11_stage_5.png", "NATIONAL GOLD LEDGER", "MONTH 6+", [
-            "BIS Hallmarking / HUID 2026",
-            "automated scale integration",
-            "Pan-India cluster coverage",
+            "392 BIS Hallmarking districts",
+            "Silver (Salem) & Surat jangad",
             "Formal credit for 1M+ karigars",
-            "Standard trust layer for gold",
+            "Standard two-signature rail",
+            "for Indian craft custody",
         ], "50,000+ Workshops Nationally\n(Month 6+)"),
     ]
 

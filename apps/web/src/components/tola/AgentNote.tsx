@@ -22,7 +22,7 @@ export function AgentNote({
       </Alert.Indicator>
       <Alert.Content>
         <Alert.Title className="flex flex-wrap items-center gap-2 text-sm">
-          <span>Draft by Tola&apos;s {agent} agent (Lyzr)</span>
+          <span>Draft by Tola&apos;s {agent} agent (Google ADK)</span>
           <SourcePill source={source} />
         </Alert.Title>
         <Alert.Description className="text-sm leading-relaxed text-[var(--ink-2)]">{children}</Alert.Description>

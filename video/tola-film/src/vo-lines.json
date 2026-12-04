@@ -1,0 +1,70 @@
+[
+  {
+    "id": "problem",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "Across India's jewellery hubs, four and a half million karigars hold lakhs of rupees of twenty-two karat gold on one-sided paper slips. A single three hundred eighty milligram dispute wipes out an entire week's wage.",
+    "expect": "Across India's jewellery hubs four and a half million karigars hold lakhs of rupees of twenty two karat gold on one sided paper slips A single three hundred eighty milligram dispute wipes out an entire week's wage"
+  },
+  {
+    "id": "counter",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "Meet Tola: two signatures on every gram. At the counter, weight locks straight from a stamped Class Two balance with a four-state Zero-Pan guard, and mints an instant Q.R. C.G.S.T. Rule fifty-five Safe-Transit Pass.",
+    "expect": "Meet Tola two signatures on every gram At the counter weight locks straight from a stamped Class Two balance with a four state Zero Pan guard and mints an instant QR CGST Rule fifty five Safe Transit Pass"
+  },
+  {
+    "id": "cosign_intro",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "Before Karigar Rafiq signs Order fourteen on his seven-thousand-rupee phone, Tola speaks every gram back in Bengali.",
+    "expect": "Before Karigar Rafiq signs Order fourteen on his seven thousand rupee phone Tola speaks every gram back in Bengali"
+  },
+  {
+    "id": "rafiq_readback_bn",
+    "source_clip": "../../seed/audio/S03_readback_bn.mp3",
+    "skip_asr": true,
+    "speaker": "Sarvam Bulbul (bn-IN)",
+    "spoken": "অর্ডার চোদ্দো। চল্লিশ দশমিক শূন্য শূন্য শূন্য গ্রাম সোনা, বাইশ ক্যারেট, জমা হলো। ঘাটতির সীমা দুই দশমিক পাঁচ শতাংশ, মানে এক গ্রাম।"
+  },
+  {
+    "id": "cosign_seal",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "Rafiq taps Haan on a grease-proof sixty-four D.P. pin, sealing two Ed25519 hardware signatures onto the hash chain.",
+    "expect": "Rafiq taps Haan on a grease proof sixty four DP pin sealing two Ed25519 hardware signatures onto the hash chain"
+  },
+  {
+    "id": "reconcile_en",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "On Saturday, zero-float Rust integer math flags three hundred eighty milligrams over norm. Google A.D.K.'s forensic loop translates Rafiq's cracked-solder voice note with zero A.I. math and zero blame words.",
+    "expect": "On Saturday zero float Rust integer math flags three hundred eighty milligrams over norm Google ADK's forensic loop translates Rafiq's cracked solder voice note with zero AI math and zero blame words"
+  },
+  {
+    "id": "rafiq_dispute_bn",
+    "source_clip": "../../seed/audio/S06_dispute_bn.webm",
+    "skip_asr": true,
+    "speaker": "Rafiq Sheikh (bn-IN)",
+    "spoken": "ঝালাইয়ের জোড় ফেটে গেছিল, পুরো জোড় আবার করতে হয়েছে। ওতে সোনা গেছে, আমি পুরোটা দেব না।"
+  },
+  {
+    "id": "suresh_en",
+    "voice": "en-IN-PrabhatNeural",
+    "spoken": "Accepting one hundred thirty milligrams for the solder rework. Sending the co-sign proposal to Rafiq's phone now.",
+    "expect": "Accepting one hundred thirty milligrams for the solder rework Sending the co sign proposal to Rafiq's phone now"
+  },
+  {
+    "id": "passport",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "Dual approval unlocks five thousand forty rupees by U.P.I., and issues a consented Work Passport that co-operative banks verify in zero point one milliseconds via thirty-nine kilobyte Rust WebAssembly.",
+    "expect": "Dual approval unlocks five thousand forty rupees by UPI and issues a consented Work Passport that co operative banks verify in zero point one milliseconds via thirty nine kilobyte Rust WebAssembly"
+  },
+  {
+    "id": "polyglot",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "Engineered to T.R.L. six: fifty-one thousand Rust fuzz runs, eight hundred syncs per second in Go, a one point six six megabyte Android app, and seventy-nine percent SaaS gross margins.",
+    "expect": "Engineered to TRL six fifty one thousand Rust fuzz runs eight hundred syncs per second in Go a one point six six megabyte Android app and seventy nine percent SaaS gross margins"
+  },
+  {
+    "id": "outro",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "spoken": "Tola. Weigh, hear, sign. Two signatures on every gram, free for karigars forever.",
+    "expect": "Tola Weigh hear sign Two signatures on every gram free for karigars forever"
+  }
+]

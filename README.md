@@ -23,6 +23,15 @@
   <p>
     <em><strong>Live Synchronized Counter + Karigar Walkthrough (`S01` -> `S13`).</strong> Stamped Class II balance capture (`ZPLP-1` Zero-Pan Lock), Sarvam Bengali voice read-back, hardware Ed25519 co-signing, Instant Offline QR CGST Rule 55 Safe-Transit Pass, Google ADK forensic variance mediation, NPCI UPI settlement, and client-side `0.10 ms` Rust WebAssembly chain verification.</em>
   </p>
+  <p>
+    <a href="docs/00-overview/DEC13_SUBMISSION_ANSWERS.md"><strong>Dec 13 SME Pack</strong></a> ·
+    <a href="docs/00-overview/TOLA_Pitch_Deck.pdf"><strong>12-Slide Deck (PDF)</strong></a> ·
+    <a href="docs/00-overview/TOLA_Pitch_Deck.pptx"><strong>Editable PPTX</strong></a> ·
+    <a href="docs/00-overview/TOLA_100_PILOT_EVIDENCE_DOSSIER.pdf"><strong>TRL-6 Evidence Dossier (PDF)</strong></a> ·
+    <a href="docs/assets/video/tola-championship-film.mp4"><strong>Mastered Film (-14 LUFS MP4)</strong></a> ·
+    <a href="docs/00-overview/PITCH.md"><strong>50-Question Jury Q&amp;A</strong></a> ·
+    <a href="docs/07-business/TOLA_100_Pilot_Unit_Economics.xlsx"><strong>Unit Economics (.xlsx)</strong></a>
+  </p>
 </div>
 
 ---

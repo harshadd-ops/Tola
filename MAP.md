@@ -24,20 +24,23 @@ TECH4BHARAT_GAVS_TOLA/
 │  ├─ docker/docker-compose.yml      Postgres 16, Redis 7, gateway-go, ai-adk, web
 │  └─ terraform/main.tf              GCP asia-south1 Cloud Run + Cloud SQL + KMS + CERT-In 400d sink
 ├─ seed/                             Canonical Order #14 story.json, pre-baked Sarvam audio/ & ai-cache/
+├─ video/tola-film/                  Remotion 4.0.524 multi-voice Championship Film source, capture.mjs & voiceover.json
+├─ scripts/                          verify_championship_ready.ps1, build_tola_pitch_deck.py, build_unit_economics_xlsx.py
 ├─ tests/vectors/                    Cross-language canonical-vectors.json & chain_v2.json
 ├─ .github/workflows/                polyglot-ci.yml (Rust + Go -race + Python 180-eval + Web + Android) + dependabot.yml
 ├─ research/
 │  ├─ real-world-corpus/             432 verified URLs (sources.jsonl), 01..08 corpus, real-market-reference-data.json
 │  └─ handoffs/                      Deterministic cross-prompt handoffs (HANDOFF-01..14)
 └─ docs/
-   ├─ 00-overview/                   PROJECT_BRIEF, VALIDATED_100_PILOT_SPEC, DEMO_SPEC, MENTOR_AND_ORANGE_CATERPILLAR_PLAYBOOK, PITCH, HACKATHON_PLAN
+   ├─ assets/                        Retina screenshots/ (2x/3x), architecture/ (.mmd+.excalidraw+.svg+.png), video/ (-14 LUFS MP4 + loop)
+   ├─ 00-overview/                   PROJECT_BRIEF, VALIDATED_100_PILOT_SPEC, DEC13_SUBMISSION_ANSWERS, TOLA_Pitch_Deck (.pptx/.pdf), TOLA_100_PILOT_EVIDENCE_DOSSIER (.pdf), PITCH (50 Q&As)
    ├─ 01-product/                    PRD, PERSONAS, USER_JOURNEYS, USER_STORIES, FEATURES, COMPETITIVE_ANALYSIS
    ├─ 02-design/                     DESIGN, DESIGN_SYSTEM, UI_SPEC, ACCESSIBILITY, LOCALIZATION
    ├─ 03-engineering/                ARCHITECTURE, HARDWARE, DATA_MODEL, API_SPEC, BENCHMARKS_AND_PROOF, TRL6_VERIFICATION_MATRIX, adr/ADR-0001..0010
    ├─ 04-ai/                         AI_SPEC, ANDROID_EDGE_AI_SPEC, MODELS, PROMPTS, AI_EVALS, DATA_PIPELINE, RESPONSIBLE_AI
    ├─ 05-ops/                        CICD, DEPLOYMENT, INFRASTRUCTURE, OBSERVABILITY, RUNBOOK, COST, PERFORMANCE
    ├─ 06-security-compliance/        SECURITY_ARCHITECTURE, THREAT_MODEL, PRIVACY, COMPLIANCE, RISK_REGISTER
-   ├─ 07-business/                   PILOT_100_PLAYBOOK, BUSINESS_MODEL, GTM, FINANCIALS, IMPACT
+   ├─ 07-business/                   PILOT_100_PLAYBOOK, TOLA_100_Pilot_Unit_Economics.xlsx, BUSINESS_MODEL, GTM, FINANCIALS, IMPACT
    └─ 08-project/                    BACKLOG, TEAM, GLOSSARY
 ```
 
