@@ -1,13 +1,13 @@
 "use client";
 
-import { Button, Chip } from "@heroui/react";
 import { CircleCheckFill, Clock, Pencil, QrCode } from "@gravity-ui/icons";
 import { QRCodeSVG } from "qrcode.react";
 import { AgentNote } from "@/components/tola/AgentNote";
 import { PersonaAvatar } from "@/components/tola/Avatars";
-import { Gram } from "@/components/tola/Gram";
 import { HashChip, SimChip } from "@/components/tola/Chips";
+import { Gram } from "@/components/tola/Gram";
 import { Ticks } from "@/components/tola/Ticks";
+import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { eventById } from "@/lib/story";
 import { formatInr } from "@/lib/units";
 import { Line, RevealAnchor, Scene, useBeat } from "./Scene";
@@ -22,9 +22,9 @@ function Approver({ initials, name, approved }: { initials: string; name: string
         haloState={approved ? "signed" : "idle"}
       />
       <div>
-        <p className="text-sm font-medium text-[var(--ink)]">{name}</p>
-        <p className={`flex items-center gap-1 text-xs ${approved ? "text-[var(--indigo-700)]" : "text-[var(--ink-3)]"}`}>
-          {approved ? <CircleCheckFill width={12} height={12} /> : <Clock width={12} height={12} />}
+        <p className="text-sm font-semibold text-[var(--fg)]">{name}</p>
+        <p className={`flex items-center gap-1 text-xs font-medium ${approved ? "text-[var(--paccha-text)]" : "text-[var(--ink-3)]"}`}>
+          {approved ? <CircleCheckFill width={12} height={12} aria-hidden="true" /> : <Clock width={12} height={12} aria-hidden="true" />}
           {approved ? "Approved" : "Not yet"}
         </p>
       </div>
@@ -44,14 +44,25 @@ export function SettleScene() {
   if (!stl || !sum) {
     return (
       <Scene eyebrow="Sun 18 Oct · Settlement" title="Week 42 statement for Rafiq" testId="scene-settle">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-dashed border-[var(--hairline-strong)] p-6">
-          <p className="max-w-md text-sm text-[var(--ink-3)]">
+        <VelvetCard
+          variant="raised"
+          padding="lg"
+          className="flex flex-wrap items-center justify-between gap-4 border-dashed"
+        >
+          <p className="max-w-md text-sm text-[var(--fg-2)]">
             The Settle agent drafts one statement from the signed lines. Both sides see the same numbers before anyone approves.
           </p>
-          <Button size="lg" onPress={() => void perform("S08")} isDisabled={pending} className={cue("S08") ? "cue" : ""} data-testid="draft-settlement">
+          <NeoButton
+            variant="gold"
+            size="md"
+            onClick={() => void perform("S08")}
+            disabled={pending}
+            className={cue("S08") ? "cue" : undefined}
+            data-testid="draft-settlement"
+          >
             Draft the statement
-          </Button>
-        </div>
+          </NeoButton>
+        </VelvetCard>
       </Scene>
     );
   }
@@ -63,9 +74,9 @@ export function SettleScene() {
       aside={<Ticks count={sigs} waitingFor={sigs === 1 ? (stl.jeweller_approved ? "Rafiq" : "Suresh") : undefined} />}
       testId="scene-settle"
     >
-      <div className="grid gap-5 xl:grid-cols-[1.25fr_1fr]">
-        <div className="rounded-[20px] border border-[var(--hairline-strong)] p-5" data-testid="statement">
-          <p className="t-label">Gold, in grams</p>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)]">
+        <VelvetCard variant="raised" padding="md" data-testid="statement">
+          <p className="eyebrow mb-2">Gold, in grams</p>
           <Line label="With Rafiq before this week" hint="Order #09, open, due 24 Oct">
             <Gram mg={sum.opening_gold_with_karigar_mg} size="sm" />
           </Line>
@@ -92,56 +103,65 @@ export function SettleScene() {
             <Gram mg={sum.closing_gold_with_karigar_mg} />
           </Line>
 
-          <p className="t-label mt-5">Labour, in rupees</p>
+          <p className="eyebrow mt-6 mb-2">Labour, in rupees</p>
           <Line label="Labour, order #14">
-            <span className="t-metric text-sm">{formatInr(sum.labour_paise)}</span>
+            <span className="t-metric text-sm text-[var(--fg)]">{formatInr(sum.labour_paise)}</span>
           </Line>
           <Line label="GST 5% on job work" hint="Rafiq is GST-registered in this story">
-            <span className="t-metric text-sm">{formatInr(sum.gst_paise)}</span>
+            <span className="t-metric text-sm text-[var(--fg)]">{formatInr(sum.gst_paise)}</span>
           </Line>
           <Line label="Payable to Rafiq" strong testId="settlement-payable">
-            <span className="t-metric text-[1.75rem]">{formatInr(sum.payable_paise)}</span>
+            <span className="t-metric text-[1.75rem] font-bold text-[var(--tola-gold-ink)]">{formatInr(sum.payable_paise)}</span>
           </Line>
-        </div>
+        </VelvetCard>
 
         <div className="flex flex-col gap-4">
           <AgentNote agent="Settle">{stl.narrative}</AgentNote>
 
-          <div className="rounded-[20px] bg-[var(--bg-2)] p-5">
-            <p className="t-label">Approvals</p>
-            <div className="mt-3 flex flex-wrap justify-between gap-4">
+          <VelvetCard variant="raised" padding="md">
+            <p className="eyebrow">Approvals</p>
+            <div className="mt-4 flex flex-wrap justify-between gap-4">
               <Approver initials="SS" name="Suresh Shetty" approved={stl.jeweller_approved} />
               <Approver initials="RS" name="Rafiq Sheikh" approved={stl.karigar_approved} />
             </div>
             {!stl.jeweller_approved && (
-              <Button
-                size="lg"
+              <NeoButton
+                variant="paccha"
+                size="md"
                 fullWidth
-                className={`mt-4 ${cue("S08") ? "cue" : ""}`}
-                onPress={() => void perform("S08", "jeweller")}
-                isDisabled={pending}
+                className={`mt-5 ${cue("S08") ? "cue" : ""}`}
+                onClick={() => void perform("S08", "jeweller")}
+                disabled={pending}
                 data-testid="approve-jeweller"
+                iconLeft={<Pencil width={15} height={15} />}
               >
-                <Pencil />
                 Approve as Suresh
-              </Button>
+              </NeoButton>
             )}
             {stl.jeweller_approved && !stl.karigar_approved && (
-              <p className="mt-4 text-sm text-[var(--ink-2)]">Rafiq approves on his phone. Payment opens only after both.</p>
+              <p className="mt-4 text-sm text-[var(--fg-2)]">Rafiq approves on his phone. Payment opens only after both.</p>
             )}
             {stl.sealed && r11 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-sm text-[var(--ink-2)]">Sealed as</span>
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-3.5">
+                <StatusPill tone="sealed">SEALED</StatusPill>
                 <HashChip hash={r11.hash} label="R11" />
               </div>
             )}
-          </div>
+          </VelvetCard>
 
           {stl.sealed && pay === null && (
-            <Button size="lg" onPress={() => void perform("S09")} isDisabled={pending} className={cue("S09") ? "cue" : ""} data-testid="open-upi">
-              <QrCode />
+            <NeoButton
+              variant="gold"
+              size="md"
+              fullWidth
+              onClick={() => void perform("S09")}
+              disabled={pending}
+              className={cue("S09") ? "cue" : undefined}
+              data-testid="open-upi"
+              iconLeft={<QrCode width={16} height={16} />}
+            >
               Pay {formatInr(sum.payable_paise)} by UPI
-            </Button>
+            </NeoButton>
           )}
           {pay && <UpiCard uri={pay.upi_uri} amountPaise={pay.amount_paise} />}
           <RevealAnchor when={`${sigs}-${!!pay}`} />
@@ -153,24 +173,24 @@ export function SettleScene() {
 
 function UpiCard({ uri, amountPaise }: { uri: string; amountPaise: number }) {
   return (
-    <div className="rounded-[20px] border border-[var(--hairline-strong)] p-5" data-testid="upi-card">
-      <div className="flex items-center justify-between gap-2">
-        <p className="t-label">UPI intent</p>
+    <VelvetCard variant="gold" padding="md" data-testid="upi-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="eyebrow">UPI Voucher · Intent</p>
         <SimChip testId="upi-simulated">Simulated, no money moves</SimChip>
       </div>
-      <div className="mt-4 flex items-center gap-5">
-        <div className="rounded-xl bg-white p-2.5">
+      <div className="mt-4 flex flex-wrap items-center gap-5 sm:flex-nowrap">
+        <div className="shrink-0 rounded-[16px] border-2 border-[var(--pop-border)] bg-white p-3">
           <QRCodeSVG value={uri} size={116} level="M" title={`UPI QR for ${formatInr(amountPaise)}, simulated`} />
         </div>
         <div className="min-w-0">
-          <p className="t-metric text-[1.75rem]">{formatInr(amountPaise)}</p>
-          <Chip size="sm" color="success" variant="soft" className="mt-2">
-            <CircleCheckFill width={12} height={12} />
-            <Chip.Label>Marked paid (simulated)</Chip.Label>
-          </Chip>
-          <p className="mt-2 font-mono text-[10px] leading-snug break-all text-[var(--ink-3)]">{uri}</p>
+          <p className="t-metric text-[1.75rem] font-bold text-[var(--fg)]">{formatInr(amountPaise)}</p>
+          <StatusPill tone="sealed" className="mt-2">
+            <CircleCheckFill width={11} height={11} className="mr-1 inline-block align-[-1px]" aria-hidden="true" />
+            Marked paid (simulated)
+          </StatusPill>
+          <p className="mt-2.5 font-mono text-[10px] leading-snug break-all text-[var(--ink-3)]">{uri}</p>
         </div>
       </div>
-    </div>
+    </VelvetCard>
   );
 }

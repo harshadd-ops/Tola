@@ -1,19 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@heroui/react";
-import { Microphone, VolumeFill } from "@gravity-ui/icons";
+import { Mic, RotateCcw, Volume2 } from "lucide-react";
+import { NeoButton, VelvetCard } from "@/components/ui";
 import { storyApi } from "@/lib/story";
 
 type Phase = "idle" | "playing" | "done";
 
-function Wave({ active }: { active: boolean }) {
+function Wave({ active, tone = "gold" }: { active: boolean; tone?: "gold" | "paccha" | "ink" }) {
+  const colorClass =
+    tone === "ink"
+      ? "text-current"
+      : tone === "paccha"
+        ? "text-[var(--paccha-text)]"
+        : "text-[var(--tola-gold-ink)]";
   return (
-    <span className="inline-flex h-5 items-center gap-[3px] text-[var(--indigo-700)]" aria-hidden="true">
-      {[0.5, 0.9, 0.65, 1, 0.55, 0.8, 0.45].map((h, i) => (
+    <span className={`inline-flex h-5 items-center gap-[3px] ${colorClass}`} aria-hidden="true">
+      {[0.45, 0.9, 0.6, 1, 0.52, 0.82, 0.42].map((h, i) => (
         <span
           key={i}
-          className={active ? "wave-bar" : "w-[3px] rounded-sm bg-current opacity-30"}
+          className={active ? "wave-bar" : "w-[3px] rounded-sm bg-current opacity-35"}
+          data-paused={active ? undefined : "true"}
           style={{ height: `${h * 20}px`, animationDelay: `${i * 90}ms` }}
         />
       ))}
@@ -30,10 +37,18 @@ function usePlayback(audioFile: string, words: number, audioReady: boolean, onEn
   const [spoken, setSpoken] = useState(0);
   const [captionsOnly, setCaptionsOnly] = useState(false);
   const timer = useRef<number | null>(null);
+  const fallbackTimer = useRef<number | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   const stop = useCallback(() => {
-    if (timer.current) window.clearInterval(timer.current);
+    if (timer.current) {
+      window.clearInterval(timer.current);
+      timer.current = null;
+    }
+    if (fallbackTimer.current) {
+      window.clearTimeout(fallbackTimer.current);
+      fallbackTimer.current = null;
+    }
     audio.current?.pause();
   }, []);
   useEffect(() => stop, [stop]);
@@ -79,6 +94,10 @@ function usePlayback(audioFile: string, words: number, audioReady: boolean, onEn
     audio.current = el;
     el.onplaying = () => {
       started = true;
+      if (fallbackTimer.current) {
+        window.clearTimeout(fallbackTimer.current);
+        fallbackTimer.current = null;
+      }
       setCaptionsOnly(false);
       const ms = Number.isFinite(el.duration) && el.duration > 0 ? (el.duration * 1000) / words : 300;
       runCaptions(ms);
@@ -87,7 +106,7 @@ function usePlayback(audioFile: string, words: number, audioReady: boolean, onEn
     el.onerror = fallBack;
     el.play().catch(fallBack);
     // An empty or unreachable clip never reaches "playing": captions carry the meaning (DEMO_SPEC §9).
-    window.setTimeout(fallBack, 1200);
+    fallbackTimer.current = window.setTimeout(fallBack, 1200);
   }, [audioFile, audioReady, finish, runCaptions, stop, words]);
 
   return { phase, spoken, captionsOnly, play };
@@ -114,33 +133,76 @@ export function ReadbackPlayer({
 }) {
   const words = text.split(" ");
   const { phase, spoken, captionsOnly, play } = usePlayback(audioFile, words.length, audioReady, onEnded);
+  const isIdle = phase === "idle";
+  const isPlaying = phase === "playing";
+
   return (
-    <div className="rounded-[20px] bg-[var(--bg-2)] p-4" data-testid="readback">
-      <div className="flex items-center justify-between gap-3">
-        <Button
+    <VelvetCard
+      variant="raised"
+      padding="sm"
+      className="rounded-[20px] border-[var(--gold-hairline)]"
+      data-testid="readback"
+    >
+      <div className="flex items-center justify-between gap-2.5">
+        <NeoButton
           size="sm"
-          variant={phase === "idle" ? "primary" : "secondary"}
-          onPress={play}
-          className={cue && phase === "idle" ? "cue" : ""}
+          variant={isIdle ? "gold" : "ghost"}
+          onClick={play}
+          className={cue && isIdle ? "cue" : ""}
+          iconLeft={
+            isIdle ? (
+              <Volume2 size={15} strokeWidth={1.75} />
+            ) : (
+              <RotateCcw size={14} strokeWidth={1.75} />
+            )
+          }
           data-testid="readback-play"
         >
-          <VolumeFill />
-          {phase === "idle" ? "শুনুন · Listen" : "আবার · Replay"}
-        </Button>
-        <Wave active={phase === "playing"} />
+          <span className="inline-grid text-left">
+            <span
+              className={`col-start-1 row-start-1 inline-flex items-center ${isIdle ? "visible" : "invisible"}`}
+              aria-hidden={!isIdle || undefined}
+            >
+              <span lang="bn">শুনুন</span>
+              <span className="ml-1 font-normal opacity-80">· Listen</span>
+            </span>
+            <span
+              className={`col-start-1 row-start-1 inline-flex items-center ${isPlaying ? "visible" : "invisible"}`}
+              aria-hidden={!isPlaying || undefined}
+            >
+              <span lang="bn">শুনছে</span>
+              <span className="ml-1 font-normal opacity-80">· Listening…</span>
+            </span>
+            <span
+              className={`col-start-1 row-start-1 inline-flex items-center ${phase === "done" ? "visible" : "invisible"}`}
+              aria-hidden={phase !== "done" || undefined}
+            >
+              <span lang="bn">আবার</span>
+              <span className="ml-1 font-normal opacity-80">· Replay</span>
+            </span>
+          </span>
+        </NeoButton>
+        <Wave active={isPlaying} tone={isPlaying ? "paccha" : "gold"} />
       </div>
-      <p lang="bn" className="mt-3 text-[1.0625rem] leading-relaxed text-[var(--ink)]">
+      <p lang="bn" className="mt-3 text-[1rem] leading-relaxed font-medium text-[var(--fg)]">
         {words.map((w, i) => (
-          <span key={i} className={i < spoken || phase === "idle" ? "" : "text-[var(--ink-3)] opacity-60"}>
+          <span
+            key={i}
+            className={
+              i < spoken || isIdle
+                ? "text-[var(--fg)] transition-colors duration-150"
+                : "text-[var(--ink-3)] opacity-55 transition-colors duration-150"
+            }
+          >
             {w}{" "}
           </span>
         ))}
       </p>
-      <p className="mt-2 text-[0.8125rem] leading-snug text-[var(--ink-3)]">{en}</p>
-      <p className="mt-2 font-mono text-[10px] tracking-wide text-[var(--ink-3)] uppercase">
+      <p className="mt-2 text-xs leading-snug text-[var(--ink-3)]">{en}</p>
+      <p className="mt-2 font-mono text-[10px] tracking-[0.08em] text-[var(--tola-gold-ink)] uppercase">
         {captionsOnly || !audioReady ? "Read-back recording pending · captions shown" : audioLabel}
       </p>
-    </div>
+    </VelvetCard>
   );
 }
 
@@ -175,45 +237,70 @@ export function VoiceNoteButton({
   disabled?: boolean;
 }) {
   const [recording, setRecording] = useState(false);
+  const busyRef = useRef(false);
   const t = useRef<number | null>(null);
-  useEffect(() => () => {
-    if (t.current) window.clearTimeout(t.current);
-  }, []);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(
+    () => () => {
+      if (t.current) window.clearTimeout(t.current);
+      audioRef.current?.pause();
+      busyRef.current = false;
+    },
+    [],
+  );
+
   const start = () => {
-    if (recording) return;
+    if (busyRef.current || recording || disabled) return;
+    busyRef.current = true;
     setRecording(true);
     let sent = false;
     const send = () => {
       if (sent) return;
       sent = true;
-      if (t.current) window.clearTimeout(t.current);
+      if (t.current) {
+        window.clearTimeout(t.current);
+        t.current = null;
+      }
+      busyRef.current = false;
       setRecording(false);
       onSent();
     };
-    // With a real clip, "Listening…" lasts as long as the note itself; otherwise a short fixed beat.
     t.current = window.setTimeout(send, seconds * 1000);
     if (audioReady) {
       const el = new Audio(storyApi.audioUrl(audioFile));
+      audioRef.current = el;
       el.onplaying = () => {
-        if (t.current) window.clearTimeout(t.current);
+        if (t.current) {
+          window.clearTimeout(t.current);
+          t.current = null;
+        }
       };
       el.onended = send;
       el.onerror = send;
       el.play().catch(send);
     }
   };
+
   return (
-    <Button
+    <NeoButton
       fullWidth
       size="lg"
-      variant={recording ? "secondary" : "primary"}
-      onPress={start}
-      isDisabled={disabled}
-      className={`h-14 text-base ${cue && !recording ? "cue" : ""}`}
+      variant={recording ? "paccha" : "gold"}
+      onClick={start}
+      disabled={disabled}
+      className={`min-h-[56px] text-sm ${cue && !recording ? "cue" : ""}`}
+      iconLeft={recording ? <Wave active tone="ink" /> : <Mic size={18} strokeWidth={1.75} />}
       data-testid={testId}
     >
-      {recording ? <Wave active /> : <Microphone />}
-      {recording ? "Listening…" : label}
-    </Button>
+      <span className="inline-grid text-center">
+        <span className={`col-start-1 row-start-1 ${recording ? "invisible" : "visible"}`} aria-hidden={recording || undefined}>
+          {label}
+        </span>
+        <span className={`col-start-1 row-start-1 ${recording ? "visible" : "invisible"}`} aria-hidden={!recording || undefined}>
+          Listening…
+        </span>
+      </span>
+    </NeoButton>
   );
 }

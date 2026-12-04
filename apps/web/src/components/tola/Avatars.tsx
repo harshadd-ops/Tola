@@ -3,15 +3,16 @@
 /**
  * Bespoke Editorial Vector Persona Avatars, Karkhana Seals, Live Acoustic Halos & Scale Chips (`CP-08-2`).
  *
- * Zero stock photography, zero generic emojis:
- *   - Suresh Shetty (`saraf`): Indigo-gold assay crest & balance beam motif
- *   - Rafiq Sheikh (`karigar`): Terracotta-amber artisan caliper & flame motif
- *   - Lakshmi (`munim`): Slate-periwinkle ruled bahi ledger motif
+ * Zero stock photography, zero generic emojis, zero raw unicode checkmarks:
+ *   - Suresh Shetty (`saraf`): Obsidian & 24K brushed gold assay crest + balance beam motif
+ *   - Rafiq Sheikh (`karigar`): Obsidian & goldsmith caliper + ember flame motif
+ *   - Lakshmi (`munim`): Obsidian & ruled bahi ledger motif
  *   - Ostagar Rahim (`ostagar`): Concentric karkhana guild ring & hallmark motif
- *   - Meera Rao (`verifier`): Emerald cooperative bank verification shield motif
+ *   - Meera Rao (`verifier`): Cooperative verifier shield + paccha verification check
  */
 import React from "react";
 import { m } from "motion/react";
+import { Check, KeyRound, Scale, Smartphone, UserCheck } from "lucide-react";
 import { spring } from "@/lib/springs";
 
 export type PersonaArchetype = "saraf" | "karigar" | "munim" | "ostagar" | "verifier";
@@ -34,33 +35,33 @@ const ARCHETYPE_PALETTE: Record<
   { bg: string; stroke: string; accent: string; roleLabel: string }
 > = {
   saraf: {
-    bg: "var(--indigo-50)",
-    stroke: "var(--indigo-600)",
-    accent: "var(--gold-deep)",
+    bg: "var(--card-2)",
+    stroke: "var(--tola-gold-ink)",
+    accent: "var(--paccha-text)",
     roleLabel: "Principal Saraf",
   },
   karigar: {
-    bg: "var(--gold-50)",
-    stroke: "var(--gold-deep)",
-    accent: "var(--ember)",
+    bg: "var(--card-2)",
+    stroke: "var(--tola-gold-ink)",
+    accent: "var(--orange-sunshine)",
     roleLabel: "Bench Karigar",
   },
   munim: {
-    bg: "var(--bg-2)",
-    stroke: "var(--indigo-700)",
-    accent: "var(--indigo-500)",
+    bg: "var(--card-2)",
+    stroke: "var(--assay-blue)",
+    accent: "var(--tola-gold-ink)",
     roleLabel: "Counter Munim",
   },
   ostagar: {
-    bg: "var(--orange-50)",
-    stroke: "var(--orange-700)",
-    accent: "var(--gold-deep)",
+    bg: "var(--card-2)",
+    stroke: "var(--orange-sunshine)",
+    accent: "var(--tola-gold-ink)",
     roleLabel: "Karkhana Ostagar",
   },
   verifier: {
-    bg: "var(--green-50)",
-    stroke: "var(--green-600)",
-    accent: "var(--indigo-700)",
+    bg: "var(--card-2)",
+    stroke: "var(--paccha-text)",
+    accent: "var(--tola-gold-ink)",
     roleLabel: "Credit Verifier",
   },
 };
@@ -74,7 +75,6 @@ const SIZE_PX: Record<"sm" | "md" | "lg", number> = {
 function renderCrestGlyph(archetype: PersonaArchetype, stroke: string, accent: string) {
   switch (archetype) {
     case "saraf":
-      // Precision assay balance beam + 22K diamond lozenge
       return (
         <>
           <line x1="20" y1="12" x2="20" y2="29" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" />
@@ -85,7 +85,6 @@ function renderCrestGlyph(archetype: PersonaArchetype, stroke: string, accent: s
         </>
       );
     case "karigar":
-      // Artisan dividers/caliper + goldsmith blowpipe flame
       return (
         <>
           <path
@@ -104,7 +103,6 @@ function renderCrestGlyph(archetype: PersonaArchetype, stroke: string, accent: s
         </>
       );
     case "munim":
-      // Ruled jama-kharcha bahi columns + tabular dot
       return (
         <>
           <rect x="12" y="11" width="16" height="18" rx="2.5" fill="none" stroke={stroke} strokeWidth="1.6" />
@@ -115,7 +113,6 @@ function renderCrestGlyph(archetype: PersonaArchetype, stroke: string, accent: s
         </>
       );
     case "ostagar":
-      // Concentric karkhana guild ring + 3 bench nodes
       return (
         <>
           <circle cx="20" cy="20" r="8.5" fill="none" stroke={stroke} strokeWidth="1.5" strokeDasharray="3 2" />
@@ -126,7 +123,6 @@ function renderCrestGlyph(archetype: PersonaArchetype, stroke: string, accent: s
         </>
       );
     case "verifier":
-      // Cooperative bank shield + verified hash check
       return (
         <>
           <path
@@ -180,16 +176,16 @@ export function PersonaAvatar({
           />
         ) : null}
 
-        {/* 600ms Golden Ed25519 Signature Bloom */}
+        {/* Golden Ed25519 Signature Bloom */}
         {haloState === "signed" ? (
           <m.span
             aria-hidden="true"
             className="pointer-events-none absolute -inset-1 rounded-full"
-            initial={{ scale: 0.88, opacity: 0 }}
+            initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={spring.default}
             style={{
-              boxShadow: "0 0 0 1.5px var(--gold-line), 0 0 18px 2px var(--gold-halo)",
+              boxShadow: "0 0 0 1.5px var(--tola-gold-border), 0 0 14px 1px var(--gold-halo)",
             }}
           />
         ) : null}
@@ -211,22 +207,22 @@ export function PersonaAvatar({
           className="rounded-full border border-[var(--hairline-strong)]"
           style={{ background: palette.bg }}
         >
-          <circle cx="20" cy="20" r="18.5" fill="none" stroke="var(--hairline)" strokeWidth="0.75" />
+          <circle cx="20" cy="20" r="18.5" fill="none" stroke="var(--gold-hairline)" strokeWidth="0.75" />
           {renderCrestGlyph(archetype, palette.stroke, palette.accent)}
         </svg>
 
-        {/* Signed Double-Tick Corner Seal */}
+        {/* Signed Double-Tick Neo Paccha Corner Seal */}
         {haloState === "signed" ? (
           <span
             title="Ed25519 Signature Verified"
-            className="absolute -right-1 -bottom-1 inline-flex size-5 items-center justify-center rounded-full border border-[var(--card)] bg-[var(--tick-sealed)] text-[10px] font-semibold text-white"
+            className="absolute -right-1 -bottom-1 inline-flex size-5 items-center justify-center rounded-full border border-[var(--paccha-border)] bg-[var(--neo-paccha)] text-[#0d0d0d]"
           >
             <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
               <path
                 d="M1.8 7.4 L4.6 10.2 L9.8 4.4 M5.2 7.4 L8.0 10.2 L12.6 4.4"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="1.65"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -238,7 +234,7 @@ export function PersonaAvatar({
       {showMeta ? (
         <div className="flex min-w-0 flex-col">
           <div className="flex items-baseline gap-1.5">
-            <span className="truncate text-sm font-medium text-[var(--ink)]">{name}</span>
+            <span className="truncate text-sm font-semibold text-[var(--fg)]">{name}</span>
             {nativeName ? (
               <span className="truncate text-xs text-[var(--ink-3)]">{nativeName}</span>
             ) : null}
@@ -246,7 +242,7 @@ export function PersonaAvatar({
           <div className="flex items-center gap-1.5 text-xs text-[var(--ink-3)]">
             <span>{palette.roleLabel}</span>
             {keyFingerprint ? (
-              <code className="tabular-gram rounded bg-[var(--bg-2)] px-1.5 py-0.5 text-[11px] text-[var(--ink-2)]">
+              <code className="num rounded bg-[var(--card-2)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-2)]">
                 ed25519:{keyFingerprint}
               </code>
             ) : null}
@@ -264,32 +260,32 @@ const SCALE_SOURCE_META: Record<
   serial: {
     label: "Class II 1 mg · RS-232/USB Verified",
     tierLabel: "Tier A",
-    toneClass: "border-[var(--green-200)] bg-[var(--green-50)] text-[var(--green-600)]",
+    toneClass: "border-[var(--paccha-border)]/50 bg-[var(--vault-bg)] text-[var(--paccha-text)]",
   },
   ble: {
     label: "Class II 1 mg · BLE Bridge",
     tierLabel: "Tier A",
-    toneClass: "border-[var(--indigo-200)] bg-[var(--indigo-50)] text-[var(--indigo-700)]",
+    toneClass: "border-[var(--assay-blue)]/45 bg-[var(--assay-bg)] text-[var(--assay-blue)]",
   },
   display_ocr: {
     label: "CameraX + LiteRT 7-Seg OCR",
     tierLabel: "Tier B",
-    toneClass: "border-[var(--gold-200)] bg-[var(--gold-50)] text-[var(--gold-deep)]",
+    toneClass: "border-[var(--gold-hairline)] bg-[var(--gold-bg)] text-[var(--tola-gold-ink)]",
   },
   bench_rig: {
     label: "ESP32 Bench Rig · Not For Trade",
     tierLabel: "Demo",
-    toneClass: "border-[var(--hairline-strong)] bg-[var(--bg-2)] text-[var(--ink-3)]",
+    toneClass: "border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg-2)]",
   },
   manual_dual: {
     label: "Manual Dual-Blind Entry",
     tierLabel: "Fallback",
-    toneClass: "border-[var(--orange-200)] bg-[var(--orange-50)] text-[var(--orange-700)]",
+    toneClass: "border-[var(--orange-sunshine)]/45 bg-[var(--freeze-bg)] text-[var(--orange-sunshine)]",
   },
   simulated: {
     label: "Stage Simulator · Not For Trade",
     tierLabel: "Sandbox",
-    toneClass: "border-[var(--yellow-200)] bg-[var(--simulated-bg)] text-[var(--simulated)]",
+    toneClass: "border-dashed border-[var(--gold-hairline)] bg-[var(--gold-bg)] text-[var(--tola-gold-ink)]",
   },
 };
 
@@ -303,21 +299,15 @@ export function ScaleSourceChip({
   const meta = SCALE_SOURCE_META[source];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${meta.toneClass}`}
+      className={`inline-flex flex-wrap items-center gap-1.5 rounded-[10px] border px-2.5 py-1 text-xs font-semibold ${meta.toneClass}`}
     >
-      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">
-        <path
-          d="M8 2.5 V12.5 M4 5.5 H12 M4 5.5 L2.5 9.5 H5.5 Z M12 5.5 L10.5 9.5 H13.5 Z M5.5 13 H10.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.35"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <Scale size={13} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
       <span>{meta.label}</span>
       {zeroPanVerified ? (
-        <span className="tabular-gram rounded bg-black/5 px-1 text-[10px] dark:bg-white/10">0.000g✓</span>
+        <span className="num inline-flex items-center gap-0.5 rounded-full border border-current/25 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold">
+          <span>0.000g</span>
+          <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+        </span>
       ) : null}
     </span>
   );
@@ -331,21 +321,27 @@ export function AssuranceBadge({
   const map = {
     device_key: {
       text: "Hardware Keystore",
-      cls: "border-[var(--indigo-200)] bg-[var(--indigo-50)] text-[var(--indigo-700)]",
+      Icon: KeyRound,
+      cls: "border-[var(--paccha-border)]/50 bg-[var(--vault-bg)] text-[var(--paccha-text)]",
     },
     channel_whatsapp_ivr: {
       text: "WhatsApp / IVR PIN",
-      cls: "border-[var(--gold-200)] bg-[var(--gold-50)] text-[var(--gold-deep)]",
+      Icon: Smartphone,
+      cls: "border-[var(--gold-hairline)] bg-[var(--gold-bg)] text-[var(--tola-gold-ink)]",
     },
     witnessed_in_person: {
       text: "Counter Witnessed PIN",
-      cls: "border-[var(--hairline-strong)] bg-[var(--bg-2)] text-[var(--ink-2)]",
+      Icon: UserCheck,
+      cls: "border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg-2)]",
     },
   }[tier];
 
+  const Icon = map.Icon;
+
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${map.cls}`}>
-      {map.text}
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${map.cls}`}>
+      <Icon size={11} strokeWidth={1.75} aria-hidden="true" />
+      <span>{map.text}</span>
     </span>
   );
 }

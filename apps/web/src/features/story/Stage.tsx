@@ -3,12 +3,12 @@
 import { useEffect, useRef } from "react";
 import NextLink from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { Button, Chip, Spinner } from "@heroui/react";
-import { CircleInfo, Xmark } from "@gravity-ui/icons";
+import { Spinner } from "@heroui/react";
+import { ArrowUpRightFromSquare, CircleInfo, Xmark } from "@gravity-ui/icons";
 import { PhoneFrame } from "@/components/tola/Devices";
-import { LinkButton } from "@/components/tola/LinkButton";
 import { ThemeToggle } from "@/components/tola/ThemeToggle";
 import { TolaWordmark } from "@/components/tola/TolaMark";
+import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { IssueScene } from "@/features/console/IssueScene";
 import { GstScene, LedgerScene, LenderScene, PassportScene } from "@/features/console/ProofScenes";
 import { ReturnScene } from "@/features/console/ReturnScene";
@@ -52,7 +52,7 @@ function sceneFor(step: StoryStepDef) {
 
 /**
  * /stage: the 3-minute story (DEMO_SPEC §3, §10). Console on the left, Rafiq's phone on the right,
- * the story rail at the bottom. No login; every number comes from the API.
+ * the story rail at the bottom. Zero login; every number comes from ledger-core via the API.
  */
 export function Stage() {
   const stepIndex = useStoryStore((s) => s.stepIndex);
@@ -96,75 +96,89 @@ export function Stage() {
   useEffect(() => () => setReady(false), [setReady]);
 
   return (
-    <div className="relative min-h-dvh overflow-x-clip pb-56">
+    <div className="relative min-h-dvh overflow-x-clip bg-[var(--bg)] pb-56">
       <div className="arc-light arc-light--stage" aria-hidden="true" />
 
-      <header className="material-nav sticky top-0 z-30 border-b border-[var(--hairline)]">
-        <div className="mx-auto flex h-16 max-w-[1520px] items-center gap-4 px-5 lg:px-8">
-          <NextLink href="/" aria-label="Tola">
+      <header className="material-nav safe-top sticky top-0 z-30 border-b border-[var(--hairline-strong)]">
+        <div className="mx-auto flex h-14 max-w-[1520px] items-center gap-3 px-3 sm:px-5 lg:px-8">
+          <NextLink href="/" aria-label="Tola" className="shrink-0">
             <TolaWordmark compact />
           </NextLink>
-          <span className="hidden h-5 w-px bg-[var(--hairline-strong)] md:block" />
-          <div className="hidden min-w-0 md:block">
-            <p className="font-mono text-[11px] tracking-wide text-[var(--ink-3)] uppercase">
+          <StatusPill tone="gold" className="hidden xl:inline-flex">
+            SANDBOX
+          </StatusPill>
+          <span className="hidden h-5 w-px shrink-0 bg-[var(--hairline-strong)] md:block" aria-hidden="true" />
+          <div className="hidden min-w-0 flex-1 md:block">
+            <p className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[var(--ink-3)] uppercase">
               {chapter.day} · {step.timeLabel} · {chapter.label}
             </p>
-            <p className="truncate text-sm text-[var(--ink-2)]" data-testid="stage-cue">
+            <p className="truncate text-[13px] font-medium text-[var(--fg-2)]" data-testid="stage-cue">
               {step.cue}
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-1.5">
-            <LinkButton
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <NeoButton
               href="/jeweller/issue"
               size="sm"
-              variant="secondary"
-              testId="stage-unscripted-toggle"
-              className="hidden sm:inline-flex"
+              variant="ghost"
+              data-testid="stage-unscripted-toggle"
+              className="hidden min-h-[44px] px-3 text-[12px] sm:inline-flex sm:h-9 sm:min-h-[36px]"
+              iconRight={<ArrowUpRightFromSquare width={13} height={13} />}
             >
               Live unscripted counter
-            </LinkButton>
-            <Chip size="sm" variant="secondary" className="hidden lg:inline-flex">
-              <Chip.Label>No login · demo keys</Chip.Label>
-            </Chip>
-            <Button variant="ghost" size="sm" onPress={() => setShowRealVsMocked(true)} data-testid="open-real-vs-mocked">
-              <CircleInfo />
-              Real vs simulated
-            </Button>
+            </NeoButton>
+            <button
+              type="button"
+              onClick={() => setShowRealVsMocked(true)}
+              data-testid="open-real-vs-mocked"
+              aria-label="What is real vs simulated"
+              className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--pop-border)] bg-[var(--card-2)] px-2.5 text-[12px] font-semibold text-[var(--fg)] transition-colors hover:border-[var(--tola-gold-border)] hover:text-[var(--tola-gold-ink)] sm:h-9 sm:min-h-[36px]"
+            >
+              <CircleInfo width={15} height={15} aria-hidden="true" />
+              <span className="hidden sm:inline">Real vs simulated</span>
+            </button>
             <ThemeToggle />
-            <LinkButton href="/jeweller" variant="ghost" size="sm" className="hidden lg:inline-flex">
-              <Xmark />
-              Explore freely
-            </LinkButton>
+            <NextLink
+              href="/jeweller"
+              className="hidden h-9 items-center gap-1.5 border border-[var(--hairline-strong)] px-3 text-[12px] font-semibold text-[var(--fg-2)] no-underline transition-colors hover:border-[var(--pop-border)] hover:text-[var(--fg)] lg:inline-flex"
+            >
+              <Xmark width={14} height={14} aria-hidden="true" />
+              <span>Explore</span>
+            </NextLink>
           </div>
         </div>
       </header>
 
-      <main id="main-content" className="relative z-10 mx-auto max-w-[1520px] px-5 pt-6 lg:px-8">
+      <main id="main-content" className="relative z-10 mx-auto max-w-[1520px] px-3 pt-4 sm:px-5 lg:px-8">
         {isError && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--card)] px-4 py-3 text-sm">
-            <span>Reconnecting to the Tola API on port 8000…</span>
-            <Button size="sm" variant="secondary" onPress={() => void refetch()}>
+          <VelvetCard
+            variant="raised"
+            padding="sm"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 border-[var(--tola-gold-border)]"
+          >
+            <span className="text-sm text-[var(--fg-2)]">Reconnecting to the Tola API on port 8000…</span>
+            <NeoButton size="sm" variant="gold" onClick={() => void refetch()}>
               Retry
-            </Button>
-          </div>
+            </NeoButton>
+          </VelvetCard>
         )}
-        <div className="grid items-start gap-8 min-[1180px]:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid items-start gap-7 min-[1180px]:grid-cols-[minmax(0,1fr)_auto]">
           <div
             className="min-w-0 transition-opacity duration-300"
-            style={{ opacity: step.focus === "phone" ? 0.62 : 1 }}
+            style={{ opacity: step.focus === "phone" ? 0.72 : 1 }}
             data-testid="stage-console"
           >
             {!state || !ready ? (
-              <div className="flex h-80 items-center justify-center">
+              <VelvetCard variant="default" padding="lg" className="flex h-80 items-center justify-center">
                 <Spinner />
-              </div>
+              </VelvetCard>
             ) : (
               <AnimatePresence mode="wait" initial={false}>
                 <m.div
                   key={scene.key}
-                  initial={reduced ? { opacity: 0 } : { opacity: 0, x: 32 }}
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, x: 28 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, x: -32 }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, x: -28 }}
                   transition={reduced ? reducedFade : spring.default}
                 >
                   {scene.node}
@@ -172,7 +186,7 @@ export function Stage() {
               </AnimatePresence>
             )}
           </div>
-          <div className="flex justify-center min-[1180px]:sticky min-[1180px]:top-24" data-testid="stage-phone">
+          <div className="flex justify-center min-[1180px]:sticky min-[1180px]:top-[72px]" data-testid="stage-phone">
             <PhoneFrame time={step.timeLabel}>{state && ready ? <KarigarPhone /> : null}</PhoneFrame>
           </div>
         </div>

@@ -1,11 +1,11 @@
 "use client";
 
-import { Button, Chip } from "@heroui/react";
 import { CircleCheckFill, Microphone, Pencil } from "@gravity-ui/icons";
 import { AgentNote } from "@/components/tola/AgentNote";
-import { Gram } from "@/components/tola/Gram";
 import { HashChip } from "@/components/tola/Chips";
+import { Gram } from "@/components/tola/Gram";
 import { Ticks } from "@/components/tola/Ticks";
+import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { S04_VOICE_NOTE } from "@/features/story/steps";
 import { eventById } from "@/lib/story";
 import { useStageLocal } from "@/stores/stage";
@@ -33,7 +33,7 @@ export function ReturnScene() {
       aside={<Ticks count={sealed ? 2 : 0} />}
       testId="scene-return"
     >
-      <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           {pieceMg === null ? (
             <ScalePanel
@@ -56,8 +56,8 @@ export function ReturnScene() {
               testId="scale-scrap"
             />
           ) : (
-            <div className="rounded-[20px] bg-[var(--bg-2)] p-5">
-              <p className="t-label">Weighed on the scale</p>
+            <VelvetCard variant="raised" padding="md">
+              <p className="eyebrow mb-2">Weighed on the scale</p>
               <Line label="Finished piece" hint="Bangle pair, no stones">
                 <Gram mg={pieceMg} />
               </Line>
@@ -70,58 +70,66 @@ export function ReturnScene() {
               <Line label="Returned in all" strong testId="return-total">
                 <Gram mg={pieceMg + scrapMg} size="lg" />
               </Line>
-            </div>
+            </VelvetCard>
           )}
         </div>
 
         <div className="flex flex-col gap-4">
           {voiceIn ? (
             <>
-              <div className="rounded-[20px] border border-[var(--hairline-strong)] p-5">
-                <p className="t-label flex items-center gap-2">
-                  <Microphone width={14} height={14} /> Rafiq&apos;s voice note · Bengali
+              <VelvetCard variant="raised" padding="md">
+                <p className="eyebrow flex items-center gap-2">
+                  <Microphone width={13} height={13} aria-hidden="true" /> Rafiq&apos;s voice note · Bengali
                 </p>
-                <p lang="bn" className="mt-2 text-[1.0625rem] leading-relaxed text-[var(--ink)]">
+                <p lang="bn" className="mt-3 text-[1.0625rem] leading-relaxed text-[var(--fg)]">
                   {S04_VOICE_NOTE.transcript}
                 </p>
                 <p className="mt-2 text-sm text-[var(--ink-3)]">{S04_VOICE_NOTE.en}</p>
-              </div>
+              </VelvetCard>
               <AgentNote agent="Intake">
                 Order <b>#14</b>, note <b>“solder joint cracked, redone”</b>, tag <span className="font-mono">REWORK_SOLDER</span>. Weights are
                 taken from the scale, not from the voice note.
               </AgentNote>
               {pieceMg !== null && (
-                <Chip color="success" variant="soft" className="self-start" data-testid="scale-matches-voice">
-                  <CircleCheckFill width={14} height={14} />
-                  <Chip.Label>Scale matches voice: 38.120 g</Chip.Label>
-                </Chip>
+                <StatusPill tone="sealed" className="self-start" data-testid="scale-matches-voice">
+                  <CircleCheckFill width={12} height={12} className="mr-1 inline-block align-[-1px]" aria-hidden="true" />
+                  Scale matches voice: 38.120 g
+                </StatusPill>
               )}
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-start justify-center gap-2 rounded-[20px] border border-dashed border-[var(--hairline-strong)] p-6">
-              <Microphone width={20} height={20} className="text-[var(--ink-3)]" />
-              <p className="text-sm font-medium text-[var(--ink)]">Waiting for Rafiq&apos;s voice note</p>
+            <VelvetCard
+              variant="raised"
+              padding="lg"
+              className="flex flex-1 flex-col items-start justify-center gap-2 border-dashed"
+            >
+              <Microphone width={20} height={20} className="text-[var(--tola-gold-ink)]" aria-hidden="true" />
+              <p className="text-sm font-semibold text-[var(--fg)]">Waiting for Rafiq&apos;s voice note</p>
               <p className="text-sm text-[var(--ink-3)]">He sends it from his phone as he hands the piece over.</p>
-            </div>
+            </VelvetCard>
           )}
 
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
             {sealed ? (
               <>
-                <p className="text-sm text-[var(--ink-2)]">Return and scrap recorded, both signed.</p>
+                <div className="flex items-center gap-2.5">
+                  <StatusPill tone="sealed">SEALED</StatusPill>
+                  <p className="text-sm text-[var(--fg-2)]">Return and scrap recorded, both signed.</p>
+                </div>
                 {r6 && <HashChip hash={r6.hash} label="R6" />}
               </>
             ) : (
-              <Button
-                size="lg"
-                isDisabled={!ready || pending}
-                onPress={() => void perform("S04")}
-                className={cue("S04") && ready ? "cue" : ""}
+              <NeoButton
+                variant="gold"
+                size="md"
+                disabled={!ready || pending}
+                onClick={() => void perform("S04")}
+                className={cue("S04") && ready ? "cue" : undefined}
                 data-testid="sign-return"
+                iconLeft={<Pencil width={15} height={15} />}
               >
-                <Pencil />
                 Sign return as Lakshmi
-              </Button>
+              </NeoButton>
             )}
           </div>
         </div>

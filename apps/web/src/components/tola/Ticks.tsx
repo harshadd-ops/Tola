@@ -6,9 +6,9 @@ import { spring } from "@/lib/springs";
 const PATHS = ["M2 10.5l4.2 4.2L15 5.5", "M10.6 14.1L19.3 5.5"] as const;
 
 /**
- * Signature ticks (DESIGN §4.2, §10.4): one indigo tick per signature, WhatsApp-familiar.
- * A new signature draws its tick (spring, no overshoot). When both land the pair gets one gold halo.
- * Colour is never the only cue: the label says it too.
+ * Dual-signature cryptographic ticks: draws each signature with a crisp spring.
+ * Turns Neo Paccha (`--tick-sealed`) when both signatures seal, with brushed 24K gold for 1-of-2.
+ * Colour is never the only cue: the text label announces the state too.
  */
 export function Ticks({
   count,
@@ -30,12 +30,20 @@ export function Ticks({
         ? `Waiting for ${waitingFor}`
         : "1 of 2 signed"
       : "Not signed";
+
+  const strokeColor = (signed: boolean) => {
+    if (!signed) return "var(--hairline-strong)";
+    return both ? "var(--tick-sealed)" : "var(--tola-gold-ink)";
+  };
+
   return (
     <span className="inline-flex items-center gap-1.5" data-testid="sig-ticks" data-count={count}>
       <span
-        className="inline-flex rounded-full transition-shadow duration-500"
+        className="inline-flex rounded-full transition-shadow duration-300"
         style={{
-          boxShadow: both ? "0 0 14px 3px color-mix(in oklab, var(--gold) 50%, transparent)" : "none",
+          boxShadow: both
+            ? "0 0 12px 2px color-mix(in oklab, var(--tick-sealed) 38%, transparent)"
+            : "none",
         }}
         aria-hidden="true"
       >
@@ -44,10 +52,10 @@ export function Ticks({
             const signed = i < count;
             return (
               <m.path
-                key={`${i}-${signed}`}
+                key={`${i}-${signed}-${both}`}
                 d={d}
-                stroke={signed ? "var(--indigo-700)" : "var(--hairline-strong)"}
-                strokeWidth={2}
+                stroke={strokeColor(signed)}
+                strokeWidth={2.15}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 initial={{ pathLength: signed && !reduced ? 0 : 1 }}
@@ -59,7 +67,15 @@ export function Ticks({
         </svg>
       </span>
       <span className={showLabel ? "" : "sr-only"}>
-        <span className={`text-xs font-medium ${both ? "text-[var(--indigo-700)]" : "text-[var(--ink-3)]"}`}>
+        <span
+          className={`text-xs font-semibold ${
+            both
+              ? "text-[var(--paccha-text)]"
+              : count === 1
+                ? "text-[var(--tola-gold-ink)]"
+                : "text-[var(--ink-3)]"
+          }`}
+        >
           {label}
         </span>
       </span>

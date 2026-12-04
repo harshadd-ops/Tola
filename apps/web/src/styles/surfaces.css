@@ -1,9 +1,10 @@
-/* Apple translucent materials and Sarvam/Vakyam hairline card surfaces */
+/* Dual-Surface Architecture: 0px NeoPOP Action Blocks + 24px Velvet Containers + Safe-Area Utilities */
+
 .material-nav,
 .glass-chrome {
   background: var(--nav);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
 }
 
 .material-sheet {
@@ -12,6 +13,174 @@
   border-top: 1px solid var(--hairline-strong);
 }
 
+/* ---------- 0px NeoPOP Architectural Action Surfaces ---------- */
+.neopop-block {
+  border-radius: 0px;
+  border: 1.5px solid var(--pop-border);
+  box-shadow: 4px 4px 0 0 var(--pop-border);
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    border-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.neopop-block:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+  transform: translate3d(4px, 4px, 0);
+  box-shadow: 0 0 0 0 var(--pop-border);
+}
+
+/* NeoButton custom-property powered 3D extrusion */
+.neopop-btn {
+  border-radius: 0px;
+  border: 1.5px solid var(--neo-border, var(--pop-border));
+  background-color: var(--neo-bg, var(--tola-gold));
+  color: var(--neo-fg, #0d0d0f);
+  box-shadow: 4px 4px 0 0 var(--neo-shadow, var(--tola-gold-shadow));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    border-color 140ms ease-out,
+    color 140ms ease-out;
+  touch-action: manipulation;
+}
+
+.neopop-btn:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+  transform: translate3d(4px, 4px, 0);
+  box-shadow: 0 0 0 0 var(--neo-shadow, var(--tola-gold-shadow));
+}
+
+@media (min-width: 768px) {
+  .neopop-block {
+    box-shadow: 5px 5px 0 0 var(--pop-border);
+  }
+
+  .neopop-block:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+    transform: translate3d(5px, 5px, 0);
+  }
+
+  .neopop-btn {
+    box-shadow: 5px 5px 0 0 var(--neo-shadow, var(--tola-gold-shadow));
+  }
+
+  .neopop-btn:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+    transform: translate3d(5px, 5px, 0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .neopop-block:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+    transform: translate3d(-1px, -1px, 0);
+    box-shadow: 5px 5px 0 0 var(--pop-border);
+  }
+
+  .neopop-btn:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+    transform: translate3d(-1px, -1px, 0);
+    box-shadow: 5px 5px 0 0 var(--neo-shadow, var(--tola-gold-shadow));
+  }
+
+  @media (min-width: 768px) {
+    .neopop-block:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+      box-shadow: 6px 6px 0 0 var(--pop-border);
+    }
+
+    .neopop-btn:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+      box-shadow: 6px 6px 0 0 var(--neo-shadow, var(--tola-gold-shadow));
+    }
+  }
+}
+
+.neopop-btn:disabled,
+.neopop-btn[aria-disabled="true"],
+.neopop-btn[data-disabled="true"] {
+  opacity: 0.45;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.neopop-press {
+  transition: transform 90ms ease-out;
+}
+
+.neopop-press:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+  transform: scale(0.97);
+}
+
+/* ---------- 24px Velvet Container Surfaces ---------- */
+.velvet-card {
+  border-radius: 24px;
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 var(--top-edge-catch);
+  transition:
+    border-color 180ms var(--ease-cw),
+    box-shadow 180ms var(--ease-cw);
+}
+
+.velvet-glass {
+  border-radius: 24px;
+  background: var(--surface-glass);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: inset 0 1px 0 var(--top-edge-catch);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* ---------- CRED Beveled 45-deg Folder Tab ---------- */
+.slanted-tab {
+  position: relative;
+  clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+  transition:
+    color 160ms var(--ease-cw),
+    transform 120ms ease-out;
+}
+
+/* ---------- Nav Paccha Underline Wipe ---------- */
+.nav-link-wipe {
+  position: relative;
+  transition: color 160ms var(--ease-cw);
+}
+
+.nav-link-wipe::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background: var(--neo-paccha);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 260ms var(--ease-cw);
+}
+
+html.light:not(.dark) .nav-link-wipe::after,
+html[data-theme="light"] .nav-link-wipe::after {
+  background: var(--tola-gold-ink);
+}
+
+.nav-link-wipe[aria-current="page"]::after,
+.nav-link-wipe[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link-wipe:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------- Safe Area Utilities (Apple Web App / iOS Notch & Home Bar) ---------- */
+.safe-top {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Legacy Tola Surface Aliases (Preserved) ---------- */
 .surface-card {
   background: var(--card);
   border: 1px solid var(--hairline-strong);
@@ -23,9 +192,11 @@
     transform 200ms var(--ease-cw);
 }
 
-.surface-card-interactive:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-card-hover);
+@media (hover: hover) and (pointer: fine) {
+  .surface-card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
+  }
 }
 
 .surface-card-elevated,
@@ -53,20 +224,19 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.375rem 0.875rem;
-  border-radius: var(--r-pill);
-  background: var(--card);
-  border: 1px solid var(--hairline-strong);
+  border-radius: 0px;
+  background: var(--card-2);
+  border: 1px solid var(--pop-border);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: var(--track-label);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-2);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .gold-hairline {
-  border-color: var(--gold-600);
+  border-color: var(--gold-line);
 }
 
 .stage-grid {
@@ -83,5 +253,3 @@
     align-items: start;
   }
 }
-
-

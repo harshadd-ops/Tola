@@ -1,32 +1,56 @@
-/* Base typography, Hairline UI fixes (`fix-buttons`, `fix-scroll`, `fix-mobile`, `fix-dark-leaks`) & browser surface craft */
+/* Base typography, overflow-x: clip safety, CRED-NeoPOP type scale & Indic harmony */
 html {
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  overflow-x: clip;
   scrollbar-gutter: stable;
   scrollbar-color: var(--hairline-strong) transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 1-frame theme-switch freeze so cards & text snap instantaneously together */
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
+}
+
 a {
   text-underline-offset: 3px;
 }
 
+/* Remove 300ms double-tap delay & gray iOS tap flash on all interactive controls */
+a,
+button,
+[role="button"],
+[role="tab"],
+[role="radio"],
+input,
+select,
+textarea,
+summary,
+label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   min-height: 100dvh;
+  overflow-x: clip;
   background-color: var(--bg);
   color: var(--ink);
-  caret-color: var(--indigo-600);
+  caret-color: var(--tola-gold);
   margin: 0;
 }
 
 ::selection {
-  background-color: var(--gold-200);
-  color: var(--ink);
+  background-color: var(--tola-gold);
+  color: #0d0d0f;
 }
 
-/* Tailwind v4 preflight drops cursor:pointer on buttons (`fix-buttons`) */
+/* Tailwind v4 preflight drops cursor:pointer on buttons */
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
 summary {
@@ -38,7 +62,7 @@ button:disabled,
   cursor: not-allowed;
 }
 
-/* Prevent iOS Safari auto-zoom (<16px) on mobile inputs/selects (`fix-mobile`) */
+/* Prevent iOS Safari auto-zoom (<16px) on mobile inputs/selects */
 @media (max-width: 767px) {
   input,
   select,
@@ -47,31 +71,162 @@ button:disabled,
   }
 }
 
-/* Seal native select/input/date color-scheme in Hallmark Obsidian dark mode (`fix-dark-leaks`) */
+/* Seal native controls, selects, and autofill in dark & light vaults */
 .dark input,
 .dark select,
-.dark textarea {
+.dark textarea,
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
   color-scheme: dark;
+}
+
+.dark input:-webkit-autofill,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill,
+[data-theme="dark"] input:-webkit-autofill,
+[data-theme="dark"] textarea:-webkit-autofill,
+[data-theme="dark"] select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--card-2) inset;
+  -webkit-text-fill-color: var(--fg);
+  caret-color: var(--fg);
+}
+
+option {
+  background-color: var(--card-2);
+  color: var(--fg);
+}
+
+.light input,
+.light select,
+.light textarea,
+[data-theme="light"] input,
+[data-theme="light"] select,
+[data-theme="light"] textarea {
+  color-scheme: light;
+}
+
+/* ---------- CRED-NeoPOP Display & Editorial Type Scale ---------- */
+.t-mega {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 7.6vw, 7.5rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: var(--track-display);
+  font-variation-settings: "opsz" 144, "SOFT" 0, "WONK" 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .t-hero {
   font-family: var(--font-display);
-  font-size: clamp(2.35rem, 5vw, 4.25rem);
-  font-weight: 600;
+  font-size: clamp(36px, 5.2vw, 76px);
+  font-weight: 700;
   line-height: 1.04;
   letter-spacing: var(--track-display);
+  font-variation-settings: "opsz" 144, "SOFT" 0, "WONK" 0;
   text-wrap: balance;
   overflow-wrap: break-word;
+  min-width: 0;
 }
 
-.t-section {
+.t-h1 {
   font-family: var(--font-display);
-  font-size: clamp(1.65rem, 3vw, 2.5rem);
-  font-weight: 600;
-  line-height: 1.12;
+  font-size: clamp(26px, 4.2vw, 48px);
+  font-weight: 700;
+  line-height: 1.08;
   letter-spacing: var(--track-h2);
+  font-variation-settings: "opsz" 144, "SOFT" 0, "WONK" 0;
   text-wrap: balance;
   overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.t-h2 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.375rem, 2.4vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.t-reveal {
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 3.6vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.t-lead {
+  font-family: var(--font-sans);
+  font-size: clamp(0.9375rem, 1.25vw, 1.125rem);
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.t-body {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.t-small {
+  font-family: var(--font-sans);
+  font-size: 0.78125rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+@media (max-width: 639px) {
+  .eyebrow {
+    font-size: 0.625rem;
+  }
+}
+
+.t-num-xl {
+  font-family: var(--font-sans);
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.num {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* ---------- Legacy Tola Typography Classes (Preserved) ---------- */
+.t-section {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4.2vw, 48px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: var(--track-h2);
+  font-variation-settings: "opsz" 144, "SOFT" 0, "WONK" 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .t-metric {
@@ -88,13 +243,6 @@ button:disabled,
   font-weight: 600;
   line-height: 1.3;
   text-wrap: balance;
-}
-
-.t-body {
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.55;
-  text-wrap: pretty;
 }
 
 .t-caption {
@@ -117,10 +265,21 @@ button:disabled,
   font-variant-numeric: tabular-nums slashed-zero;
 }
 
+/* Indic Script Optical Line-Height & Zero Tracking Protection */
 html[lang="bn"] body,
 html[lang="kn"] body,
 html[lang="hi"] body,
 html[lang="mr"] body,
 html[lang="ta"] body {
   line-height: 1.65;
+  letter-spacing: 0;
+}
+
+html[lang="bn"] .eyebrow,
+html[lang="kn"] .eyebrow,
+html[lang="hi"] .eyebrow,
+html[lang="mr"] .eyebrow,
+html[lang="ta"] .eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
 }

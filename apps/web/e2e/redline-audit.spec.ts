@@ -5,6 +5,19 @@ import AxeBuilder from "@axe-core/playwright";
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "..", "..", ".agent", "screenshots", "prompt-11");
 
+async function saveScreenshot(page: import("@playwright/test").Page, filePath: string) {
+  const buf = await page.screenshot();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      fs.writeFileSync(filePath, buf);
+      return;
+    } catch (err) {
+      if (attempt === 4) throw err;
+      await new Promise((r) => setTimeout(r, 80 * (attempt + 1)));
+    }
+  }
+}
+
 test.beforeAll(() => {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 });
@@ -44,20 +57,29 @@ test("CP-11-1..11-4: Zero horizontal overflow across 320px, 360px, 390px, 768px,
     const slug = route === "/" ? "home" : route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => {
-      document.documentElement.lang = "en";
-      document.documentElement.classList.remove("dark");
-      document.documentElement.dataset.theme = "light";
+      const root = document.documentElement;
+      root.lang = "en";
+      root.classList.toggle("dark", false);
+      root.classList.toggle("light", true);
+      root.dataset.theme = "light";
+      root.style.colorScheme = "light";
     });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${slug}-1440-light.png`) });
+    await page.waitForTimeout(260);
+    await saveScreenshot(page, path.join(SCREENSHOT_DIR, `${slug}-1440-light.png`));
 
     await page.evaluate(() => {
-      document.documentElement.classList.add("dark");
-      document.documentElement.dataset.theme = "dark";
+      const root = document.documentElement;
+      root.classList.toggle("dark", true);
+      root.classList.toggle("light", false);
+      root.dataset.theme = "dark";
+      root.style.colorScheme = "dark";
     });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${slug}-1440-dark.png`) });
+    await page.waitForTimeout(260);
+    await saveScreenshot(page, path.join(SCREENSHOT_DIR, `${slug}-1440-dark.png`));
 
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${slug}-360-dark.png`) });
+    await page.waitForTimeout(260);
+    await saveScreenshot(page, path.join(SCREENSHOT_DIR, `${slug}-360-dark.png`));
   }
 });
 
@@ -73,10 +95,13 @@ test("CP-11-5 & CP-11-6: WCAG 2.2 AA axe-core (Light + Dark) & CDP 4x CPU Thrott
 
     // Light mode axe-core WCAG 2.2 AA
     await page.evaluate(() => {
-      document.documentElement.classList.remove("dark");
-      document.documentElement.dataset.theme = "light";
+      const root = document.documentElement;
+      root.classList.toggle("dark", false);
+      root.classList.toggle("light", true);
+      root.dataset.theme = "light";
+      root.style.colorScheme = "light";
     });
-    await page.waitForTimeout(220);
+    await page.waitForTimeout(260);
     const lightAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .exclude("canvas")
@@ -88,10 +113,13 @@ test("CP-11-5 & CP-11-6: WCAG 2.2 AA axe-core (Light + Dark) & CDP 4x CPU Thrott
 
     // Dark mode axe-core WCAG 2.2 AA
     await page.evaluate(() => {
-      document.documentElement.classList.add("dark");
-      document.documentElement.dataset.theme = "dark";
+      const root = document.documentElement;
+      root.classList.toggle("dark", true);
+      root.classList.toggle("light", false);
+      root.dataset.theme = "dark";
+      root.style.colorScheme = "dark";
     });
-    await page.waitForTimeout(220);
+    await page.waitForTimeout(260);
     const darkAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .exclude("canvas")

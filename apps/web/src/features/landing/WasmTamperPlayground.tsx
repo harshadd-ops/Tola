@@ -1,10 +1,12 @@
 "use client";
 
 /**
- * Live Interactive Client-Side Rust WASM Tamper Simulator (`CP-09-1` Screen 4).
- * Runs the real `39.6 KB` `tola_ledger_wasm.wasm` binary in the visitor's browser!
+ * Live Interactive Client-Side Rust WASM Tamper Simulator.
+ * Runs the real 39.6 KB `tola_ledger_wasm.wasm` binary locally in the visitor's browser.
  */
 import React, { useEffect, useState } from "react";
+import { RotateCcw, ShieldAlert, ShieldCheck } from "lucide-react";
+import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { loadTolaWasm } from "@/lib/wasmVerifier";
 
 // Golden vector #1 from `tests/vectors/chain_v2.json` emitted by `crates/tola-ledger-core`
@@ -12,8 +14,6 @@ const GOLDEN = {
   pairId: "PAIR-SHETTY-RAFIQ",
   seq: 1,
   genesisHex: "0000000000000000000000000000000000000000000000000000000000000000",
-  readbackHex: "3333333333333333333333333333333333333333333333333333333333333333",
-  jewellerPubHex: "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29", // overwritten dynamically on mount if needed
   canonicalUntampered:
     '{"event_id":"0192f6a8-0000-7000-8000-000000000101","fine_mg":36640,"fineness_ppt":916,"gross_mg":40000,"net_metal_mg":40000,"note":"হালকা সোল্ডার ফ্লাক্স দাগ আছে, তবে ওজন ঠিক আছে।","order_code":"#14","pair_id":"PAIR-SHETTY-RAFIQ","type":"ISSUE","v":2}',
   canonicalTampered1Mg:
@@ -69,68 +69,102 @@ export function WasmTamperPlayground() {
   const chainValid = state.ready && state.chainHash === state.expectedChainHash;
 
   return (
-    <div
+    <VelvetCard
+      variant="grid"
+      padding="lg"
       data-testid="wasm-tamper-playground"
-      className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-6"
+      className="min-w-0"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold text-[var(--ink)]">
-            Alter 1 milligram and watch the SHA-256 hash chain break in {state.elapsedMs} ms
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <StatusPill tone={!state.ready ? "neutral" : chainValid ? "sealed" : "danger"}>
+              {!state.ready ? "INITIALIZING" : chainValid ? "VERIFIED" : "TAMPER DETECTED"}
+            </StatusPill>
+            <span className="num font-mono text-[12px] text-[var(--ink-3)]">
+              39.6 KB rust wasm ({state.elapsedMs} ms)
+            </span>
+          </div>
+          <h3 className="mt-3 text-lg font-semibold tracking-tight text-[var(--fg)]">
+            alter 1 milligram and watch the sha-256 chain break locally
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--ink-3)]">
-            Executed locally via 39.6 KB Rust WebAssembly · zero server round-trip
+          <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--fg-2)]">
+            Executed inside your browser against RFC 8785 canonical JSON with zero server round-trip.
           </p>
         </div>
 
-        <button
-          type="button"
+        <NeoButton
+          variant={tampered ? "paccha" : "danger"}
+          size="sm"
           data-testid="wasm-tamper-toggle"
           onClick={() => setTampered((v) => !v)}
-          className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${
-            tampered
-              ? "border-[var(--green-200)] bg-[var(--green-50)] text-[var(--green-600)]"
-              : "border-[var(--red-200)] bg-[var(--red-50)] text-[var(--red-600)]"
-          }`}
-        >
-          {tampered ? "Restore signed 40.000 g payload" : "Tamper −1 mg (39.999 g)"}
-        </button>
-      </div>
-
-      <div className="mt-5 grid gap-5 border-t border-[var(--hairline)] pt-5 md:grid-cols-3">
-        <div>
-          <span className="text-xs text-[var(--ink-3)]">Payload Gross & Fine (WASM i64)</span>
-          <p className="tabular-gram mt-1 text-base font-semibold text-[var(--ink)]">
-            {tampered ? "39.999 g" : "40.000 g"} → {(state.fineMg / 1000).toFixed(3)} g fine
-          </p>
-        </div>
-
-        <div>
-          <span className="text-xs text-[var(--ink-3)]">Computed SHA-256 Chain Head</span>
-          <p className="tabular-gram mt-1 truncate text-xs text-[var(--ink)]">
-            {state.chainHash || "Loading /wasm/tola_ledger_wasm.wasm..."}
-          </p>
-        </div>
-
-        <div
-          className={
-            !state.ready
-              ? "text-[var(--ink-3)]"
-              : chainValid
-                ? "text-[var(--tick-sealed)]"
-                : "text-[var(--chain-broken)]"
+          iconLeft={
+            tampered ? (
+              <RotateCcw className="size-3.5" strokeWidth={2} />
+            ) : (
+              <ShieldAlert className="size-3.5" strokeWidth={2} />
+            )
           }
         >
-          <span className="text-xs text-[var(--ink-3)]">Dual-Signature & Checkpoint Verdict</span>
-          <p className="mt-1 text-sm font-semibold">
-            {!state.ready
-              ? "Initializing WASM..."
-              : chainValid
-                ? "VERIFIED · Matches Rafiq & Suresh Ed25519 seal"
-                : "TAMPER DETECTED · Chain digest mismatch at seq #1"}
+          {tampered ? "restore 40.000 g" : "tamper -1 mg (39.999 g)"}
+        </NeoButton>
+      </div>
+
+      <div className="mt-6 grid gap-5 border-t border-[var(--hairline)] pt-5 md:grid-cols-3">
+        <div className="min-w-0">
+          <span className="text-xs font-medium text-[var(--ink-3)]">
+            payload gross and fine (wasm i64)
+          </span>
+          <p className="num mt-1.5 font-mono text-base font-bold text-[var(--fg)]">
+            {tampered ? "39.999 g" : "40.000 g"}
+          </p>
+          <p className="num mt-0.5 font-mono text-xs text-[var(--tola-gold-ink)]">
+            {(state.fineMg / 1000).toFixed(3)} g fine (916 ppt)
+          </p>
+        </div>
+
+        <div className="min-w-0">
+          <span className="text-xs font-medium text-[var(--ink-3)]">
+            computed sha-256 chain head
+          </span>
+          <p className="num mt-1.5 truncate font-mono text-xs text-[var(--fg)]">
+            {state.chainHash || "loading /wasm/tola_ledger_wasm.wasm..."}
+          </p>
+          <p className="num mt-1 truncate font-mono text-[11px] text-[var(--ink-3)]">
+            body {state.bodyHash ? state.bodyHash.slice(0, 24) : "pending"}
+          </p>
+        </div>
+
+        <div className="min-w-0">
+          <span className="text-xs font-medium text-[var(--ink-3)]">
+            dual-signature verdict
+          </span>
+          <p
+            className={`mt-1.5 flex items-start gap-2 text-[13.5px] font-semibold ${
+              !state.ready
+                ? "text-[var(--ink-3)]"
+                : chainValid
+                  ? "text-[var(--paccha-text)]"
+                  : "text-[var(--danger-text)]"
+            }`}
+          >
+            {state.ready ? (
+              chainValid ? (
+                <ShieldCheck className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              )
+            ) : null}
+            <span>
+              {!state.ready
+                ? "Initializing WASM..."
+                : chainValid
+                  ? "VERIFIED: matches Rafiq and Suresh Ed25519 seal"
+                  : "TAMPER DETECTED: chain digest mismatch at seq #1"}
+            </span>
           </p>
         </div>
       </div>
-    </div>
+    </VelvetCard>
   );
 }

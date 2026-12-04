@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
+import { VelvetCard } from "@/components/ui";
 import { getStepByIndex, type StoryStepDef } from "@/features/story/steps";
 import { usePerform, useStoryState } from "@/features/story/useStory";
 import type { StepId, StoryState } from "@/lib/story";
 import { useStoryStore } from "@/stores/story";
 
-/** A console surface: eyebrow, title, one status on the right, then content (DESIGN §14.2 wayfinding). */
+/** A console surface: eyebrow, Fraunces lowercase title, one status on the right, then content (DESIGN §14.2). */
 export function Scene({
   eyebrow,
   title,
@@ -22,24 +23,27 @@ export function Scene({
   testId?: string;
 }) {
   return (
-    <section
-      className="rounded-[var(--r-xl)] border border-[var(--hairline-strong)] bg-[var(--card)] p-6 lg:p-7"
+    <VelvetCard
+      as="section"
+      variant="default"
+      padding="none"
+      className="p-4 sm:p-6 lg:p-7"
       data-testid={testId}
     >
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[var(--hairline)] pb-5">
         <div className="min-w-0">
+          <p className="eyebrow">{eyebrow}</p>
           <h2
-            className="text-[1.625rem] leading-tight text-[var(--ink)]"
-            style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em", fontWeight: 540 }}
+            className="mt-2 text-[1.625rem] leading-tight text-[var(--fg)] lowercase sm:text-[1.875rem]"
+            style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em", fontWeight: 600 }}
           >
             {title}
           </h2>
-          <p className="t-label mt-1">{eyebrow}</p>
         </div>
-        {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
+        {aside && <div className="flex shrink-0 flex-wrap items-center gap-2">{aside}</div>}
       </header>
       {children}
-    </section>
+    </VelvetCard>
   );
 }
 
@@ -91,12 +95,14 @@ export function Line({
 }) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-4 py-2.5 ${strong ? "" : "border-b border-[var(--hairline)]"}`}
+      className={`flex items-baseline justify-between gap-4 py-3 ${
+        strong ? "border-t border-[var(--hairline-strong)] pt-3.5" : "border-b border-[var(--hairline)]"
+      }`}
       data-testid={testId}
     >
       <div className="min-w-0">
-        <p className={`text-sm ${strong ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-2)]"}`}>{label}</p>
-        {hint && <p className="text-xs text-[var(--ink-3)]">{hint}</p>}
+        <p className={`text-sm ${strong ? "font-bold text-[var(--fg)]" : "text-[var(--fg-2)]"}`}>{label}</p>
+        {hint && <p className="mt-0.5 text-xs text-[var(--ink-3)]">{hint}</p>}
       </div>
       <div className="shrink-0 text-right">{children}</div>
     </div>

@@ -1,68 +1,104 @@
 /*
- * HeroUI v3 tuned to the Sarvam / Vakyam language (DESIGN.md §1, §13).
- * We never fork HeroUI internals; we only set its BEM classes and variables here.
- * Press feedback on pointer-down comes from HeroUI itself ([data-pressed] → scale 0.97).
+ * HeroUI v3 harmonized with Tola's CRED-NeoPOP Dual-Surface System:
+ *   - Action buttons: crisp 0px architectural NeoPOP geometry + tactile press
+ *   - Cards: soft 24px Velvet surfaces + 1px hairline
+ *   - Compound components & `data-disabled` semantics preserved intact
  */
 
-/* Pill buttons, Sarvam easing, 44 px targets on the large size */
 .button {
-  border-radius: 9999px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  border-radius: 0px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    border-color 140ms ease-out,
+    color 140ms ease-out;
   touch-action: manipulation;
 }
+
 .button--lg {
-  height: 2.75rem;
-  padding-inline: 1.25rem;
+  height: 3rem;
+  padding-inline: 1.35rem;
   font-size: 0.9375rem;
 }
-.button--outline {
-  border-color: var(--hairline-strong);
+
+.button--primary:not([data-disabled="true"]):not(:disabled) {
+  border: 1.5px solid var(--tola-gold-border);
+  box-shadow: 4px 4px 0 0 var(--tola-gold-shadow);
 }
 
-/* Cards: hairline first, no resting shadow (DESIGN §9 layer 1) */
-.card {
-  border: 1px solid var(--hairline-strong);
+@media (hover: hover) and (pointer: fine) {
+  .button--primary:hover:not([data-disabled="true"]):not(:disabled) {
+    transform: translate3d(-1px, -1px, 0);
+    box-shadow: 5px 5px 0 0 var(--tola-gold-shadow);
+  }
+}
+
+.button--primary[data-pressed="true"]:not([data-disabled="true"]),
+.button--primary:active:not([data-disabled="true"]):not(:disabled) {
+  transform: translate3d(4px, 4px, 0);
+  box-shadow: 0 0 0 0 var(--tola-gold-shadow);
+}
+
+.button--outline,
+.button--secondary {
+  border: 1.5px solid var(--pop-border);
+}
+
+.button[data-disabled="true"],
+.button:disabled {
+  opacity: 0.45;
   box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Velvet Cards: 24px soft container with hairline & top-edge light catch */
+.card {
+  border: 1px solid var(--hairline);
+  background: var(--card);
+  box-shadow: inset 0 1px 0 var(--top-edge-catch);
   border-radius: var(--r-lg, 24px);
   padding: 1.25rem;
 }
+
 .card--transparent {
   border: 0;
+  box-shadow: none;
 }
+
 .card__title {
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.3;
 }
+
 .card__description {
   color: var(--ink-3);
 }
 
-/* Chips: calm weight. `.chip--sim` is the dashed "Simulated" chip (DESIGN §4.2). */
+/* Chips */
 .chip {
-  font-weight: 500;
+  font-weight: 600;
 }
+
 .chip.chip--sim {
   background: transparent;
-  border: 1px dashed var(--control-edge, #8a8a8a);
+  border: 1px dashed var(--pop-border);
   color: var(--ink-3);
 }
 
-/* Tables read like a ledger: hairline rows, tabular figures */
+/* Tables read like a bullion ledger: hairline rows, tabular slashed-zero figures */
 .table__cell,
 .table__column {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
-/* Alerts used as AgentNote: indigo hairline, mist fill */
+/* Alerts used as AgentNote */
 .alert.agent-note {
-  background: var(--mist);
-  border: 1px solid var(--indigo-100, #e8effc);
-}
-.dark .alert.agent-note {
-  background: var(--bg-2);
-  border-color: var(--hairline-strong);
+  background: var(--card-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 20px;
 }

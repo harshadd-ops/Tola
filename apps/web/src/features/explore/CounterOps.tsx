@@ -1,15 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button, Chip } from "@heroui/react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CircleCheckFill, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
-import { Gram } from "@/components/tola/Gram";
-import { HashChip } from "@/components/tola/Chips";
-import { LinkButton } from "@/components/tola/LinkButton";
 import { ScaleSourceChip } from "@/components/tola/Avatars";
+import { HashChip } from "@/components/tola/Chips";
+import { Gram } from "@/components/tola/Gram";
 import { TransitQrCard } from "@/components/tola/TransitQrCard";
+import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, VelvetCard } from "@/components/ui";
 import { ScalePanel } from "@/features/console/ScalePanel";
 import { formatGrams, formatInr } from "@/lib/units";
+
+const FIELD_CLS =
+  "mt-1.5 h-12 w-full rounded-[12px] border border-[var(--pop-border)] bg-[var(--card-2)] px-3.5 text-base sm:text-sm text-[var(--fg)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--neo-paccha)]";
+
+const FIELD_MONO_CLS = `${FIELD_CLS} num font-mono`;
+
+const PURITY_OPTIONS = [
+  { value: "999", label: "999 · 24K" },
+  { value: "916", label: "916 · 22K" },
+  { value: "750", label: "750 · 18K" },
+] as const;
+
+const PAN_PRESET_OPTIONS = [
+  { value: "20000", label: "20 g" },
+  { value: "30000", label: "30 g" },
+  { value: "40000", label: "40 g" },
+  { value: "50000", label: "50 g" },
+] as const;
 
 interface KarigarItem {
   id: string;
@@ -48,13 +65,20 @@ interface ScaleDeviceItem {
 
 function CounterShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-[1160px] px-4 py-10 sm:px-6">
-      <LinkButton href="/jeweller" variant="ghost" size="sm" className="-ml-3 mb-4">
-        <ArrowLeft />
-        Back to counter
-      </LinkButton>
-      <h1 className="t-section">{title}</h1>
-      <p className="mt-2 max-w-2xl text-sm text-[var(--ink-3)]">Shetty Jewellers · {subtitle}</p>
+    <div className="mx-auto max-w-[1160px] px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mb-5">
+        <NeoButton
+          href="/jeweller"
+          variant="ghost"
+          size="sm"
+          iconLeft={<ArrowLeft width={14} height={14} />}
+        >
+          Back to counter
+        </NeoButton>
+      </div>
+      <p className="eyebrow">Shetty Jewellers · Live unscripted counter</p>
+      <h1 className="t-section mt-2 text-[var(--fg)]">{title}</h1>
+      <p className="mt-2 max-w-2xl text-sm text-[var(--ink-3)]">{subtitle}</p>
       <div className="mt-8">{children}</div>
     </div>
   );
@@ -74,6 +98,7 @@ export function LiveIssueCounter() {
   const [capturedMg, setCapturedMg] = useState<number | null>(null);
   const [deviceId, setDeviceId] = useState("scale-shetty-01");
   const [busy, setBusy] = useState(false);
+  const submitLock = useRef(false);
   const [wastageMode, setWastageMode] = useState<"PercentOfGross" | "PercentOfFine" | "ExtraTouchPpt" | "SetharamInKind">("PercentOfGross");
   const [transitPass, setTransitPass] = useState<{
     challan_serial: string;
@@ -108,7 +133,8 @@ export function LiveIssueCounter() {
   const normBp = typeof rawBp === "number" && rawBp > 0 && rawBp <= 1000 ? rawBp : defaultBp;
 
   const submitIssue = async () => {
-    if (capturedMg === null) return;
+    if (capturedMg === null || submitLock.current) return;
+    submitLock.current = true;
     setBusy(true);
     try {
       const ordRes = await fetch("/v1/orders", {
@@ -157,6 +183,7 @@ export function LiveIssueCounter() {
         setTransitPass(await tpRes.json());
       }
     } finally {
+      submitLock.current = false;
       setBusy(false);
     }
   };
@@ -166,18 +193,18 @@ export function LiveIssueCounter() {
       title="Issue gold to a karigar"
       subtitle="Creates a real order, captures weight from the balance, locks the agreed wastage norm and stone allowance, and queues it for the karigar's voice co-signature."
     >
-      <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
-          <div className="rounded-[20px] border border-[var(--hairline-strong)] bg-[var(--card)] p-5">
+          <VelvetCard variant="raised" padding="md">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="t-label block" htmlFor="issue-scale-device">Legal Metrology balance</label>
+              <label className="eyebrow block" htmlFor="issue-scale-device">Legal Metrology balance</label>
               <ScaleSourceChip source={selectedScale?.for_trade === false ? "simulated" : "serial"} zeroPanVerified />
             </div>
             <select
               id="issue-scale-device"
               value={deviceId}
               onChange={(e) => setDeviceId(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
+              className={FIELD_CLS}
             >
               {devices.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -186,12 +213,12 @@ export function LiveIssueCounter() {
               ))}
             </select>
             {selectedScale && !selectedScale.for_trade && (
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--variance-flag)]">
-                <TriangleExclamationFill width={13} height={13} />
+              <p className="mt-2.5 flex items-center gap-1.5 text-xs text-[var(--variance-flag)]">
+                <TriangleExclamationFill width={13} height={13} className="shrink-0" aria-hidden="true" />
                 Demo simulator selected (for_trade=false). Real trade requires a Class II 1 mg verified balance.
               </p>
             )}
-          </div>
+          </VelvetCard>
 
           <ScalePanel
             targetMg={targetMg}
@@ -201,25 +228,30 @@ export function LiveIssueCounter() {
             cue={capturedMg === null}
           />
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
-            <span>Demo pan preset:</span>
-            {[20000, 30000, 40000, 50000].map((g) => (
-              <Button key={g} size="sm" variant="outline" onPress={() => { setTargetMg(g); setCapturedMg(null); }}>
-                {g / 1000} g
-              </Button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="eyebrow">Demo pan preset</span>
+            <SegmentedControl
+              ariaLabel="Demo pan weight preset"
+              size="sm"
+              options={PAN_PRESET_OPTIONS}
+              value={String(targetMg)}
+              onChange={(v) => {
+                setTargetMg(Number(v));
+                setCapturedMg(null);
+              }}
+            />
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 rounded-[20px] border border-[var(--hairline-strong)] bg-[var(--card)] p-5">
+        <VelvetCard variant="default" padding="md" className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="t-label block" htmlFor="issue-karigar">Karigar</label>
+              <label className="eyebrow block" htmlFor="issue-karigar">Karigar</label>
               <select
                 id="issue-karigar"
                 value={karigarId}
                 onChange={(e) => setKarigarId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className={FIELD_CLS}
               >
                 {karigars.map((k) => (
                   <option key={k.id} value={k.id}>
@@ -229,12 +261,12 @@ export function LiveIssueCounter() {
               </select>
             </div>
             <div>
-              <label className="t-label block" htmlFor="issue-type">Work type & norm</label>
+              <label className="eyebrow block" htmlFor="issue-type">Work type & norm</label>
               <select
                 id="issue-type"
                 value={orderType}
                 onChange={(e) => setOrderType(e.target.value as "plain" | "studded" | "antique")}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className={FIELD_CLS}
               >
                 <option value="plain">Plain (2.50%)</option>
                 <option value="studded">Studded / Kundan (3.50%)</option>
@@ -244,64 +276,80 @@ export function LiveIssueCounter() {
           </div>
 
           <div>
-            <label className="t-label block" htmlFor="issue-title">Design / item description</label>
+            <label className="eyebrow block" htmlFor="issue-title">Design / item description</label>
             <input
               id="issue-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className={FIELD_CLS}
             />
+          </div>
+
+          <div>
+            <span className="eyebrow block">Purity preset (tunch)</span>
+            <div className="mt-2">
+              <SegmentedControl
+                ariaLabel="Declared purity preset"
+                size="sm"
+                fullWidth
+                options={PURITY_OPTIONS}
+                value={fineness === 999 || fineness === 916 || fineness === 750 ? String(fineness) : "916"}
+                onChange={(v) => setFineness(Number(v))}
+              />
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="t-label block" htmlFor="issue-fineness">Declared tunch (ppt)</label>
+              <label className="eyebrow block" htmlFor="issue-fineness">Declared tunch (ppt)</label>
               <input
                 id="issue-fineness"
                 type="number"
                 value={fineness}
                 onChange={(e) => setFineness(Number(e.target.value) || 916)}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
             <div>
-              <label className="t-label block" htmlFor="issue-stone">Stone / lac est. (mg)</label>
+              <label className="eyebrow block" htmlFor="issue-stone">Stone / lac (mg)</label>
               <input
                 id="issue-stone"
                 type="number"
                 value={stoneMg}
                 onChange={(e) => setStoneMg(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
             <div>
-              <label className="t-label block" htmlFor="issue-labour">Making charge (₹)</label>
+              <label className="eyebrow block" htmlFor="issue-labour">Making charge (₹)</label>
               <input
                 id="issue-labour"
                 type="number"
                 value={labourInr}
                 onChange={(e) => setLabourInr(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[var(--bg-2)] p-4 text-sm">
-            <div className="flex justify-between">
+          <VelvetCard variant="raised" padding="sm" className="flex flex-col gap-2.5 text-sm">
+            <div className="flex items-baseline justify-between gap-2">
               <span className="text-[var(--ink-3)]">Captured gross weight</span>
-              {capturedMg !== null ? <Gram mg={capturedMg} fine={fineness} /> : <span>Waiting for scale</span>}
+              {capturedMg !== null ? <Gram mg={capturedMg} fine={fineness} /> : <span className="text-[var(--ink-3)]">Waiting for scale</span>}
             </div>
-            <div className="mt-2 flex justify-between">
+            <div className="flex items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
               <span className="text-[var(--ink-3)]">Agreed wastage ({(normBp / 100).toFixed(2)}%)</span>
-              <span className="font-mono">{capturedMg !== null ? formatGrams(Math.floor((capturedMg * normBp) / 10000)) : "—"}</span>
+              <span className="num font-mono font-semibold text-[var(--fg)]">
+                {capturedMg !== null ? formatGrams(Math.floor((capturedMg * normBp) / 10000)) : "—"}
+              </span>
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
               <label className="text-[var(--ink-3)]" htmlFor="issue-wastage-mode">Wastage regime</label>
               <select
                 id="issue-wastage-mode"
                 value={wastageMode}
                 onChange={(e) => setWastageMode(e.target.value as typeof wastageMode)}
-                className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--ink)]"
+                className="h-11 w-full rounded-[10px] border border-[var(--pop-border)] bg-[var(--card)] px-3 text-base text-[var(--fg)] focus-visible:outline-2 focus-visible:outline-[var(--neo-paccha)] sm:w-auto sm:text-sm"
               >
                 <option value="PercentOfGross">Gross weight allowance ({(normBp / 100).toFixed(2)}%)</option>
                 <option value="PercentOfFine">24K fine-gold allowance</option>
@@ -309,23 +357,27 @@ export function LiveIssueCounter() {
                 <option value="SetharamInKind">Coimbatore zero-cash Setharam</option>
               </select>
             </div>
-            <div className="mt-2 flex justify-between">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
               <span className="text-[var(--ink-3)]">GST status</span>
-              <span>{selectedKarigar?.gst_registered ? "GST-registered (5% SAC 9988)" : "Unregistered (0% · no Sec 9(4) RCM)"}</span>
+              <span className="text-xs font-medium text-[var(--fg-2)]">
+                {selectedKarigar?.gst_registered ? "GST-registered (5% SAC 9988)" : "Unregistered (0% · no Sec 9(4) RCM)"}
+              </span>
             </div>
-          </div>
+          </VelvetCard>
 
           {created ? (
-            <div className="flex flex-col gap-3 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-2)] p-4" data-testid="live-issue-created">
-              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-                <CircleCheckFill width={16} height={16} className="text-[var(--variance-ok)]" />
-                Order {created.orderCode} issued · Event {created.eventId} queued for {selectedKarigar?.name}
-              </p>
+            <VelvetCard variant="gold" padding="sm" className="flex flex-col gap-3" data-testid="live-issue-created">
+              <div className="flex items-start gap-2">
+                <CircleCheckFill width={16} height={16} className="mt-0.5 shrink-0 text-[var(--paccha-text)]" aria-hidden="true" />
+                <p className="text-sm font-semibold text-[var(--fg)]">
+                  Order {created.orderCode} issued · Event {created.eventId} queued for {selectedKarigar?.name}
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-3">
                 <HashChip hash={created.hash} label={created.eventId} />
-                <LinkButton href="/karigar" size="sm" variant="secondary">
+                <NeoButton href="/karigar" size="sm" variant="paccha">
                   Co-sign on Karigar phone
-                </LinkButton>
+                </NeoButton>
               </div>
               {transitPass ? (
                 <TransitQrCard
@@ -343,13 +395,28 @@ export function LiveIssueCounter() {
                   pdfHref={`/v1/transit-passes/${encodeURIComponent(transitPass.qr_verify_token)}/pdf`}
                 />
               ) : null}
-            </div>
+            </VelvetCard>
           ) : (
-            <Button size="lg" isDisabled={capturedMg === null || busy} onPress={() => void submitIssue()} data-testid="live-issue-submit">
-              {busy ? "Signing & chaining…" : "Sign issue & send for karigar co-sign"}
-            </Button>
+            <NeoButton
+              variant="gold"
+              size="md"
+              fullWidth
+              disabled={capturedMg === null || busy}
+              onClick={() => void submitIssue()}
+              className="whitespace-normal text-center leading-snug"
+              data-testid="live-issue-submit"
+            >
+              <span className="inline-grid">
+                <span className={busy ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={busy}>
+                  Sign issue &amp; send for karigar co-sign
+                </span>
+                <span className={busy ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={!busy}>
+                  Signing &amp; chaining…
+                </span>
+              </span>
+            </NeoButton>
           )}
-        </div>
+        </VelvetCard>
       </div>
     </CounterShell>
   );
@@ -366,6 +433,7 @@ export function LiveReturnsCounter() {
   const [returnedFineness, setReturnedFineness] = useState(916);
   const [huidLot, setHuidLot] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitLock = useRef(false);
   const [recorded, setRecorded] = useState<{ eventId: string; netMg: number; hash: string; tunchDiff: number } | null>(null);
 
   useEffect(() => {
@@ -390,7 +458,8 @@ export function LiveReturnsCounter() {
   const tunchDelta = selectedOrder ? returnedFineness - selectedOrder.fineness : 0;
 
   const submitReturn = async () => {
-    if (!selectedOrder || capturedPieceMg === null) return;
+    if (!selectedOrder || capturedPieceMg === null || submitLock.current) return;
+    submitLock.current = true;
     setBusy(true);
     try {
       const res = await fetch("/v1/events", {
@@ -417,6 +486,7 @@ export function LiveReturnsCounter() {
         tunchDiff: tunchDelta,
       });
     } finally {
+      submitLock.current = false;
       setBusy(false);
     }
   };
@@ -426,7 +496,7 @@ export function LiveReturnsCounter() {
       title="Weigh return, tunch & stone deduction"
       subtitle="Captures finished piece weight, deducts stone/lac weight, logs XRF/touchstone returned tunch, credits katran & nyara dust, and links optional BIS HUID lot numbers."
     >
-      <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <ScalePanel
           targetMg={targetReturnMg}
           what={selectedOrder ? `returned ${selectedOrder.code}` : "returned piece"}
@@ -435,9 +505,9 @@ export function LiveReturnsCounter() {
           cue={capturedPieceMg === null}
         />
 
-        <div className="flex flex-col gap-4 rounded-[20px] border border-[var(--hairline-strong)] bg-[var(--card)] p-5">
+        <VelvetCard variant="default" padding="md" className="flex flex-col gap-4">
           <div>
-            <label className="t-label block" htmlFor="ret-order">Select order</label>
+            <label className="eyebrow block" htmlFor="ret-order">Select order</label>
             <select
               id="ret-order"
               value={orderId}
@@ -451,7 +521,7 @@ export function LiveReturnsCounter() {
                   setReturnedFineness(next.fineness || 916);
                 }
               }}
-              className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className={FIELD_CLS}
             >
               {orders.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -461,97 +531,131 @@ export function LiveReturnsCounter() {
             </select>
           </div>
 
+          <div>
+            <span className="eyebrow block">Returned assay preset</span>
+            <div className="mt-2">
+              <SegmentedControl
+                ariaLabel="Returned assay purity preset"
+                size="sm"
+                fullWidth
+                options={PURITY_OPTIONS}
+                value={returnedFineness === 999 || returnedFineness === 916 || returnedFineness === 750 ? String(returnedFineness) : "916"}
+                onChange={(v) => setReturnedFineness(Number(v))}
+              />
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="t-label block" htmlFor="ret-stone">Stone / lac / meena (mg)</label>
+              <label className="eyebrow block" htmlFor="ret-stone">Stone / lac / meena (mg)</label>
               <input
                 id="ret-stone"
                 type="number"
                 value={stoneMg}
                 onChange={(e) => setStoneMg(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
             <div>
-              <label className="t-label block" htmlFor="ret-tunch">Returned tunch / XRF (ppt)</label>
+              <label className="eyebrow block" htmlFor="ret-tunch">Returned tunch / XRF (ppt)</label>
               <input
                 id="ret-tunch"
                 type="number"
                 value={returnedFineness}
                 onChange={(e) => setReturnedFineness(Number(e.target.value) || 916)}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
             <div>
-              <label className="t-label block" htmlFor="ret-scrap">Katran scrap (mg)</label>
+              <label className="eyebrow block" htmlFor="ret-scrap">Katran scrap (mg)</label>
               <input
                 id="ret-scrap"
                 type="number"
                 value={scrapMg}
                 onChange={(e) => setScrapMg(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
             <div>
-              <label className="t-label block" htmlFor="ret-dust">Nyara / bhuka dust credit (mg)</label>
+              <label className="eyebrow block" htmlFor="ret-dust">Nyara / bhuka dust (mg)</label>
               <input
                 id="ret-dust"
                 type="number"
                 value={dustMg}
                 onChange={(e) => setDustMg(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
           </div>
 
           <div>
-            <label className="t-label block" htmlFor="ret-huid">Optional BIS AHC / HUID batch reference</label>
+            <label className="eyebrow block" htmlFor="ret-huid">Optional BIS AHC / HUID batch reference</label>
             <input
               id="ret-huid"
               placeholder="e.g. AHC-BLR-HUID-409 (optional)"
               value={huidLot}
               onChange={(e) => setHuidLot(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+              className={FIELD_MONO_CLS}
             />
           </div>
 
           {Math.abs(tunchDelta) >= 5 && (
-            <p className="flex items-center gap-2 rounded-xl border border-[var(--variance-flag)] bg-[var(--bg-2)] p-3 text-xs text-[var(--variance-flag)]">
-              <TriangleExclamationFill width={14} height={14} />
+            <p className="flex items-center gap-2 rounded-[14px] border border-[var(--variance-flag)]/50 bg-[var(--freeze-bg)] p-3 text-xs text-[var(--variance-flag)]">
+              <TriangleExclamationFill width={14} height={14} className="shrink-0" aria-hidden="true" />
               Tunch shift detected ({selectedOrder?.fineness} → {returnedFineness} ppt). Fine-gold variance will be flagged automatically.
             </p>
           )}
 
-          <div className="rounded-2xl bg-[var(--bg-2)] p-4 text-sm">
-            <div className="flex justify-between">
+          <VelvetCard variant="raised" padding="sm" className="text-sm">
+            <div className="flex items-baseline justify-between gap-2">
               <span className="text-[var(--ink-3)]">Net returned metal (Gross − Stone)</span>
-              {netGoldMg !== null ? <Gram mg={netGoldMg} fine={returnedFineness} /> : <span>Waiting for scale</span>}
+              {netGoldMg !== null ? <Gram mg={netGoldMg} fine={returnedFineness} /> : <span className="text-[var(--ink-3)]">Waiting for scale</span>}
             </div>
-          </div>
+          </VelvetCard>
 
           {recorded ? (
-            <div className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-2)] p-4" data-testid="live-return-recorded">
-              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-                <CircleCheckFill width={16} height={16} className="text-[var(--variance-ok)]" />
+            <VelvetCard variant="gold" padding="sm" data-testid="live-return-recorded">
+              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
+                <CircleCheckFill width={16} height={16} className="shrink-0 text-[var(--paccha-text)]" aria-hidden="true" />
                 Return sealed ({recorded.eventId}) · Net gold {formatGrams(recorded.netMg)}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
+              <div className="mt-3 flex flex-wrap items-center gap-3">
                 <HashChip hash={recorded.hash} label={recorded.eventId} />
-                <LinkButton href="/jeweller/reconcile" size="sm" variant="primary">
+                <NeoButton href="/jeweller/reconcile" size="sm" variant="paccha">
                   Run reconciliation
-                </LinkButton>
+                </NeoButton>
               </div>
-            </div>
+            </VelvetCard>
           ) : (
-            <Button size="lg" isDisabled={capturedPieceMg === null || !selectedOrder || busy} onPress={() => void submitReturn()} data-testid="live-return-submit">
-              {busy ? "Recording return…" : "Sign & record return"}
-            </Button>
+            <NeoButton
+              variant="gold"
+              size="md"
+              fullWidth
+              disabled={capturedPieceMg === null || !selectedOrder || busy}
+              onClick={() => void submitReturn()}
+              data-testid="live-return-submit"
+            >
+              <span className="inline-grid">
+                <span className={busy ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={busy}>
+                  Sign &amp; record return
+                </span>
+                <span className={busy ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={!busy}>
+                  Recording return…
+                </span>
+              </span>
+            </NeoButton>
           )}
-        </div>
+        </VelvetCard>
       </div>
     </CounterShell>
   );
 }
+
+const LIVE_KARIGAR_NAMES: Record<string, string> = {
+  "p-rafiq": "Rafiq Sheikh",
+  "p-manju": "Manjunath Achar",
+  "p-subrata": "Subrata Pal",
+};
 
 /** /jeweller/reconcile: Multi-order reconciliation, Google ADK Forensic LoopAgent, Kharchi advances, & Settlement launcher. */
 export function LiveReconcileCounter() {
@@ -572,51 +676,88 @@ export function LiveReconcileCounter() {
   const [kharchiInr, setKharchiInr] = useState(1000);
   const [kharchiMsg, setKharchiMsg] = useState<string | null>(null);
   const [settlementId, setSettlementId] = useState<string | null>(null);
+  const [reconciling, setReconciling] = useState(false);
+  const [adkBusyOrder, setAdkBusyOrder] = useState<string | null>(null);
+  const [kharchiBusy, setKharchiBusy] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const reconcileLock = useRef(false);
+  const adkLock = useRef(false);
+  const kharchiLock = useRef(false);
+  const draftLock = useRef(false);
 
   const runLiveReconcile = async () => {
-    const res = await fetch("/v1/reconciliation/runs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ week: "2026-W43" }),
-    });
-    const data = await res.json();
-    setRows(data.rows ?? []);
-    setExplanation(data.explanation ?? null);
+    if (reconcileLock.current) return;
+    reconcileLock.current = true;
+    setReconciling(true);
+    try {
+      const res = await fetch("/v1/reconciliation/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week: "2026-W43" }),
+      });
+      const data = await res.json();
+      setRows(data.rows ?? []);
+      setExplanation(data.explanation ?? null);
+    } finally {
+      reconcileLock.current = false;
+      setReconciling(false);
+    }
   };
 
   const runAdk = async (orderId: string, karigarId: string) => {
-    const res = await fetch("/v1/agents/dispute-mediate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order_id: orderId, karigar_id: karigarId, claim_text: "Audit tunch & wastage baseline" }),
-    });
-    if (res.ok) setAdkResult(await res.json());
+    if (adkLock.current) return;
+    adkLock.current = true;
+    setAdkBusyOrder(orderId);
+    try {
+      const res = await fetch("/v1/agents/dispute-mediate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: orderId, karigar_id: karigarId, claim_text: "Audit tunch & wastage baseline" }),
+      });
+      if (res.ok) setAdkResult(await res.json());
+    } finally {
+      adkLock.current = false;
+      setAdkBusyOrder(null);
+    }
   };
 
   const addKharchi = async () => {
-    const kName =
-      ({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
-        kharchiKarigar
-      ] ?? kharchiKarigar;
-    const res = await fetch("/v1/shops/shop-shetty/kharchi", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ karigar_id: kharchiKarigar, amount_paise: kharchiInr * 100, note: "Counter kharchi advance" }),
-    });
-    if (res.ok) {
-      setKharchiMsg(`Recorded ${formatInr(kharchiInr * 100)} kharchi advance for ${kName}.`);
+    if (kharchiLock.current) return;
+    kharchiLock.current = true;
+    setKharchiBusy(true);
+    try {
+      const kName = LIVE_KARIGAR_NAMES[kharchiKarigar] ?? kharchiKarigar;
+      const res = await fetch("/v1/shops/shop-shetty/kharchi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ karigar_id: kharchiKarigar, amount_paise: kharchiInr * 100, note: "Counter kharchi advance" }),
+      });
+      if (res.ok) {
+        setKharchiMsg(`Recorded ${formatInr(kharchiInr * 100)} kharchi advance for ${kName}.`);
+      }
+    } finally {
+      kharchiLock.current = false;
+      setKharchiBusy(false);
     }
   };
 
   const draftSettlement = async (karigarId: string) => {
-    const res = await fetch("/v1/settlements", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ karigar_id: karigarId }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setSettlementId(data.id);
+    if (draftLock.current) return;
+    draftLock.current = true;
+    setDrafting(true);
+    try {
+      const res = await fetch("/v1/settlements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ karigar_id: karigarId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSettlementId(data.id);
+      }
+    } finally {
+      draftLock.current = false;
+      setDrafting(false);
     }
   };
 
@@ -627,111 +768,153 @@ export function LiveReconcileCounter() {
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center gap-3">
-          <Button size="lg" onPress={() => void runLiveReconcile()} data-testid="live-run-reconcile">
-            Run live reconciliation
-          </Button>
-          <Button size="lg" variant="secondary" onPress={() => void draftSettlement(kharchiKarigar)} data-testid="live-draft-settle">
-            Draft settlement for{" "}
-            {({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
-              kharchiKarigar
-            ] ?? kharchiKarigar}
-          </Button>
+          <NeoButton
+            variant="gold"
+            size="md"
+            disabled={reconciling}
+            onClick={() => void runLiveReconcile()}
+            data-testid="live-run-reconcile"
+          >
+            <span className="inline-grid">
+              <span className={reconciling ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={reconciling}>
+                Run live reconciliation
+              </span>
+              <span className={reconciling ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={!reconciling}>
+                Reconciling…
+              </span>
+            </span>
+          </NeoButton>
+          <NeoButton
+            variant="white"
+            size="md"
+            disabled={drafting}
+            onClick={() => void draftSettlement(kharchiKarigar)}
+            className="whitespace-normal text-center leading-snug"
+            data-testid="live-draft-settle"
+          >
+            <span className="inline-grid">
+              <span className={drafting ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={drafting}>
+                Draft settlement for {LIVE_KARIGAR_NAMES[kharchiKarigar] ?? kharchiKarigar}
+              </span>
+              <span className={drafting ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={!drafting}>
+                Drafting statement…
+              </span>
+            </span>
+          </NeoButton>
           {settlementId && (
-            <LinkButton href={`/settlements/${settlementId}`} variant="primary" testId="live-open-settlement">
+            <NeoButton
+              href={`/settlements/${settlementId}`}
+              variant="paccha"
+              size="md"
+              data-testid="live-open-settlement"
+              iconRight={<ArrowRight width={14} height={14} />}
+            >
               Open {settlementId}
-              <ArrowRight />
-            </LinkButton>
+            </NeoButton>
           )}
         </div>
 
         {explanation && (
-          <p className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--card)] p-4 text-sm text-[var(--ink-2)]">
+          <VelvetCard variant="raised" padding="sm" className="text-sm text-[var(--fg-2)]">
             {explanation}
-          </p>
+          </VelvetCard>
         )}
 
         {rows.length > 0 && (
-          <div className="rounded-[20px] border border-[var(--hairline-strong)] bg-[var(--card)] p-5">
-            <div className="flex flex-col gap-3">
-              {rows.map((r) => (
-                <div key={r.order_id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3 last:border-0 last:pb-0">
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {r.order} ·{" "}
-                      {({ "p-rafiq": "Rafiq Sheikh", "p-manju": "Manjunath Achar", "p-subrata": "Subrata Pal" } as Record<string, string>)[
-                        r.karigar_id
-                      ] ?? r.karigar_id}
-                    </p>
-                    <p className="font-mono text-xs text-[var(--ink-3)]">
-                      Issued {formatGrams(r.issued_mg)} · Returned {formatGrams(r.returned_mg)} · Variance {r.variance_mg >= 0 ? "+" : ""}{formatGrams(r.variance_mg)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {r.tunch_mismatch_flag && (
-                      <Chip size="sm" color="danger" variant="soft">
-                        <Chip.Label>Tunch mismatch</Chip.Label>
-                      </Chip>
-                    )}
-                    <Chip size="sm" color={r.flagged ? "danger" : "success"} variant="soft">
-                      <Chip.Label>{r.flagged ? `Flagged (≈ ₹${r.variance_inr})` : "Within norm"}</Chip.Label>
-                    </Chip>
+          <ListGroup>
+            {rows.map((r) => (
+              <ListRow
+                key={r.order_id}
+                title={`${r.order} · ${LIVE_KARIGAR_NAMES[r.karigar_id] ?? r.karigar_id}`}
+                subtitle={`Issued ${formatGrams(r.issued_mg)} · Returned ${formatGrams(r.returned_mg)} · Variance ${r.variance_mg >= 0 ? "+" : ""}${formatGrams(r.variance_mg)}`}
+                status={
+                  <div className="flex flex-wrap items-center gap-2">
+                    {r.tunch_mismatch_flag && <StatusPill tone="danger">Tunch mismatch</StatusPill>}
+                    <StatusPill tone={r.flagged ? "danger" : "sealed"}>
+                      {r.flagged ? `Flagged (≈ ₹${r.variance_inr})` : "Within norm"}
+                    </StatusPill>
                     {r.flagged && (
-                      <Button size="sm" variant="secondary" onPress={() => void runAdk(r.order_id, r.karigar_id)}>
-                        <ShieldCheck width={14} height={14} />
-                        ADK Investigate
-                      </Button>
+                      <NeoButton
+                        size="sm"
+                        variant="ghost"
+                        disabled={adkBusyOrder !== null}
+                        onClick={() => void runAdk(r.order_id, r.karigar_id)}
+                        iconLeft={<ShieldCheck width={14} height={14} />}
+                      >
+                        <span className="inline-grid">
+                          <span className={adkBusyOrder === r.order_id ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={adkBusyOrder === r.order_id}>
+                            ADK Investigate
+                          </span>
+                          <span className={adkBusyOrder === r.order_id ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={adkBusyOrder !== r.order_id}>
+                            Investigating…
+                          </span>
+                        </span>
+                      </NeoButton>
                     )}
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                }
+              />
+            ))}
+          </ListGroup>
         )}
 
         {adkResult && (
-          <div className="rounded-[20px] border border-[var(--indigo-700)] bg-[var(--bg-2)] p-5" data-testid="live-adk-panel">
-            <p className="font-mono text-xs font-semibold text-[var(--indigo-700)]">
+          <VelvetCard variant="gold" padding="md" data-testid="live-adk-panel">
+            <p className="font-mono text-xs font-semibold text-[var(--tola-gold-ink)]">
               {adkResult.agent} ({adkResult.mode}) · Trace {adkResult.trace_id}
             </p>
-            <p className="mt-2 text-sm text-[var(--ink)]">{adkResult.proposal.rationale_en}</p>
+            <p className="mt-2 text-sm text-[var(--fg)]">{adkResult.proposal.rationale_en}</p>
             <p className="mt-2 font-mono text-xs text-[var(--ink-3)]">
               Tool calls: {adkResult.tool_calls.map((t) => t.tool).join(" → ")}
             </p>
-          </div>
+          </VelvetCard>
         )}
 
-        <div className="rounded-[20px] border border-[var(--hairline-strong)] bg-[var(--card)] p-5">
-          <p className="t-label">Log mid-week kharchi advance (deducted at settlement)</p>
-          <div className="mt-3 flex flex-wrap items-end gap-3">
-            <div>
-              <label className="text-xs text-[var(--ink-3)]" htmlFor="kh-karigar">Karigar</label>
+        <VelvetCard variant="raised" padding="md">
+          <p className="eyebrow">Log mid-week kharchi advance (deducted at settlement)</p>
+          <div className="mt-4 flex flex-wrap items-end gap-4">
+            <div className="min-w-0 flex-1 sm:min-w-[200px] sm:flex-none">
+              <label className="eyebrow block" htmlFor="kh-karigar">Karigar</label>
               <select
                 id="kh-karigar"
                 value={kharchiKarigar}
                 onChange={(e) => setKharchiKarigar(e.target.value)}
-                className="mt-1 block rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className={FIELD_CLS}
               >
                 <option value="p-rafiq">Rafiq Sheikh (GST-reg)</option>
                 <option value="p-manju">Manjunath Achar (Unregistered)</option>
                 <option value="p-subrata">Subrata Pal (Unregistered)</option>
               </select>
             </div>
-            <div>
-              <label className="text-xs text-[var(--ink-3)]" htmlFor="kh-amt">Advance (₹)</label>
+            <div className="w-full sm:w-36">
+              <label className="eyebrow block" htmlFor="kh-amt">Advance (₹)</label>
               <input
                 id="kh-amt"
                 type="number"
                 value={kharchiInr}
                 onChange={(e) => setKharchiInr(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1 block w-36 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+                className={FIELD_MONO_CLS}
               />
             </div>
-            <Button variant="secondary" onPress={() => void addKharchi()} data-testid="live-add-kharchi">
-              Record kharchi
-            </Button>
+            <NeoButton
+              variant="white"
+              size="md"
+              disabled={kharchiBusy}
+              onClick={() => void addKharchi()}
+              data-testid="live-add-kharchi"
+            >
+              <span className="inline-grid">
+                <span className={kharchiBusy ? "col-start-1 row-start-1 invisible" : "col-start-1 row-start-1"} aria-hidden={kharchiBusy}>
+                  Record kharchi
+                </span>
+                <span className={kharchiBusy ? "col-start-1 row-start-1" : "col-start-1 row-start-1 invisible"} aria-hidden={!kharchiBusy}>
+                  Recording…
+                </span>
+              </span>
+            </NeoButton>
           </div>
-          {kharchiMsg && <p className="mt-2 text-xs text-[var(--variance-ok)]">{kharchiMsg}</p>}
-        </div>
+          {kharchiMsg && <p className="mt-3 text-xs font-medium text-[var(--paccha-text)]">{kharchiMsg}</p>}
+        </VelvetCard>
       </div>
     </CounterShell>
   );

@@ -4,8 +4,8 @@
   "description": "Dual-signed gold job-work ledger for Indian jewellers and karigars.",
   "start_url": "/karigar",
   "display": "standalone",
-  "background_color": "#fcfcfc",
-  "theme_color": "#141414",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
   "icons": [
     {
       "src": "/icon.svg",

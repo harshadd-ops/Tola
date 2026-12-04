@@ -2,6 +2,7 @@
 
 import { Modal } from "@heroui/react";
 import { CircleCheckFill, CircleDashed } from "@gravity-ui/icons";
+import { StatusPill } from "@/components/ui";
 import { useStoryStore } from "@/stores/story";
 
 /** DEMO_SPEC §7, shown on stage with "?" so a judge can see exactly what is real. */
@@ -27,26 +28,35 @@ export function RealVsMocked() {
   return (
     <Modal.Backdrop isOpen={open} onOpenChange={setOpen}>
       <Modal.Container size="lg">
-        <Modal.Dialog data-testid="real-vs-mocked">
+        <Modal.Dialog
+          data-testid="real-vs-mocked"
+          className="rounded-[24px] border border-[var(--hairline-strong)] bg-[var(--card)] text-[var(--fg)]"
+        >
           <Modal.CloseTrigger />
-          <Modal.Header>
-            <Modal.Heading>What is real, what is simulated</Modal.Heading>
+          <Modal.Header className="border-b border-[var(--hairline)] pb-4">
+            <p className="eyebrow mb-1.5">Judge transparency sheet</p>
+            <Modal.Heading className="text-xl font-bold text-[var(--fg)]" style={{ fontFamily: "var(--font-display)" }}>
+              What is real, what is simulated
+            </Modal.Heading>
           </Modal.Header>
-          <Modal.Body>
-            <ul className="flex flex-col">
+          <Modal.Body className="py-4">
+            <ul className="divide-y divide-[var(--hairline)] overflow-clip rounded-[20px] border border-[var(--hairline)] bg-[var(--card-2)]">
               {ROWS.map((r) => (
-                <li key={r.surface} className="flex items-start gap-3 border-b border-[var(--hairline)] py-2.5 last:border-0">
-                  {r.real ? (
-                    <CircleCheckFill width={16} height={16} className="mt-0.5 shrink-0 text-[var(--variance-ok)]" />
-                  ) : (
-                    <CircleDashed width={16} height={16} className="mt-0.5 shrink-0 text-[var(--ink-3)]" />
-                  )}
-                  <div>
-                    <p className="text-sm font-medium text-[var(--ink)]">
-                      {r.surface} <span className="font-normal text-[var(--ink-3)]">· {r.real ? "real" : "simulated"}</span>
-                    </p>
-                    <p className="text-xs text-[var(--ink-3)]">{r.note}</p>
+                <li key={r.surface} className="flex items-start justify-between gap-3 px-4 py-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    {r.real ? (
+                      <CircleCheckFill width={16} height={16} className="mt-0.5 shrink-0 text-[var(--paccha-text)]" aria-hidden="true" />
+                    ) : (
+                      <CircleDashed width={16} height={16} className="mt-0.5 shrink-0 text-[var(--ink-3)]" aria-hidden="true" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[var(--fg)]">{r.surface}</p>
+                      <p className="mt-0.5 text-xs text-[var(--ink-3)]">{r.note}</p>
+                    </div>
                   </div>
+                  <StatusPill tone={r.real ? "sealed" : "neutral"} className="shrink-0">
+                    {r.real ? "REAL" : "SIMULATED"}
+                  </StatusPill>
                 </li>
               ))}
             </ul>

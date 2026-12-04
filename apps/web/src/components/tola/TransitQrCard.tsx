@@ -2,9 +2,12 @@
 
 /**
  * Instant Offline QR-Signed CGST Rule 55 Safe-Transit Pass Card (`API-24` / `C-02` Seizure Shield).
+ * Stark obsidian outer vault frame + high-contrast white printed QR quiet-zone voucher.
  */
 import React from "react";
+import { Download, ShieldCheck } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { NeoButton, StatusPill, TolaHallmarkSeal, VelvetCard } from "@/components/ui";
 
 export interface TransitQrCardProps {
   challanSerial: string;
@@ -49,62 +52,107 @@ export function TransitQrCard({
   const qrPayload = `TOLA-R55|${verifyToken}|${challanSerial}|${grossMg}mg@${finenessPpt}`;
 
   return (
-    <section
+    <VelvetCard
+      as="section"
+      variant="gold"
+      padding="md"
       aria-label={`CGST Rule 55 Safe-Transit Pass ${challanSerial}`}
-      className="flex flex-col gap-4 rounded-[var(--r-md)] border border-[var(--hairline-strong)] bg-[var(--card)] p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-6 sm:flex-row sm:items-stretch sm:justify-between"
     >
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-[var(--green-200)] bg-[var(--green-50)] px-2.5 py-0.5 text-xs font-medium text-[var(--green-600)]">
-            Rule 55 Safe-Transit Pass · Dual-Signed
-          </span>
-          <code className="tabular-gram text-xs text-[var(--ink-3)]">{challanSerial}</code>
-        </div>
-
-        <div className="text-sm font-semibold text-[var(--ink)]">
-          {shopName} → {karigarName} ({orderCode})
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--ink-2)]">
-          <span>
-            Gross: <strong className="tabular-gram">{fmtGrams(grossMg)}</strong> ({finenessPpt} ‰)
-          </span>
-          <span>
-            Fine: <strong className="tabular-gram">{fmtGrams(fineMg)}</strong>
-          </span>
-          <span>
-            IBJA Value: <strong className="tabular-gram">{fmtInr(taxableValuePaise)}</strong>
-          </span>
-          <span> GSTIN: <code className="tabular-gram">{shopGstin}</code></span>
-        </div>
-
-        <p className="text-xs text-[var(--ink-3)]">
-          Sec 143 return due {returnDueBy} · Sec 132(1) stock-in-trade WIP · Part-B vehicle plate omitted per Rule 138F(2) security protocol
-        </p>
-
-        {pdfHref ? (
-          <div className="pt-1">
-            <a
-              href={pdfHref}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-2)] px-3 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
-            >
-              Download Rule 55 Safe-Transit PDF
-            </a>
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="sealed">OFFLINE QR VERIFIED</StatusPill>
+            <StatusPill tone="gold">RULE 55 SAFE-TRANSIT</StatusPill>
+            <code className="num rounded-none border border-[var(--hairline-strong)] bg-[var(--card-2)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--fg)]">
+              {challanSerial}
+            </code>
           </div>
-        ) : null}
+
+          <div className="flex items-start gap-3">
+            <TolaHallmarkSeal size={36} label="Tola Rule 55 dual-signed seal" className="shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-base leading-snug font-bold text-[var(--fg)]">
+                <span>{shopName}</span>
+                <span className="text-[var(--tola-gold-ink)]">→ {karigarName}</span>
+              </p>
+              <p className="mt-0.5 font-mono text-xs break-words text-[var(--ink-3)]">
+                Order {orderCode} · Ed25519 Dual-Signed · GSTIN{" "}
+                <span className="num font-semibold text-[var(--fg-2)]">{shopGstin}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* 2-Column Monumental Bullion Telemetry */}
+        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+          <div className="rounded-[18px] border border-[var(--hairline)] bg-[var(--card-2)] p-3.5">
+            <p className="eyebrow">GROSS WEIGHT</p>
+            <p className="num mt-1.5 font-mono text-xl font-extrabold text-[var(--fg)] sm:text-2xl">
+              {fmtGrams(grossMg)}
+            </p>
+            <p className="num mt-1 font-mono text-xs font-semibold text-[var(--tola-gold-ink)]">
+              {finenessPpt} ppt declared
+            </p>
+          </div>
+
+          <div className="rounded-[18px] border border-[var(--hairline)] bg-[var(--card-2)] p-3.5">
+            <p className="eyebrow">FINE GOLD · IBJA</p>
+            <p className="num mt-1.5 font-mono text-xl font-extrabold text-[var(--fg)] sm:text-2xl">
+              {fmtGrams(fineMg)}
+            </p>
+            <p className="num mt-1 font-mono text-xs font-semibold text-[var(--paccha-text)]">
+              {fmtInr(taxableValuePaise)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <p className="text-xs leading-relaxed text-[var(--ink-3)]">
+            Sec 143 return due <span className="num font-mono text-[var(--fg-2)]">{returnDueBy}</span> · Sec 132(1)
+            stock-in-trade WIP · Part-B vehicle plate omitted per Rule 138F(2) security protocol
+          </p>
+
+          {pdfHref ? (
+            <div className="pt-1">
+              <NeoButton
+                href={pdfHref}
+                target="_blank"
+                rel="noreferrer"
+                variant="white"
+                size="sm"
+                iconLeft={<Download size={14} strokeWidth={1.75} />}
+              >
+                Download Rule 55 Safe-Transit PDF
+              </NeoButton>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      <div className="flex shrink-0 flex-col items-center gap-1 rounded-[var(--r-sm)] border border-[var(--hairline)] bg-white p-2.5">
-        <QRCodeSVG
-          value={qrPayload}
-          size={84}
-          level="M"
-          title={`Rule 55 Safe-Transit Pass QR ${challanSerial}`}
-        />
-        <span className="tabular-gram text-[10px] text-[#333333]">{verifyToken}</span>
+      {/* Stark High-Contrast Printed White QR Quiet-Zone Voucher */}
+      <div className="flex shrink-0 flex-col items-center justify-center gap-2 self-center rounded-[16px] border-2 border-[var(--tola-gold-border)] bg-white p-4 text-[#0d0d0d] shadow-[5px_5px_0_0_var(--tola-gold-shadow)] sm:self-stretch">
+        <div className="flex w-full items-center justify-between gap-2 border-b border-[#0d0d0d]/15 pb-1.5 font-mono text-[9px] font-extrabold tracking-[0.14em] text-[#0d0d0d] uppercase">
+          <span>TOLA R55</span>
+          <span className="inline-flex items-center gap-1">
+            <ShieldCheck size={11} strokeWidth={2} aria-hidden="true" />
+            ED25519
+          </span>
+        </div>
+        <div className="p-1">
+          <QRCodeSVG
+            value={qrPayload}
+            size={112}
+            level="M"
+            bgColor="#ffffff"
+            fgColor="#0d0d0d"
+            title={`Rule 55 Safe-Transit Pass QR ${challanSerial}`}
+          />
+        </div>
+        <span className="num max-w-[140px] truncate font-mono text-[10px] font-bold text-[#0d0d0d]">
+          {verifyToken}
+        </span>
       </div>
-    </section>
+    </VelvetCard>
   );
 }

@@ -1,5 +1,5 @@
-import { Alert } from "@heroui/react";
-import { Sparkles } from "@gravity-ui/icons";
+import { FileText } from "lucide-react";
+import { VelvetCard } from "@/components/ui";
 import { SourcePill } from "./Chips";
 
 /**
@@ -16,17 +16,35 @@ export function AgentNote({
   source?: "cached" | "live" | "template";
 }) {
   return (
-    <Alert className="agent-note" data-testid={`agent-note-${agent.toLowerCase()}`}>
-      <Alert.Indicator>
-        <Sparkles width={16} height={16} className="text-[var(--indigo-700)]" />
-      </Alert.Indicator>
-      <Alert.Content>
-        <Alert.Title className="flex flex-wrap items-center gap-2 text-sm">
-          <span>Draft by Tola&apos;s {agent} agent (Google ADK)</span>
-          <SourcePill source={source} />
-        </Alert.Title>
-        <Alert.Description className="text-sm leading-relaxed text-[var(--ink-2)]">{children}</Alert.Description>
-      </Alert.Content>
-    </Alert>
+    <VelvetCard
+      variant="raised"
+      padding="sm"
+      role="note"
+      className="agent-note overflow-clip rounded-[20px] border-l-[3px] border-l-[var(--tola-gold)]"
+      data-testid={`agent-note-${agent.toLowerCase()}`}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--gold-hairline)] bg-[var(--gold-bg)] text-[var(--tola-gold-ink)]"
+          aria-hidden="true"
+        >
+          <FileText size={15} strokeWidth={1.6} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-bold tracking-[0.04em] text-[var(--fg)]">
+                Draft by Tola&apos;s {agent} agent (Google ADK)
+              </p>
+              <SourcePill source={source} />
+            </div>
+            <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--ink-3)] uppercase">
+              AI draft · human confirms
+            </span>
+          </div>
+          <div className="mt-1.5 text-sm leading-relaxed text-[var(--fg-2)]">{children}</div>
+        </div>
+      </div>
+    </VelvetCard>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { Button, Modal } from "@heroui/react";
+import { Modal } from "@heroui/react";
 import { ArrowRight, ArrowRotateLeft, Xmark } from "@gravity-ui/icons";
-import { LinkButton } from "@/components/tola/LinkButton";
 import { TolaMark } from "@/components/tola/TolaMark";
+import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { useStoryStore } from "@/stores/story";
 import { useStoryNav } from "./useStory";
 
@@ -15,38 +15,55 @@ export function Closing() {
   return (
     <Modal.Backdrop isOpen={open} onOpenChange={setOpen}>
       <Modal.Container size="lg" placement="center">
-        <Modal.Dialog className="text-center" data-testid="closing">
+        <Modal.Dialog
+          className="rounded-[24px] border border-[var(--gold-hairline)] bg-[var(--card)] text-center text-[var(--fg)]"
+          data-testid="closing"
+        >
           <Modal.Body className="flex flex-col items-center gap-5 px-6 py-10">
-            <TolaMark size={40} />
-            <Modal.Heading className="t-section max-w-md">
+            <div className="flex flex-col items-center gap-3">
+              <TolaMark size={44} />
+              <StatusPill tone="sealed">13 OF 13 BEATS SEALED</StatusPill>
+            </div>
+            <Modal.Heading className="t-section max-w-md text-[var(--fg)]">
               Dispute insurance for the jeweller. A credit file for the karigar.
             </Modal.Heading>
-            <p className="max-w-sm text-sm text-[var(--ink-3)]">
-              One week, one order: 40.000 g out, 38.620 g back, 0.380 g flagged, 0.130 g agreed, ₹5,040 paid. Every line
-              signed by both.
-            </p>
-            <p className="text-2xl font-semibold" style={{ fontFamily: "var(--font-display)" }}>
+            <VelvetCard variant="raised" padding="sm" className="w-full max-w-md">
+              <p className="num font-mono text-xs leading-relaxed text-[var(--fg-2)]">
+                40.000 g out · 38.620 g back · 0.380 g flagged · 0.130 g agreed · ₹5,040 paid. Every line signed by both.
+              </p>
+            </VelvetCard>
+            <p className="text-2xl font-bold text-[var(--tola-gold-ink)]" style={{ fontFamily: "var(--font-display)" }}>
               Tola
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button
-                variant="secondary"
-                onPress={() => {
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <NeoButton
+                href="/jeweller"
+                variant="gold"
+                size="md"
+                iconRight={<ArrowRight width={15} height={15} />}
+              >
+                Open live counter
+              </NeoButton>
+              <NeoButton
+                variant="white"
+                size="md"
+                iconLeft={<ArrowRotateLeft width={15} height={15} />}
+                onClick={() => {
                   setOpen(false);
                   void nav.resetWeek();
                 }}
               >
-                <ArrowRotateLeft />
                 Play the week again
-              </Button>
-              <LinkButton href="/jeweller" variant="primary">
-                Open live counter
-                <ArrowRight />
-              </LinkButton>
-              <Button variant="ghost" onPress={() => setOpen(false)} data-testid="closing-dismiss">
-                <Xmark />
+              </NeoButton>
+              <NeoButton
+                variant="ghost"
+                size="sm"
+                iconLeft={<Xmark width={14} height={14} />}
+                onClick={() => setOpen(false)}
+                data-testid="closing-dismiss"
+              >
                 Dismiss
-              </Button>
+              </NeoButton>
             </div>
           </Modal.Body>
         </Modal.Dialog>

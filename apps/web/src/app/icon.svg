@@ -1,9 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1c1714" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-  <rect width="24" height="24" rx="6" fill="#fcfcfc"/>
-  <path d="M12 3.5v3" />
-  <path d="M3.5 7h17" />
-  <path d="M6 7l-2.2 5.5M6 7l2.2 5.5M18 7l-2.2 5.5M18 7l2.2 5.5" opacity="0.55" />
-  <path d="M3.2 15.2l1.6 1.6 2.9-3.3" />
-  <path d="M15.8 15.2l1.6 1.6 2.9-3.3" />
-  <path d="M9 20.5h6" />
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="24" height="24" rx="5" fill="#0d0d0d" />
+  <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="4.25" stroke="#e8c05a" stroke-opacity="0.35" stroke-width="0.9" />
+  <path d="M12 3.5v3.5" stroke="#e8c05a" stroke-width="1.7" />
+  <path d="M3.75 7h16.5" stroke="#e8c05a" stroke-width="1.7" />
+  <path d="M6 7l-2.1 5.2M6 7l2.1 5.2M18 7l-2.1 5.2M18 7l2.1 5.2" stroke="#e8c05a" stroke-opacity="0.65" stroke-width="1.35" />
+  <path d="M3.4 15.2l1.6 1.6 2.9-3.3" stroke="#e5fe40" stroke-width="1.75" />
+  <path d="M16 15.2l1.6 1.6 2.9-3.3" stroke="#e5fe40" stroke-width="1.75" />
+  <path d="M9 20.5h6" stroke="#e8c05a" stroke-width="1.7" />
 </svg>

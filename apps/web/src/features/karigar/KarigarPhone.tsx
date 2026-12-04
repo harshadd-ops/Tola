@@ -2,9 +2,25 @@
 
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { Button, Checkbox, Chip } from "@heroui/react";
-import { ArrowRotateLeft, ArrowUpFromSquare, CircleCheckFill, Clock, Eye, Medal, TriangleExclamationFill } from "@gravity-ui/icons";
+import { Checkbox } from "@heroui/react";
+import {
+  AlertTriangle,
+  Award,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Home,
+  QrCode,
+  Receipt,
+  RotateCcw,
+  Scale,
+  Share2,
+  ShieldCheck,
+  Volume2,
+  X,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { NeoButton, StatusPill, TolaHallmarkSeal, VelvetCard } from "@/components/ui";
 import { PersonaAvatar } from "@/components/tola/Avatars";
 import { Gram } from "@/components/tola/Gram";
 import { Ticks } from "@/components/tola/Ticks";
@@ -23,6 +39,8 @@ import { STORY_KEY } from "@/features/story/useStory";
 import { formatGrams, formatInr } from "@/lib/units";
 import { useStageLocal } from "@/stores/stage";
 
+type PhoneScreen = "issue" | "return" | "week" | "settle" | "passport";
+
 /** Bengali first, English under it (DESIGN §12). Indic strings are drafts pending native review. */
 function T({ bn, en, className = "" }: { bn: string; en: string; className?: string }) {
   return (
@@ -33,20 +51,35 @@ function T({ bn, en, className = "" }: { bn: string; en: string; className?: str
   );
 }
 
-function Card({ children, tone, testId }: { children: React.ReactNode; tone?: "flag"; testId?: string }) {
+function VaultActionCard({
+  children,
+  tone,
+  testId,
+}: {
+  children: React.ReactNode;
+  tone?: "flag" | "gold" | "sealed";
+  testId?: string;
+}) {
+  const variant = tone === "gold" ? "gold" : "default";
+  const borderOverride =
+    tone === "flag"
+      ? "border-[var(--orange-sunshine)]/60"
+      : tone === "sealed"
+        ? "border-[var(--paccha-border)]/50 bg-[var(--vault-bg)]"
+        : "";
   return (
-    <div
-      className={`rounded-[22px] border bg-[var(--card)] p-4 ${
-        tone === "flag" ? "border-[var(--variance-flag)]" : "border-[var(--hairline-strong)]"
-      }`}
+    <VelvetCard
+      variant={variant}
+      padding="sm"
+      className={`rounded-[20px] ${borderOverride}`}
       data-testid={testId}
     >
       {children}
-    </div>
+    </VelvetCard>
   );
 }
 
-/** Haan / Na: ≥ 48 px touch target, fits cleanly inside bezel. Na notifies the console & API (DEF-01, DEF-06). */
+/** Haan / Na: 56px grease-proof NeoPOP touch target, single-click responsive, preserves data-disabled contract. */
 function HaanNa({
   onHaan,
   onNa,
@@ -62,35 +95,36 @@ function HaanNa({
 }) {
   const [said, setSaid] = useState<"na" | null>(null);
   return (
-    <div className="flex flex-col gap-1.5">
-      <Button
+    <div className="flex flex-col gap-2">
+      <NeoButton
         fullWidth
         size="lg"
-        onPress={onHaan}
-        isDisabled={pending}
-        className={`min-h-[56px] text-base ${cue ? "cue" : ""}`}
+        variant="paccha"
+        onClick={onHaan}
+        disabled={pending}
+        className={`min-h-[56px] text-sm ${cue ? "cue" : ""}`}
+        iconLeft={<CheckCircle2 size={18} strokeWidth={2} />}
         data-testid={testId}
       >
-        <CircleCheckFill />
         <span lang="bn">হ্যাঁ, ঠিক আছে</span>
-        <span className="text-sm font-normal opacity-70">· Haan</span>
-      </Button>
-      <Button
+        <span className="ml-1 font-normal opacity-80">· Haan</span>
+      </NeoButton>
+      <NeoButton
         fullWidth
         size="md"
-        variant="outline"
-        className="min-h-[56px]"
-        onPress={() => {
+        variant="ghost"
+        className="min-h-[52px]"
+        onClick={() => {
           setSaid("na");
           onNa?.();
         }}
         data-testid={`${testId}-na`}
       >
         <span lang="bn">না, ভুল আছে</span>
-        <span className="text-sm font-normal opacity-70">· Na</span>
-      </Button>
+        <span className="ml-1 font-normal opacity-75">· Na</span>
+      </NeoButton>
       {said === "na" && (
-        <p className="text-center text-xs text-[var(--variance-flag)]" data-testid={`${testId}-na-msg`}>
+        <p className="text-center text-xs text-[var(--orange-sunshine)]" data-testid={`${testId}-na-msg`}>
           <span lang="bn">অস্বীকৃত · সুরেশকে জানানো হয়েছে।</span>{" "}
           <span className="text-[var(--ink-3)]">Left waiting; nothing signed until he confirms.</span>
         </p>
@@ -99,10 +133,25 @@ function HaanNa({
   );
 }
 
+const BOTTOM_TABS: ReadonlyArray<{
+  id: PhoneScreen;
+  label: string;
+  Icon: typeof Home;
+}> = [
+  { id: "issue", label: "home", Icon: Home },
+  { id: "return", label: "return", Icon: Scale },
+  { id: "week", label: "week", Icon: ShieldCheck },
+  { id: "settle", label: "settle", Icon: Receipt },
+  { id: "passport", label: "passport", Icon: Award },
+];
+
 export function KarigarPhone({ followServer = false }: { followServer?: boolean }) {
   const { state, step, done, cue, perform, pending } = useBeat(followServer);
   const local = useStageLocal();
   const reduced = useReducedMotion();
+  const [tabOverride, setTabOverride] = useState<{ forStep: number; tab: PhoneScreen } | null>(null);
+  const [showQrDrawer, setShowQrDrawer] = useState(false);
+
   const audioReady = state?.audio_source !== "placeholder";
   const audioLabel = audioSourceLabel(state?.audio_source);
   const o14 = order14(state);
@@ -110,7 +159,7 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
   const flag14 = state?.reconcile?.rows.find((r) => r.order === "#14");
   const r5 = eventById(state, "R5");
 
-  const screen = (() => {
+  const beatScreen: PhoneScreen = (() => {
     const at = step.index;
     if (at >= 9) return "passport";
     if (at >= 7) return "settle";
@@ -119,51 +168,206 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
     return "issue";
   })();
 
+  const screen: PhoneScreen =
+    tabOverride && tabOverride.forStep === step.index ? tabOverride.tab : beatScreen;
+
+  const selectTab = (tab: PhoneScreen) => {
+    setShowQrDrawer(false);
+    setTabOverride(tab === beatScreen ? null : { forStep: step.index, tab });
+  };
+
+  // Hero metric figure synced to active beat
+  const heroMg =
+    screen === "return" && done("S04")
+      ? o14?.returned_total_mg ?? 38_620
+      : screen === "issue" && r5
+        ? o14?.issued_mg ?? 40_000
+        : screen === "passport"
+          ? (state?.passport?.summary ?? state?.passport_preview)?.grams_handled_mg ?? 194_000
+          : (o14?.issued_mg ?? 0) + (o09?.issued_mg ?? 0);
+
+  const heroSubLabel =
+    screen === "settle" && state?.settlement
+      ? `Week 42 · ${formatInr(state.settlement.summary.payable_paise)} payable`
+      : screen === "passport"
+        ? "180-day verified gold handled"
+        : screen === "return" && done("S04")
+          ? "Returned · scale-locked 916 ppt"
+          : r5
+            ? "Order #14 · 22K (916 ppt)"
+            : "Open balance · Order #09";
+
+  const statusTone =
+    screen === "week" && state?.reconcile && state.dispute?.status !== "RESOLVED"
+      ? ("live" as const)
+      : r5?.sealed || done("S04") || state?.dispute?.status === "RESOLVED"
+        ? ("sealed" as const)
+        : ("gold" as const);
+
+  const statusText =
+    statusTone === "live" ? "REVIEW" : statusTone === "sealed" ? "SEALED" : "LIVE VAULT";
+
   return (
-    <div className="flex min-h-full flex-col bg-[var(--bg)]" data-testid="karigar-phone">
-      <header className="flex items-center justify-between gap-2 px-5 pt-2 pb-3">
-        <div className="flex items-center gap-2.5">
+    <div className="flex min-h-full flex-col bg-[var(--pop-black)] text-[var(--fg)]" data-testid="karigar-phone">
+      {/* Top Compact Vault Bar */}
+      <header className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 pt-2.5 pb-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <PersonaAvatar archetype="karigar" name="Rafiq Sheikh" size="sm" haloState="signed" />
-          <div>
-            <p lang="bn" className="text-[15px] leading-tight font-semibold text-[var(--ink)]">
+          <div className="min-w-0">
+            <p lang="bn" className="truncate text-[14px] leading-tight font-bold text-[var(--fg)]">
               রফিক শেখ
             </p>
-            <p className="text-[11px] text-[var(--ink-3)]">Tola · Shetty Jewellers</p>
+            <p className="truncate text-[11px] text-[var(--ink-3)]">Tola · Shetty Jewellers</p>
           </div>
         </div>
-        <Chip size="sm" variant="secondary">
-          <Chip.Label lang="bn">বাংলা</Chip.Label>
-        </Chip>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span
+            lang="bn"
+            className="inline-flex h-6 items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--card-2)] px-2 text-[11px] font-semibold text-[var(--fg-2)]"
+          >
+            বাংলা
+          </span>
+          <StatusPill tone={statusTone}>{statusText}</StatusPill>
+        </div>
       </header>
 
+      {/* Centered Hero Metric Block + 4 Tactile Quick Actions */}
+      <div className="border-b border-[var(--hairline)] bg-[var(--card)]/55 px-4 py-3.5">
+        <div className="flex flex-col items-center text-center">
+          <p className="eyebrow">
+            <span lang="bn" className="mr-1.5 font-sans tracking-normal normal-case text-[var(--tola-gold-ink)]">
+              হাতে সোনা
+            </span>
+            · GOLD IN HAND
+          </p>
+          <div className="mt-1.5">
+            {screen === "settle" && state?.settlement ? (
+              <p className="num font-mono text-[2rem] leading-none font-extrabold tracking-[-0.03em] text-[var(--fg)]">
+                {formatInr(state.settlement.summary.payable_paise)}
+              </p>
+            ) : (
+              <Gram mg={heroMg} size="lg" fine={screen === "passport" ? undefined : 916} />
+            )}
+          </div>
+          <p className="mt-1 text-[11px] text-[var(--ink-3)]">{heroSubLabel}</p>
+        </div>
+
+        {/* 4 Circular Tactile Quick Actions (44px compact tiles — zero horizontal overflow at 320px/390px) */}
+        <div className="mt-3.5 grid grid-cols-4 gap-1.5">
+          {[
+            {
+              key: "listen",
+              label: "listen",
+              Icon: Volume2,
+              active: false,
+              onClick: () => {
+                const el = document.querySelector<HTMLButtonElement>('[data-testid="readback-play"]');
+                el?.click();
+              },
+            },
+            {
+              key: "cosign",
+              label: "co-sign",
+              Icon: ShieldCheck,
+              active: screen === "issue" || screen === "week" || screen === "settle",
+              onClick: () => selectTab(beatScreen),
+            },
+            {
+              key: "qr",
+              label: "qr pass",
+              Icon: QrCode,
+              active: showQrDrawer,
+              onClick: () => setShowQrDrawer((v) => !v),
+            },
+            {
+              key: "passport",
+              label: "passport",
+              Icon: Award,
+              active: screen === "passport",
+              onClick: () => selectTab("passport"),
+            },
+          ].map(({ key, label, Icon, active, onClick }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={onClick}
+              aria-pressed={active || undefined}
+              className="group flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-center transition-[background-color,color,border-color,scale] duration-150 active:scale-[0.95]"
+            >
+              <span
+                className={`flex size-10 items-center justify-center rounded-full border transition-colors ${
+                  active
+                    ? "border-[var(--paccha-border)] bg-[var(--vault-bg)] text-[var(--paccha-text)]"
+                    : "border-[var(--hairline-strong)] bg-[var(--card-3)] text-[var(--fg)] group-hover:border-[var(--tola-gold-border)]"
+                }`}
+              >
+                <Icon size={17} strokeWidth={1.5} aria-hidden="true" />
+              </span>
+              <span className="text-[10px] leading-none font-semibold text-[var(--fg-2)] lowercase">{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Compact inline Rule 55 Safe-Transit QR preview drawer */}
+        {showQrDrawer && (
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-[16px] border border-[var(--gold-hairline)] bg-[var(--card-2)] px-3 py-2.5 text-xs">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-bold tracking-[0.12em] text-[var(--tola-gold-ink)] uppercase">
+                RULE 55 SAFE-TRANSIT
+              </p>
+              <p className="num truncate font-mono text-xs font-bold text-[var(--fg)]">
+                R55-0014-SHETTY · 40.000 g
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close transit pass preview"
+              onClick={() => setShowQrDrawer(false)}
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--card-3)] text-[var(--fg-2)]"
+            >
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Main Screen Content */}
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={screen}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, x: 24 }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, x: -24 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, x: -20 }}
           transition={reduced ? reducedFade : spring.default}
-          className="flex flex-1 flex-col gap-3 px-4 pb-4"
+          className="flex flex-1 flex-col gap-3 px-4 py-3.5"
         >
           {screen === "issue" && (
             <>
               {!r5 ? (
-                <Card>
-                  <T bn="নতুন কোনো চালান নেই" en="No new challans" className="text-base font-medium text-[var(--ink)]" />
-                  <p className="mt-3 text-xs text-[var(--ink-3)]">Open with you: order #09, chain</p>
-                  <Gram mg={o09?.issued_mg ?? 0} size="md" />
-                </Card>
+                <VaultActionCard>
+                  <T bn="নতুন কোনো চালান নেই" en="No new challans" className="text-sm font-semibold text-[var(--fg)]" />
+                  <p className="mt-2.5 text-xs text-[var(--ink-3)]">Open with you: order #09, chain</p>
+                  <div className="mt-1">
+                    <Gram mg={o09?.issued_mg ?? 0} size="md" />
+                  </div>
+                </VaultActionCard>
               ) : (
-                <Card testId="phone-issue">
-                  <div className="flex items-center justify-between">
-                    <T bn="নতুন চালান · অর্ডার 14" en="New challan · order #14" className="text-sm font-semibold text-[var(--ink)]" />
+                <VaultActionCard tone="gold" testId="phone-issue">
+                  <div className="flex items-center justify-between gap-2">
+                    <T
+                      bn="নতুন চালান · অর্ডার 14"
+                      en="New challan · order #14"
+                      className="text-sm font-semibold text-[var(--fg)]"
+                    />
                     <Ticks count={r5.sealed ? 2 : 1} showLabel={false} />
                   </div>
                   <div className="mt-3">
                     <Gram mg={o14?.issued_mg ?? 40000} size="phone" fine={916} />
                   </div>
-                  <p className="mt-2 text-xs text-[var(--ink-3)]">22K · wastage limit 2.50% = {formatGrams(o14?.allowed_mg ?? 1000)}</p>
-                </Card>
+                  <p className="mt-2 font-mono text-[11px] text-[var(--ink-3)]">
+                    22K · wastage limit 2.50% = {formatGrams(o14?.allowed_mg ?? 1000)}
+                  </p>
+                </VaultActionCard>
               )}
               {r5 && !r5.sealed && (
                 <>
@@ -202,42 +406,50 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
                 </>
               )}
               {r5?.sealed && (
-                <Card testId="phone-issue-sealed">
-                  <div className="flex items-center gap-2 text-[var(--indigo-700)]">
+                <VaultActionCard tone="sealed" testId="phone-issue-sealed">
+                  <div className="flex items-center gap-2.5 text-[var(--paccha-text)]">
                     <Ticks count={2} showLabel={false} />
-                    <T bn="দুজনেই সই করেছেন" en="Both signed. It can't be changed now." className="text-sm font-semibold" />
+                    <T
+                      bn="দুজনেই সই করেছেন"
+                      en="Both signed. It can't be changed now."
+                      className="text-sm font-semibold text-[var(--fg)]"
+                    />
                   </div>
-                </Card>
+                </VaultActionCard>
               )}
             </>
           )}
 
           {screen === "return" && (
             <>
-              <Card>
-                <T bn="অর্ডার 14 জমা দিন" en="Hand in order #14" className="text-base font-semibold text-[var(--ink)]" />
+              <VaultActionCard>
+                <T bn="অর্ডার 14 জমা দিন" en="Hand in order #14" className="text-sm font-semibold text-[var(--fg)]" />
                 <p className="mt-2 text-xs text-[var(--ink-3)]">Issued Monday</p>
-                <Gram mg={o14?.issued_mg ?? 0} size="md" />
-              </Card>
+                <div className="mt-1">
+                  <Gram mg={o14?.issued_mg ?? 0} size="md" />
+                </div>
+              </VaultActionCard>
               {done("S04") ? (
-                <Card testId="phone-return-sealed">
-                  <T bn="জমা নেওয়া হয়েছে" en="Return recorded" className="text-sm font-semibold text-[var(--ink)]" />
+                <VaultActionCard tone="sealed" testId="phone-return-sealed">
+                  <T bn="জমা নেওয়া হয়েছে" en="Return recorded" className="text-sm font-semibold text-[var(--fg)]" />
                   <div className="mt-2 flex items-end justify-between">
-                    <Gram mg={o14?.returned_total_mg ?? 0} size="lg" />
+                    <Gram mg={o14?.returned_total_mg ?? 0} size="lg" tone="ok" />
                     <Ticks count={2} showLabel={false} />
                   </div>
-                  <p className="mt-1 text-xs text-[var(--ink-3)]">
+                  <p className="mt-1.5 font-mono text-[11px] text-[var(--ink-3)]">
                     {formatGrams(o14?.piece_mg ?? 0)} piece + {formatGrams(o14?.scrap_mg ?? 0)} scrap, from the scale
                   </p>
-                </Card>
+                </VaultActionCard>
               ) : local.returnVoiceSent ? (
-                <Card>
-                  <p className="text-xs text-[var(--ink-3)]">Your voice note</p>
-                  <p lang="bn" className="mt-1 leading-relaxed text-[var(--ink)]">{S04_VOICE_NOTE.transcript}</p>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--ink-3)]">
-                    <Clock width={12} height={12} /> Lakshmi is weighing it now
+                <VaultActionCard tone="gold">
+                  <p className="eyebrow">YOUR VOICE NOTE</p>
+                  <p lang="bn" className="mt-1.5 leading-relaxed text-[var(--fg)]">
+                    {S04_VOICE_NOTE.transcript}
                   </p>
-                </Card>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--ink-3)]">
+                    <Clock size={12} strokeWidth={1.75} aria-hidden="true" /> Lakshmi is weighing it now
+                  </p>
+                </VaultActionCard>
               ) : (
                 <VoiceNoteButton
                   audioReady={audioReady}
@@ -254,25 +466,48 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
           {screen === "week" && (
             <>
               {!state?.reconcile ? (
-                <Card>
-                  <T bn="এই সপ্তাহের হিসাব শনিবার" en="This week's check runs on Saturday" className="text-sm font-medium text-[var(--ink)]" />
-                </Card>
+                <VaultActionCard>
+                  <T
+                    bn="এই সপ্তাহের হিসাব শনিবার"
+                    en="This week's check runs on Saturday"
+                    className="text-sm font-semibold text-[var(--fg)]"
+                  />
+                </VaultActionCard>
               ) : (
-                <Card tone={state.dispute?.status === "RESOLVED" ? undefined : "flag"} testId="phone-flag">
-                  <div className="flex items-center gap-2 text-[var(--variance-flag)]">
-                    <TriangleExclamationFill width={16} height={16} />
-                    <T bn="অর্ডার 14: সীমার চেয়ে বেশি ঘাটতি" en="Order #14: more wastage than agreed" className="text-sm font-semibold" />
+                <VaultActionCard
+                  tone={state.dispute?.status === "RESOLVED" ? "sealed" : "flag"}
+                  testId="phone-flag"
+                >
+                  <div className="flex items-center gap-2 text-[var(--orange-sunshine)]">
+                    <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <T
+                      bn="অর্ডার 14: সীমার চেয়ে বেশি ঘাটতি"
+                      en="Order #14: more wastage than agreed"
+                      className="text-sm font-semibold"
+                    />
                   </div>
                   <div className="mt-2">
-                    <Gram mg={flag14?.variance_mg ?? 0} signed size="lg" tone="flag" strike={state.dispute?.status === "RESOLVED"} />
+                    <Gram
+                      mg={flag14?.variance_mg ?? 0}
+                      signed
+                      size="lg"
+                      tone="flag"
+                      strike={state.dispute?.status === "RESOLVED"}
+                    />
                   </div>
-                </Card>
+                </VaultActionCard>
               )}
               {state?.reconcile && !state.dispute && (
                 <>
-                  <ReadbackPlayer audioReady={audioReady} audioLabel={audioLabel} text={S06_FLAG_READBACK.text} en={S06_FLAG_READBACK.en} audioFile="S06_flag_bn.mp3" />
+                  <ReadbackPlayer
+                    audioReady={audioReady}
+                    audioLabel={audioLabel}
+                    text={S06_FLAG_READBACK.text}
+                    en={S06_FLAG_READBACK.en}
+                    audioFile="S06_flag_bn.mp3"
+                  />
                   <VoiceNoteButton
-                  audioReady={audioReady}
+                    audioReady={audioReady}
                     label="ভয়েসে উত্তর দিন · Reply by voice"
                     audioFile={S06_VOICE_NOTE.audio}
                     cue={cue("S06")}
@@ -283,60 +518,82 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
               )}
               {state?.dispute && state.dispute.status !== "RESOLVED" && (
                 <>
-                  <Card>
-                    <p className="text-xs text-[var(--ink-3)]">You said</p>
-                    <p lang="bn" className="mt-1 leading-relaxed text-[var(--ink)]">{S06_VOICE_NOTE.transcript}</p>
-                  </Card>
+                  <VaultActionCard>
+                    <p className="eyebrow">YOU SAID</p>
+                    <p lang="bn" className="mt-1.5 leading-relaxed text-[var(--fg)]">
+                      {S06_VOICE_NOTE.transcript}
+                    </p>
+                  </VaultActionCard>
                   {local.proposalSent ? (
                     <>
-                      <ReadbackPlayer audioReady={audioReady} audioLabel={audioLabel} text={S07_PROPOSAL.text} en={S07_PROPOSAL.en} audioFile="S07_proposal_bn.mp3" />
-                      <HaanNa testId="phone-haan-proposal" cue={cue("S07")} pending={pending} onHaan={() => void perform("S07")} />
+                      <ReadbackPlayer
+                        audioReady={audioReady}
+                        audioLabel={audioLabel}
+                        text={S07_PROPOSAL.text}
+                        en={S07_PROPOSAL.en}
+                        audioFile="S07_proposal_bn.mp3"
+                      />
+                      <HaanNa
+                        testId="phone-haan-proposal"
+                        cue={cue("S07")}
+                        pending={pending}
+                        onHaan={() => void perform("S07")}
+                      />
                     </>
                   ) : (
                     <p className="flex items-center gap-1.5 px-1 text-xs text-[var(--ink-3)]">
-                      <Clock width={12} height={12} /> Waiting for Suresh&apos;s reply
+                      <Clock size={12} strokeWidth={1.75} aria-hidden="true" /> Waiting for Suresh&apos;s reply
                     </p>
                   )}
                 </>
               )}
               {state?.dispute?.status === "RESOLVED" && (
-                <Card testId="phone-resolved">
-                  <T bn="মীমাংসা হয়েছে" en="Agreed by both" className="text-sm font-semibold text-[var(--ink)]" />
+                <VaultActionCard tone="sealed" testId="phone-resolved">
+                  <T bn="মীমাংসা হয়েছে" en="Agreed by both" className="text-sm font-semibold text-[var(--fg)]" />
                   <p className="mt-2 text-xs text-[var(--ink-3)]">Stays on your account</p>
-                  <Gram mg={state.dispute.resolved_mg ?? 0} size="lg" fine={916} />
+                  <div className="mt-1">
+                    <Gram mg={state.dispute.resolved_mg ?? 0} size="lg" fine={916} />
+                  </div>
                   <div className="mt-2">
                     <Ticks count={2} />
                   </div>
-                </Card>
+                </VaultActionCard>
               )}
             </>
           )}
 
           {screen === "settle" && (
             <>
-              <Card testId="phone-statement">
-                <T bn="সপ্তাহ 42 · হিসাব" en="Week 42 statement" className="text-sm font-semibold text-[var(--ink)]" />
+              <VaultActionCard tone="gold" testId="phone-statement">
+                <T bn="সপ্তাহ 42 · হিসাব" en="Week 42 statement" className="text-sm font-semibold text-[var(--fg)]" />
                 {state?.settlement ? (
                   <>
-                    <div className="mt-3 flex items-baseline justify-between">
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
                       <span className="text-xs text-[var(--ink-3)]">Labour + GST</span>
-                      <span className="t-metric text-[1.75rem]">{formatInr(state.settlement.summary.payable_paise)}</span>
+                      <span className="t-metric text-[1.6rem] font-bold text-[var(--fg)]">
+                        {formatInr(state.settlement.summary.payable_paise)}
+                      </span>
                     </div>
-                    <div className="mt-1 flex items-baseline justify-between">
+                    <div className="mt-1.5 flex items-baseline justify-between gap-2">
                       <span className="text-xs text-[var(--ink-3)]">Gold on your account</span>
                       <Gram mg={state.settlement.summary.carried_shortfall_mg} size="sm" />
                     </div>
                     <div className="mt-3">
                       <Ticks
-                        count={(Number(state.settlement.jeweller_approved) + Number(state.settlement.karigar_approved)) as 0 | 1 | 2}
-                        waitingFor={state.settlement.jeweller_approved && !state.settlement.karigar_approved ? "you" : undefined}
+                        count={
+                          (Number(state.settlement.jeweller_approved) +
+                            Number(state.settlement.karigar_approved)) as 0 | 1 | 2
+                        }
+                        waitingFor={
+                          state.settlement.jeweller_approved && !state.settlement.karigar_approved ? "you" : undefined
+                        }
                       />
                     </div>
                   </>
                 ) : (
                   <p className="mt-2 text-xs text-[var(--ink-3)]">Being prepared</p>
                 )}
-              </Card>
+              </VaultActionCard>
               {state?.settlement && !state.settlement.karigar_approved && (
                 <>
                   <ReadbackPlayer
@@ -346,26 +603,33 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
                     en={`Week 42 statement: ${formatInr(state.settlement.summary.payable_paise)} payable and ${formatGrams(state.settlement.summary.carried_shortfall_mg)} carried.`}
                     audioFile="S08_settle_bn.mp3"
                   />
-                  <Button
+                  <NeoButton
                     fullWidth
                     size="lg"
-                    className={`h-14 text-base ${cue("S08") && state.settlement.jeweller_approved ? "cue" : ""}`}
-                    isDisabled={pending}
-                    onPress={() => void perform("S08", "karigar")}
+                    variant="paccha"
+                    className={`min-h-[56px] text-base ${cue("S08") && state.settlement.jeweller_approved ? "cue" : ""}`}
+                    disabled={pending}
+                    onClick={() => void perform("S08", "karigar")}
+                    iconLeft={<CheckCircle2 size={18} strokeWidth={2} />}
                     data-testid="phone-approve"
                   >
-                    <CircleCheckFill />
                     <span lang="bn">অনুমোদন</span>
-                    <span className="text-sm font-normal opacity-70">· Approve</span>
-                  </Button>
+                    <span className="ml-1 text-sm font-normal opacity-80">· Approve</span>
+                  </NeoButton>
                 </>
               )}
               {state?.payment && (
-                <Card testId="phone-paid">
-                  <T bn="টাকা এসেছে (নমুনা)" en="Payment received (simulated)" className="text-sm font-semibold text-[var(--ink)]" />
-                  <p className="t-metric mt-2 text-[1.75rem]">{formatInr(state.payment.amount_paise)}</p>
+                <VaultActionCard tone="sealed" testId="phone-paid">
+                  <T
+                    bn="টাকা এসেছে (নমুনা)"
+                    en="Payment received (simulated)"
+                    className="text-sm font-semibold text-[var(--fg)]"
+                  />
+                  <p className="t-metric mt-2 text-[1.6rem] font-bold text-[var(--paccha-text)]">
+                    {formatInr(state.payment.amount_paise)}
+                  </p>
                   <p className="mt-1 text-[11px] text-[var(--ink-3)]">Simulated: no money moves in this demo</p>
-                </Card>
+                </VaultActionCard>
               )}
             </>
           )}
@@ -373,6 +637,44 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
           {screen === "passport" && <PassportPhone followServer={followServer} />}
         </m.div>
       </AnimatePresence>
+
+      {/* 5-Item Bottom Navigation Bar (top spotlight halo pattern) */}
+      <nav
+        aria-label="Karigar phone sections"
+        className="mt-auto grid grid-cols-5 border-t border-[var(--hairline)] bg-[var(--card)]/90 px-1 pt-1 pb-1.5"
+      >
+        {BOTTOM_TABS.map(({ id, label, Icon }) => {
+          const active = screen === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => selectTab(id)}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors ${
+                active ? "text-[var(--fg)]" : "text-[var(--ink-3)] hover:text-[var(--fg-2)]"
+              }`}
+              style={
+                active
+                  ? {
+                      background:
+                        "radial-gradient(ellipse at 50% 0%, color-mix(in oklab, var(--tola-gold) 22%, transparent), transparent 72%)",
+                    }
+                  : undefined
+              }
+            >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-1/2 h-[2px] w-7 -translate-x-1/2 bg-[var(--tola-gold)]"
+                />
+              )}
+              <Icon size={17} strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
+              <span className="text-[10px] leading-none font-semibold lowercase">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
@@ -384,6 +686,7 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
   const [sheet, setSheet] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const queryClient = useQueryClient();
+
   const toggleShare = async (token: string, revoked: boolean) => {
     setRevoking(true);
     try {
@@ -393,35 +696,44 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
       setRevoking(false);
     }
   };
+
   const p = state?.passport;
   const pv = p?.summary ?? state?.passport_preview;
+
   return (
     <div className="relative flex flex-1 flex-col gap-3">
-      <Card testId="phone-passport">
-        <div className="flex items-center gap-2">
-          <Medal width={18} height={18} className="text-[var(--gold-deep,#7a5300)]" />
-          <T bn="আমার কাজের পাসপোর্ট" en="My Work Passport" className="text-sm font-semibold text-[var(--ink)]" />
+      <VaultActionCard tone="gold" testId="phone-passport">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <TolaHallmarkSeal size={28} label="Work Passport seal" />
+            <T bn="আমার কাজের পাসপোর্ট" en="My Work Passport" className="text-sm font-semibold text-[var(--fg)]" />
+          </div>
+          <StatusPill tone="gold">180D</StatusPill>
         </div>
         <p className="mt-3 text-xs text-[var(--ink-3)]">Gold handled, 180 days</p>
-        <Gram mg={pv?.grams_handled_mg ?? 0} size="lg" />
+        <div className="mt-1">
+          <Gram mg={pv?.grams_handled_mg ?? 0} size="lg" />
+        </div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-xl bg-[var(--bg-2)] p-2.5">
-            <p className="text-[var(--ink-3)]">On time</p>
-            <p className="t-metric text-base">
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--card-2)] p-2.5">
+            <p className="text-[11px] text-[var(--ink-3)]">On time</p>
+            <p className="t-metric mt-0.5 text-base font-bold text-[var(--fg)]">
               {pv?.on_time} of {pv?.returned}
             </p>
           </div>
-          <div className="rounded-xl bg-[var(--bg-2)] p-2.5">
-            <p className="text-[var(--ink-3)]">Wastage used</p>
-            <p className="t-metric text-base">{pv?.allowance_used_pct_str}</p>
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--card-2)] p-2.5">
+            <p className="text-[11px] text-[var(--ink-3)]">Wastage used</p>
+            <p className="t-metric mt-0.5 text-base font-bold text-[var(--paccha-text)]">
+              {pv?.allowance_used_pct_str}
+            </p>
           </div>
         </div>
-      </Card>
+      </VaultActionCard>
 
       {p ? (
-        <Card testId="phone-shared">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-            <CircleCheckFill width={16} height={16} className="text-[var(--indigo-700)]" />
+        <VaultActionCard tone={p.revoked ? undefined : "sealed"} testId="phone-shared">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
+            <CheckCircle2 size={16} strokeWidth={2} className="text-[var(--paccha-text)]" aria-hidden="true" />
             Shared with {p.recipient}
           </div>
           {p.revoked ? (
@@ -432,45 +744,52 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
             <p className="mt-1 text-xs text-[var(--ink-3)]">Until 25 Oct · you can take it back any time</p>
           )}
           {p.views > 0 && !p.revoked && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--ink-2)]">
-              <Eye width={12} height={12} /> Opened {p.views} time{p.views > 1 ? "s" : ""}
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--fg-2)]">
+              <Eye size={12} strokeWidth={1.75} aria-hidden="true" /> Opened {p.views} time{p.views > 1 ? "s" : ""}
             </p>
           )}
-          {/* Rafiq can take it back once Meera has looked (after S11), so the story's lender beat stays intact. */}
           {(p.views > 0 || p.revoked) && (
-            <Button
-              size="sm"
-              variant={p.revoked ? "secondary" : "ghost"}
-              className="mt-3 -ml-2"
-              isDisabled={revoking}
-              onPress={() => void toggleShare(p.token, p.revoked)}
-              data-testid={p.revoked ? "phone-share-again" : "phone-share-revoke"}
-            >
-              {p.revoked ? <ArrowUpFromSquare /> : <ArrowRotateLeft />}
-              <span lang="bn">{p.revoked ? "আবার শেয়ার" : "ফিরিয়ে নিন"}</span>
-              <span className="font-normal opacity-70">· {p.revoked ? "Share again" : "Take it back"}</span>
-            </Button>
+            <div className="mt-3">
+              <NeoButton
+                size="sm"
+                variant={p.revoked ? "paccha" : "ghost"}
+                disabled={revoking}
+                onClick={() => void toggleShare(p.token, p.revoked)}
+                iconLeft={
+                  p.revoked ? (
+                    <Share2 size={14} strokeWidth={1.75} />
+                  ) : (
+                    <RotateCcw size={14} strokeWidth={1.75} />
+                  )
+                }
+                data-testid={p.revoked ? "phone-share-again" : "phone-share-revoke"}
+              >
+                <span lang="bn">{p.revoked ? "আবার শেয়ার" : "ফিরিয়ে নিন"}</span>
+                <span className="ml-1 font-normal opacity-80">· {p.revoked ? "Share again" : "Take it back"}</span>
+              </NeoButton>
+            </div>
           )}
-        </Card>
+        </VaultActionCard>
       ) : (
-        <Button
+        <NeoButton
           fullWidth
           size="lg"
-          className={`h-14 ${cue("S10") && !sheet ? "cue" : ""}`}
-          onPress={() => setSheet(true)}
+          variant="paccha"
+          className={`min-h-[56px] ${cue("S10") && !sheet ? "cue" : ""}`}
+          onClick={() => setSheet(true)}
+          iconLeft={<Share2 size={17} strokeWidth={1.75} />}
           data-testid="phone-share-open"
         >
-          <ArrowUpFromSquare />
           <span lang="bn">শেয়ার করুন</span>
-          <span className="text-sm font-normal opacity-70">· Share</span>
-        </Button>
+          <span className="ml-1 text-sm font-normal opacity-80">· Share</span>
+        </NeoButton>
       )}
 
       <AnimatePresence>
         {sheet && !p && (
           <>
             <m.div
-              className="absolute -inset-x-4 -top-24 bottom-[-1rem] bg-[var(--scrim)]"
+              className="absolute -inset-x-4 -top-24 bottom-[-1rem] z-30 bg-[var(--scrim)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -479,7 +798,7 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
             <m.div
               role="dialog"
               aria-label="Share your Work Passport"
-              className="absolute -inset-x-4 bottom-[-1rem] rounded-t-[26px] bg-[var(--card)] p-5 shadow-[var(--shadow-sheet)]"
+              className="absolute -inset-x-4 bottom-[-1rem] z-40 rounded-t-[26px] border-t border-[var(--gold-hairline)] bg-[var(--card)] p-5 shadow-[var(--shadow-sheet)]"
               initial={reduced ? { opacity: 0 } : { y: "100%" }}
               animate={reduced ? { opacity: 1 } : { y: 0 }}
               exit={reduced ? { opacity: 0 } : { y: "100%" }}
@@ -487,17 +806,19 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
               data-testid="share-sheet"
             >
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--hairline-strong)]" />
-              <p className="text-sm font-semibold text-[var(--ink)]">
+              <p className="text-sm font-semibold text-[var(--fg)]">
                 <span lang="bn">কার সাথে শেয়ার করবেন</span> · Share with
               </p>
-              <div className="mt-2 flex items-center gap-3 rounded-2xl border border-[var(--indigo-700)] p-3">
+              <div className="mt-2 flex items-center gap-3 rounded-2xl border border-[var(--gold-hairline)] bg-[var(--card-2)] p-3">
                 <PersonaAvatar archetype="verifier" name="Meera Rao" size="sm" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--ink)]">Meera Rao</p>
-                  <p className="truncate text-[11px] text-[var(--ink-3)]">Sahyadri Co-op Credit Society (fictional)</p>
+                  <p className="text-sm font-semibold text-[var(--fg)]">Meera Rao</p>
+                  <p className="truncate text-[11px] text-[var(--ink-3)]">
+                    Sahyadri Co-op Credit Society (fictional)
+                  </p>
                 </div>
               </div>
-              <p className="mt-3 text-sm font-semibold text-[var(--ink)]">
+              <p className="mt-3 text-sm font-semibold text-[var(--fg)]">
                 <span lang="bn">তিনি যা দেখতে পাবেন</span> · What she can see
               </p>
               <div className="mt-2 flex flex-col gap-1.5">
@@ -508,7 +829,7 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
                   ["বিবাদ · Disputes"],
                 ].map(([s]) => (
                   <Checkbox key={s} defaultSelected isReadOnly variant="secondary">
-                    <Checkbox.Content className="text-xs text-[var(--ink)]">
+                    <Checkbox.Content className="text-xs text-[var(--fg)]">
                       <Checkbox.Control>
                         <Checkbox.Indicator />
                       </Checkbox.Control>
@@ -520,16 +841,18 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
               <p className="mt-3 text-xs text-[var(--ink-3)]">
                 <span lang="bn">৭ দিনের জন্য। যেকোনো সময় ফিরিয়ে নিতে পারেন।</span> · For 7 days, revocable anytime.
               </p>
-              <Button
+              <NeoButton
                 fullWidth
                 size="lg"
-                className={`mt-3 h-12 ${cue("S10") ? "cue" : ""}`}
-                isDisabled={pending}
-                onPress={() => void perform("S10").then(() => setSheet(false))}
+                variant="paccha"
+                className={`mt-3 min-h-[52px] ${cue("S10") ? "cue" : ""}`}
+                disabled={pending}
+                onClick={() => void perform("S10").then(() => setSheet(false))}
                 data-testid="phone-share-confirm"
               >
-                <span lang="bn">৭ দিনের জন্য শেয়ার করুন</span> · Share for 7 days
-              </Button>
+                <span lang="bn">৭ দিনের জন্য শেয়ার করুন</span>
+                <span className="ml-1 font-normal opacity-80">· Share for 7 days</span>
+              </NeoButton>
             </m.div>
           </>
         )}

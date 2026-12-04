@@ -1,131 +1,156 @@
-import { ArrowRight } from "@gravity-ui/icons";
-import { PersonaAvatar, ScaleSourceChip } from "@/components/tola/Avatars";
-import { LinkButton } from "@/components/tola/LinkButton";
+import { ArrowRight, Check, Scale, ShieldCheck } from "lucide-react";
 import { TolaBalanceScene } from "@/components/three/TolaBalanceScene";
+import { CountUp, NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { HeroDevices } from "@/features/landing/HeroDevices";
 import { LedgerTicker } from "@/features/landing/LedgerTicker";
 import { WasmTamperPlayground } from "@/features/landing/WasmTamperPlayground";
 import { LedgerPipelineScrollSection } from "@/motion/gsapChoreography";
 import { MaskHeadline, Reveal, RevealGroup, RevealItem } from "@/motion/primitives";
 
-const STATS = [
-  {
-    figure: "₹4.68 lakh",
-    label: "of 22K gold a karigar carries in one 40 g parcel at Dec 2026 IBJA bullion rates — usually against an unsigned paper parchi",
-  },
-  {
-    figure: "1 g ≈ ₹11,697",
-    label: "value of a single gram of 22K variance argued at month-end — nearly a month of an artisan's household savings",
-  },
-  {
-    figure: "0 of 14 ERPs",
-    label: "give the migrant karigar an uneditable cryptographic copy in his own language or a consented Work Passport",
-  },
-];
+const HARDWARE_SPECS = [
+  { title: "ZPLP-1 mg lock", detail: "integer milligrams" },
+  { title: "Ed25519 strict", detail: "dual hardware keys" },
+  { title: "Rule 55 offline QR", detail: "instant transit pass" },
+] as const;
+
+const JEWELLER_POINTS = [
+  "Sub-10 second ZPLP-1 scale issue with zero typed weights",
+  "Instant offline QR-signed CGST Rule 55 safe-transit pass",
+  "Deterministic weekly variance checks against signed wastage norms",
+] as const;
+
+const KARIGAR_POINTS = [
+  "Spoken readback in Bengali, Hindi, and Kannada before co-signing",
+  "Offline IndexedDB outbox engineered for basement workshops",
+  "Consented, revocable work passport with zero credit score",
+] as const;
 
 export default function Home() {
   return (
     <>
-      <section className="relative overflow-hidden">
+      {/* Screen 1: Hero — fits cleanly inside 1280x800 without scrolling */}
+      <section className="relative overflow-x-clip">
         <div className="arc-light" aria-hidden="true" />
-        <div className="relative mx-auto grid max-w-[1240px] items-center gap-12 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.08fr_1fr] lg:pt-20">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <ScaleSourceChip source="serial" zeroPanVerified />
-              <span className="tabular-gram rounded-full border border-[var(--hairline-strong)] bg-[var(--card)] px-2.5 py-1 text-xs text-[var(--ink-2)]">
-                तोला · তোলা · ತೊಲ
-              </span>
-            </div>
+        <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-10 px-5 pt-8 pb-12 md:px-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12 lg:pt-12 lg:pb-16">
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-medium text-[var(--ink-3)]">
+              stamped class II gold job-work ledger
+            </p>
 
             <MaskHeadline
               as="h1"
-              text="Two signatures on every gram."
-              className="t-hero mt-6 max-w-[12ch] text-[var(--ink)]"
+              text="two signatures on every gram."
+              className="t-hero mt-4 max-w-[11ch] text-[var(--fg)]"
             />
 
-            <Reveal delay={0.2}>
-              <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-[var(--ink-2)]">
-                Weighed on a stamped Class II balance. Spoken back in Bengali, Hindi, Kannada, or Tamil. Signed by both hands, shielded in transit by an instant Rule 55 QR pass.
+            <Reveal delay={0.14}>
+              <p className="mt-5 max-w-[33rem] text-[16px] leading-relaxed text-[var(--fg-2)]">
+                weighed on a stamped balance, spoken in his language, sealed by both.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <LinkButton href="/stage" size="lg" testId="hero-play">
-                  Play the week
-                  <ArrowRight />
-                </LinkButton>
-                <LinkButton href="/jeweller" size="lg" variant="secondary">
-                  Explore as Suresh
-                </LinkButton>
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <NeoButton
+                  href="/stage"
+                  variant="gold"
+                  size="lg"
+                  data-testid="hero-play"
+                  iconRight={<ArrowRight className="size-4" strokeWidth={2} />}
+                >
+                  run 3-min stage
+                </NeoButton>
+                <NeoButton
+                  href="/ledger"
+                  variant="ghost"
+                  size="lg"
+                  iconRight={<ArrowRight className="size-4" strokeWidth={2} />}
+                >
+                  verify a hash chain
+                </NeoButton>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center gap-5 border-t border-[var(--hairline)] pt-5">
-                <PersonaAvatar
-                  archetype="saraf"
-                  name="Suresh Shetty"
-                  nativeName="ಸುರೇಶ್ ಶೆಟ್ಟಿ"
-                  keyFingerprint="8f3a..c9"
-                  haloState="signed"
-                  size="sm"
-                  showMeta
-                />
-                <PersonaAvatar
-                  archetype="karigar"
-                  name="Rafiq Sheikh"
-                  nativeName="রফিক শেখ"
-                  keyFingerprint="4b19..e2"
-                  haloState="signed"
-                  size="sm"
-                  showMeta
-                />
-              </div>
+              <dl className="mt-8 grid grid-cols-1 gap-4 border-t border-[var(--hairline)] pt-5 sm:grid-cols-3">
+                {HARDWARE_SPECS.map((spec) => (
+                  <div key={spec.title} className="min-w-0">
+                    <dt className="font-mono text-[12.5px] font-semibold text-[var(--fg)]">
+                      {spec.title}
+                    </dt>
+                    <dd className="mt-0.5 text-[12px] text-[var(--ink-3)]">{spec.detail}</dd>
+                  </div>
+                ))}
+              </dl>
             </Reveal>
           </div>
 
-          <div className="flex flex-col gap-5">
+          <div className="min-w-0">
             <HeroDevices />
           </div>
         </div>
       </section>
 
-      {/* Screen 2: Real-World Market & Field Reality + Interactive 1-Tola Balance & Prism */}
-      <section className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-          <div>
+      {/* Screen 2: The Weight Truth + 3D Balance */}
+      <section className="mx-auto max-w-[1200px] px-5 py-16 md:px-10 md:py-24">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-medium text-[var(--ink-3)]">the weight truth</p>
             <MaskHeadline
-              text="A one-gram argument costs a month of artisan savings."
-              className="t-section max-w-xl"
+              text="one gram argued costs a month of artisan savings."
+              className="t-h1 mt-3 max-w-xl text-[var(--fg)]"
             />
             <Reveal>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--ink-2)]">
-                Across Avenue Road, Bowbazar, Zaveri Bazaar, and Coimbatore, gold moves on verbal wastage norms and month-end memory. When solder rework, stone weight, or transit checks collide, neither side holds neutral proof.
+              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[var(--fg-2)]">
+                Across Avenue Road, Bowbazar, Zaveri Bazaar, and Coimbatore, bullion moves on unsigned paper slips and month-end memory. Tola locks every parcel directly from the balance in integer milligrams before either hand signs.
               </p>
+
+              <VelvetCard variant="raised" padding="md" className="mt-7">
+                <div className="flex flex-wrap items-baseline justify-between gap-4">
+                  <div className="min-w-0">
+                    <span className="text-xs font-medium text-[var(--ink-3)]">
+                      hardware scale lock
+                    </span>
+                    <p className="t-num-xl mt-1 text-[var(--tola-gold-ink)]">40.000 g</p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <span className="text-xs font-medium text-[var(--ink-3)]">
+                      stored in rust i64
+                    </span>
+                    <p className="mt-1 font-mono text-lg font-bold text-[var(--fg)]">
+                      <CountUp value={40000} suffix=" mg" />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-4 border-t border-[var(--hairline)] pt-4 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <StatusPill tone="sealed">SCALE LOCKED</StatusPill>
+                    <p className="mt-2 text-[13px] leading-relaxed text-[var(--fg-2)]">
+                      RS-232, USB-OTG, BLE, or LiteRT 7-segment display lock. Both parties verify the exact milligram digest.
+                    </p>
+                  </div>
+                  <div className="min-w-0 sm:border-l sm:border-[var(--hairline)] sm:pl-4">
+                    <StatusPill tone="danger">PAPER PARCHI</StatusPill>
+                    <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-3)]">
+                      Verbal wastage norms and editable shop books leave neither side with neutral proof when rework or transit checks hit.
+                    </p>
+                  </div>
+                </div>
+              </VelvetCard>
             </Reveal>
-            <RevealGroup className="mt-8 grid gap-4 sm:grid-cols-3">
-              {STATS.map((s) => (
-                <RevealItem
-                  key={s.figure}
-                  className="rounded-[var(--r-md)] border border-[var(--hairline-strong)] bg-[var(--card)] p-5"
-                >
-                  <p className="tabular-gram text-xl font-semibold text-[var(--ink)]">{s.figure}</p>
-                  <p className="mt-2 text-xs leading-relaxed text-[var(--ink-3)]">{s.label}</p>
-                </RevealItem>
-              ))}
-            </RevealGroup>
           </div>
 
           <TolaBalanceScene />
         </div>
       </section>
 
-      {/* Screen 3: GSAP Choreographed Four-Stage Sovereign Pipeline */}
-      <section className="border-y border-[var(--hairline)] bg-[var(--bg-2)]">
-        <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6">
+      {/* Screen 3: Pipeline Choreography */}
+      <section className="border-y border-[var(--hairline)] bg-[var(--card)]/50">
+        <div className="mx-auto max-w-[1200px] px-5 py-16 md:px-10 md:py-24">
+          <p className="text-[12.5px] font-medium text-[var(--ink-3)]">deterministic pipeline</p>
           <MaskHeadline
-            text="Four deterministic steps. Zero AI math."
-            className="t-section max-w-2xl"
+            text="four sealed steps. zero ai math."
+            className="t-h1 mt-3 max-w-2xl text-[var(--fg)]"
           />
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--ink-2)]">
-            Every milligram, fineness point, wastage allowance, and GST rupee is computed in Rust integer arithmetic; Google ADK and Sarvam handle multilingual speech and neutral variance mediation behind human confirmation.
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--fg-2)]">
+            Every milligram, fineness point, wastage allowance, and GST rupee is computed in Rust integer arithmetic. Google ADK and Sarvam handle multilingual readback and neutral variance mediation behind human confirmation.
           </p>
           <div className="mt-10">
             <LedgerPipelineScrollSection />
@@ -133,66 +158,138 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Screen 4: Live Ledger Ticker + Client-Side Rust WASM Tamper Simulator */}
-      <section className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6">
+      {/* Screen 4: Live Browser Rust WASM Tamper Playground + Live Chain Ticker */}
+      <section className="mx-auto max-w-[1200px] px-5 py-16 md:px-10 md:py-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <MaskHeadline text="Every line, signed twice, verified in your browser." className="t-section" />
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-medium text-[var(--ink-3)]">browser verification</p>
+            <MaskHeadline
+              text="every line, signed twice, verified locally."
+              className="t-h1 mt-3 text-[var(--fg)]"
+            />
           </div>
-          <LinkButton href="/ledger" variant="secondary">
-            Open full chain verifier
-            <ArrowRight />
-          </LinkButton>
+          <NeoButton
+            href="/ledger"
+            variant="ghost"
+            size="md"
+            iconRight={<ArrowRight className="size-4" strokeWidth={2} />}
+          >
+            open chain verifier
+          </NeoButton>
         </div>
 
         <Reveal className="mt-8">
           <WasmTamperPlayground />
         </Reveal>
 
-        <Reveal className="mt-6">
+        <Reveal className="mt-5">
           <LedgerTicker />
         </Reveal>
       </section>
 
-      {/* Screen 5: Dual Value Proposition */}
-      <section className="mx-auto max-w-[1240px] px-4 pb-24 sm:px-6">
+      {/* Screen 5: Two Roles, One Ledger (Asymmetric 2-column — never 3 equal cards) */}
+      <section className="mx-auto max-w-[1200px] px-5 pb-24 md:px-10">
+        <p className="text-[12.5px] font-medium text-[var(--ink-3)]">two roles, one ledger</p>
         <MaskHeadline
-          text="Transit & dispute shield for the shop. Formal credit proof for the karigar."
-          className="t-section max-w-3xl"
+          text="transit shield for the shop. work proof for the bench."
+          className="t-h1 mt-3 max-w-3xl text-[var(--fg)]"
         />
-        <RevealGroup className="mt-10 grid gap-5 md:grid-cols-2">
-          <RevealItem className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-7">
-            <PersonaAvatar archetype="saraf" name="Suresh Shetty · Shetty Jewellers" haloState="signed" showMeta />
-            <h3 className="t-card mt-5">Ten seconds at the scale. Zero Saturday arguments.</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--ink-3)]">
-              Every issue prints a QR-signed CGST Rule 55 Safe-Transit Pass, checks weekly variance against signed norms (PercentOfGross, ExtraTouchPpt, SetharamInKind), and prepares CA-ready SAC 9988 / unregistered job-work vouchers.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <LinkButton href="/jeweller" variant="secondary">
-                Open Jeweller Console
-                <ArrowRight />
-              </LinkButton>
-              <LinkButton href="/transit/TP-SHETTY-ORD14-DEMO" variant="ghost">
-                Inspect Rule 55 Transit Pass
-              </LinkButton>
-            </div>
+
+        <RevealGroup className="mt-10 grid gap-6 md:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+          <RevealItem className="min-w-0">
+            <VelvetCard variant="gold" padding="lg" className="flex h-full flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--tola-gold-ink)]">
+                    <Scale className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                    <span>for the jeweller counter</span>
+                  </span>
+                  <StatusPill tone="gold">MERCHANT</StatusPill>
+                </div>
+
+                <h3 className="t-h2 mt-4 text-[var(--fg)]">
+                  ten seconds at the scale. zero saturday arguments.
+                </h3>
+
+                <ul className="mt-5 flex flex-col gap-3">
+                  {JEWELLER_POINTS.map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-2.5 text-[14px] leading-relaxed text-[var(--fg-2)]"
+                    >
+                      <Check
+                        className="mt-1 size-4 shrink-0 text-[var(--tola-gold-ink)]"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <NeoButton
+                  href="/jeweller"
+                  variant="gold"
+                  size="md"
+                  iconRight={<ArrowRight className="size-4" strokeWidth={2} />}
+                >
+                  open merchant console
+                </NeoButton>
+                <NeoButton href="/transit/TP-SHETTY-ORD14-DEMO" variant="ghost" size="md">
+                  inspect transit pass
+                </NeoButton>
+              </div>
+            </VelvetCard>
           </RevealItem>
 
-          <RevealItem className="rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-7">
-            <PersonaAvatar archetype="karigar" name="Rafiq Sheikh · रफ़ीक़ · রফিক" haloState="signed" showMeta />
-            <h3 className="t-card mt-5">Spoken in Bengali. Accepted by co-operative banks.</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--ink-3)]">
-              Rafiq hears every gram in his own language, holds an uneditable mirror across all three shops he serves, and shares a consented, revocable Work Passport toward 5% PM Vishwakarma credit.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <LinkButton href="/karigar" variant="secondary">
-                Open Karigar Mirror
-                <ArrowRight />
-              </LinkButton>
-              <LinkButton href="/karigar/passport" variant="ghost">
-                Build Work Passport
-              </LinkButton>
-            </div>
+          <RevealItem className="min-w-0">
+            <VelvetCard variant="raised" padding="lg" className="flex h-full flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--paccha-text)]">
+                    <ShieldCheck className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                    <span>for the karigar bench</span>
+                  </span>
+                  <StatusPill tone="sealed">ARTISAN</StatusPill>
+                </div>
+
+                <h3 className="t-h2 mt-4 text-[var(--fg)]">
+                  spoken in his language. held in his hand.
+                </h3>
+
+                <ul className="mt-5 flex flex-col gap-3">
+                  {KARIGAR_POINTS.map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-2.5 text-[14px] leading-relaxed text-[var(--fg-2)]"
+                    >
+                      <Check
+                        className="mt-1 size-4 shrink-0 text-[var(--paccha-text)]"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <NeoButton
+                  href="/karigar"
+                  variant="paccha"
+                  size="md"
+                  iconRight={<ArrowRight className="size-4" strokeWidth={2} />}
+                >
+                  open karigar app
+                </NeoButton>
+                <NeoButton href="/karigar/passport" variant="ghost" size="md">
+                  build work passport
+                </NeoButton>
+              </div>
+            </VelvetCard>
           </RevealItem>
         </RevealGroup>
       </section>

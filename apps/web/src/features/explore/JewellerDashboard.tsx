@@ -1,24 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import NextLink from "next/link";
-import { Chip, Spinner, Table } from "@heroui/react";
-import { ArrowRight, CircleCheckFill, Clock, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
+import { Spinner } from "@heroui/react";
+import { ArrowRight, CircleCheckFill, Clock, ScalesBalanced, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
 import { PersonaAvatar } from "@/components/tola/Avatars";
 import { Gram } from "@/components/tola/Gram";
-import { LinkButton } from "@/components/tola/LinkButton";
+import { ListGroup, ListRow, NeoButton, SlantedTabs, StatusPill, VelvetCard, type StatusPillTone } from "@/components/ui";
 import { useStoryState } from "@/features/story/useStory";
-import { formatGrams, formatInr } from "@/lib/units";
+import { fineMg, formatGrams, formatInr } from "@/lib/units";
 
-const STATUS: Record<string, { label: string; tone: "default" | "warning" | "danger" | "success" | "accent" }> = {
-  ISSUED: { label: "Waiting for karigar's yes", tone: "warning" },
-  IN_PROGRESS: { label: "With karigar", tone: "default" },
-  RETURNED: { label: "Returned", tone: "accent" },
+const STATUS: Record<string, { label: string; tone: StatusPillTone }> = {
+  ISSUED: { label: "Awaiting yes", tone: "live" },
+  IN_PROGRESS: { label: "With karigar", tone: "neutral" },
+  RETURNED: { label: "Returned", tone: "assay" },
   FLAGGED: { label: "Over norm", tone: "danger" },
   DISPUTED: { label: "Open dispute", tone: "danger" },
-  RECONCILED: { label: "Agreed", tone: "success" },
-  SETTLED: { label: "Settled", tone: "success" },
-  DRAFT: { label: "Draft", tone: "default" },
+  RECONCILED: { label: "Agreed", tone: "sealed" },
+  SETTLED: { label: "Settled", tone: "sealed" },
+  DRAFT: { label: "Draft", tone: "neutral" },
 };
 
 const KARIGAR_NAME: Record<string, string> = {
@@ -49,23 +48,35 @@ interface ScaleDeviceDto {
   for_trade: boolean;
 }
 
-function StatusChip({ status }: { status: string }) {
-  const s = STATUS[status] ?? { label: status, tone: "default" as const };
+type OrderTab = "all" | "awaiting" | "sealed";
+
+function OrderStatusPill({ status, className }: { status: string; className?: string }) {
+  const s = STATUS[status] ?? { label: status, tone: "neutral" as const };
   return (
-    <Chip size="sm" variant="soft" color={s.tone}>
-      {s.tone === "danger" ? <TriangleExclamationFill width={12} height={12} /> : s.tone === "success" ? <CircleCheckFill width={12} height={12} /> : s.tone === "warning" ? <Clock width={12} height={12} /> : null}
-      <Chip.Label>{s.label}</Chip.Label>
-    </Chip>
+    <StatusPill tone={s.tone} className={className}>
+      {s.tone === "danger" ? (
+        <TriangleExclamationFill width={11} height={11} className="mr-1 inline-block align-[-1px]" aria-hidden="true" />
+      ) : s.tone === "sealed" ? (
+        <CircleCheckFill width={11} height={11} className="mr-1 inline-block align-[-1px]" aria-hidden="true" />
+      ) : s.tone === "live" ? (
+        <Clock width={11} height={11} className="mr-1 inline-block align-[-1px]" aria-hidden="true" />
+      ) : null}
+      {s.label}
+    </StatusPill>
   );
 }
 
 const pct = (bp: number) => `${Math.floor(bp / 100)}.${String(bp % 100).padStart(2, "0")}%`;
 
-/** /jeweller (F-13): Suresh's live workshop counter console with operational flows & Legal Metrology status. */
+const isAwaitingStatus = (status: string) =>
+  status === "ISSUED" || status === "DRAFT" || status === "FLAGGED" || status === "DISPUTED";
+
+/** /jeweller (F-13): Suresh's live Merchant Vault Cockpit with Hero Bullion Summary & SlantedTabs drawer. */
 export function JewellerDashboard() {
   const { data: s } = useStoryState(true);
   const [liveOrders, setLiveOrders] = useState<ApiOrder[] | null>(null);
   const [devices, setDevices] = useState<ScaleDeviceDto[]>([]);
+  const [activeTab, setActiveTab] = useState<OrderTab>("all");
 
   useEffect(() => {
     fetch("/v1/orders")
@@ -89,60 +100,106 @@ export function JewellerDashboard() {
       </div>
     );
   }
+
   const flags = s.karigars.flatMap((k) => k.flagged);
-  const orders: ApiOrder[] =
+  const totalOpenMg = s.karigars.reduce((acc, k) => acc + k.open_mg, 0);
+  const totalCarriedMg = s.karigars.reduce((acc, k) => acc + k.carried_mg, 0);
+  const orders: ApiOrder[] = (
     liveOrders ??
-    s.orders
-      .filter((o) => o.code !== "#11")
-      .map((o) => ({
-        id: o.id,
-        code: o.code,
-        title: o.title,
-        karigar_id: o.karigar_id,
-        karigar_name: KARIGAR_NAME[o.karigar_id] ?? o.karigar_id,
-        issued_gold_mg: o.issued_mg,
-        returned_total_mg: o.returned_total_mg,
-        norm_bp: o.norm_bp,
-        status: o.status,
-        due_date: o.due_date,
-      }));
+    s.orders.map((o) => ({
+      id: o.id,
+      code: o.code,
+      title: o.title,
+      karigar_id: o.karigar_id,
+      karigar_name: KARIGAR_NAME[o.karigar_id] ?? o.karigar_id,
+      issued_gold_mg: o.issued_mg,
+      returned_total_mg: o.returned_total_mg,
+      norm_bp: o.norm_bp,
+      status: o.status,
+      due_date: o.due_date,
+    }))
+  ).filter((o) => o.code !== "#11");
+
+  const awaitingOrders = orders.filter((o) => isAwaitingStatus(o.status));
+  const sealedOrders = orders.filter((o) => !isAwaitingStatus(o.status));
+  const visibleOrders =
+    activeTab === "awaiting" ? awaitingOrders : activeTab === "sealed" ? sealedOrders : orders;
+
   const primaryScale = devices.find((d) => d.for_trade);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="t-section">Week 42 at the counter</h1>
-          <p className="mt-1.5 text-sm text-[var(--ink-3)]">
-            Suresh Shetty · Shetty Jewellers, Avenue Road · {s.done.length} of 13 beats signed
-          </p>
-          {primaryScale && (
-            <p className="mt-2 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--variance-ok)]">
-              <ShieldCheck width={14} height={14} />
-              Legal Metrology {primaryScale.accuracy_class}: {primaryScale.verification_cert_ref} (valid until {primaryScale.verified_until})
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10">
+      {/* Hero Bullion Vault Summary */}
+      <VelvetCard variant="gold" padding="md" className="overflow-clip sm:p-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+          <div className="min-w-0 lg:flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="eyebrow">Shetty Jewellers · Avenue Road · Week 42</span>
+              <StatusPill tone="gold">{s.done.length} / 13 beats signed</StatusPill>
+            </div>
+            <h1 className="t-section mt-3 text-[var(--fg)]">Week 42 at the counter</h1>
+            <p className="mt-1.5 text-sm text-[var(--ink-3)]">
+              Suresh Shetty · Dual-signed integer-milligram bullion vault
             </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <LinkButton href="/jeweller/issue" variant="primary" testId="dash-issue">
-            Issue gold
-          </LinkButton>
-          <LinkButton href="/jeweller/returns" variant="secondary" testId="dash-returns">
-            Record return
-          </LinkButton>
-          <LinkButton href="/jeweller/reconcile" variant="secondary" testId="dash-reconcile">
-            Reconcile & ADK
-          </LinkButton>
-          <LinkButton href="/ledger" variant="ghost">
-            Verify chain
-            <ArrowRight />
-          </LinkButton>
-        </div>
-      </div>
+            {primaryScale && (
+              <div className="mt-3">
+                <StatusPill
+                  tone="sealed"
+                  multiline
+                  className="rounded-[10px] text-left leading-snug tracking-[0.06em]"
+                >
+                  <ShieldCheck width={12} height={12} className="mr-1.5 inline-block shrink-0 align-[-2px]" aria-hidden="true" />
+                  Legal Metrology {primaryScale.accuracy_class}: {primaryScale.verification_cert_ref} · valid until{" "}
+                  {primaryScale.verified_until}
+                </StatusPill>
+              </div>
+            )}
+          </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <div className="w-full border-t border-[var(--hairline)] pt-4 lg:w-auto lg:min-w-[220px] lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+            <p className="eyebrow">Gold out with karigars</p>
+            <p className="t-num-xl mt-2 font-mono text-[var(--tola-gold-ink)]" title="Computed by ledger-core, not AI">
+              {formatGrams(totalOpenMg, false)}
+              <span className="ml-1.5 text-[0.42em] font-semibold text-[var(--ink-3)]">g</span>
+            </p>
+            <p className="num mt-1.5 font-mono text-xs text-[var(--fg-2)]">
+              {formatGrams(fineMg(totalOpenMg, 916), false)} g fine (916 ppt)
+              {totalCarriedMg > 0 ? ` · +${formatGrams(totalCarriedMg)} carried` : ""}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-[var(--hairline)] pt-5 sm:gap-3">
+          <NeoButton href="/jeweller/issue" variant="gold" size="md" data-testid="dash-issue">
+            Issue gold
+          </NeoButton>
+          <NeoButton href="/jeweller/returns" variant="white" size="md" data-testid="dash-returns">
+            Receive return
+          </NeoButton>
+          <NeoButton href="/jeweller/reconcile" variant="ghost" size="md" data-testid="dash-reconcile">
+            Reconcile week
+          </NeoButton>
+          <NeoButton
+            href="/ledger"
+            variant="ghost"
+            size="sm"
+            className="sm:ml-auto"
+            iconRight={<ArrowRight width={14} height={14} />}
+          >
+            Verify chain
+          </NeoButton>
+        </div>
+      </VelvetCard>
+
+      {/* Karigar Balance Cards */}
+      <div className="mt-7 grid gap-4 md:grid-cols-3">
         {s.karigars.map((k) => (
-          <div key={k.id} className={`rounded-[var(--r-lg)] border bg-[var(--card)] p-5 ${k.flagged.length ? "border-[var(--gold-line)]" : "border-[var(--hairline-strong)]"}`}>
+          <VelvetCard
+            key={k.id}
+            variant={k.flagged.length ? "gold" : "raised"}
+            padding="md"
+            className="flex min-w-0 flex-col"
+          >
             <div className="flex items-center gap-3">
               <PersonaAvatar
                 archetype="karigar"
@@ -150,99 +207,118 @@ export function JewellerDashboard() {
                 haloState={k.flagged.length ? "idle" : "signed"}
                 size="sm"
               />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[var(--ink)]">{k.name}</p>
-                <p className="text-xs text-[var(--ink-3)]">{k.orders_this_week} {k.orders_this_week === 1 ? "order" : "orders"} on the ledger</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-[var(--fg)]">{k.name}</p>
+                <p className="text-xs text-[var(--ink-3)]">
+                  {k.orders_this_week} {k.orders_this_week === 1 ? "order" : "orders"} on the ledger
+                </p>
               </div>
             </div>
-            <p className="mt-5 text-xs text-[var(--ink-3)]">Gold with him on open orders</p>
-            <Gram mg={k.open_mg} size="lg" fine={916} />
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <p className="eyebrow mt-5">Gold with him on open orders</p>
+            <div className="mt-1.5">
+              <Gram mg={k.open_mg} size="lg" fine={916} />
+            </div>
+            <div className="mt-4 flex flex-wrap gap-1.5 pt-1">
               {k.open_orders.map((c) => (
-                <Chip key={c} size="sm" variant="secondary">
-                  <Chip.Label>{c}</Chip.Label>
-                </Chip>
+                <StatusPill key={c} tone="neutral">
+                  {c}
+                </StatusPill>
               ))}
               {k.carried_mg > 0 && (
-                <Chip size="sm" variant="soft" color="warning">
-                  <Chip.Label>+ {formatGrams(k.carried_mg)} carried</Chip.Label>
-                </Chip>
+                <StatusPill tone="live">+ {formatGrams(k.carried_mg)} carried</StatusPill>
               )}
               {k.flagged.length > 0 && (
-                <Chip size="sm" variant="soft" color="danger">
-                  <Chip.Label>Flag on {k.flagged.join(", ")}</Chip.Label>
-                </Chip>
+                <StatusPill tone="danger">Flag on {k.flagged.join(", ")}</StatusPill>
               )}
             </div>
-          </div>
+          </VelvetCard>
         ))}
       </div>
 
-      <div className="mt-10 flex items-end justify-between gap-3">
-        <h2 className="t-card">Orders</h2>
-        <span className="text-xs text-[var(--ink-3)]">{flags.length ? `${flags.length} flagged` : "No open flags"}</span>
-      </div>
-      <Table className="mt-3">
-        <Table.ScrollContainer>
-          <Table.Content aria-label="Orders this week">
-            <Table.Header>
-              <Table.Column isRowHeader>Order</Table.Column>
-              <Table.Column>Karigar</Table.Column>
-              <Table.Column>Issued</Table.Column>
-              <Table.Column>Returned</Table.Column>
-              <Table.Column>Norm</Table.Column>
-              <Table.Column>Status</Table.Column>
-              <Table.Column>
-                <span className="sr-only">Open</span>
-              </Table.Column>
-            </Table.Header>
-            <Table.Body>
-              {orders
-                .filter((o) => o.code !== "#11")
-                .map((o) => (
-                  <Table.Row key={o.id} id={o.id}>
-                    <Table.Cell>
-                      <p className="font-semibold text-[var(--ink)]">{o.code}</p>
-                      <p className="text-xs text-[var(--ink-3)]">{o.title}</p>
-                    </Table.Cell>
-                    <Table.Cell>{o.karigar_name || KARIGAR_NAME[o.karigar_id] || o.karigar_id}</Table.Cell>
-                    <Table.Cell>
-                      <Gram mg={o.issued_gold_mg} size="sm" />
-                    </Table.Cell>
-                    <Table.Cell>
-                      {o.returned_total_mg !== null ? <Gram mg={o.returned_total_mg} size="sm" /> : <span className="text-xs text-[var(--ink-3)]">Due {o.due_date.slice(8)} Oct</span>}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <span className="font-mono text-xs">{pct(o.norm_bp)}</span>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <StatusChip status={o.status} />
-                    </Table.Cell>
-                    <Table.Cell>
-                      <NextLink href={`/orders/${o.code.slice(1)}`} className="text-sm font-medium text-[var(--link)] hover:underline">
-                        Open
-                      </NextLink>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-            </Table.Body>
-          </Table.Content>
-        </Table.ScrollContainer>
-      </Table>
+      {/* Orders Ledger Folder-Tab Drawer */}
+      <section className="mt-10" aria-label="Orders ledger">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">Dual-signed workshop book</p>
+            <h2 className="t-h2 mt-1 text-[var(--fg)]">Orders</h2>
+          </div>
+          <StatusPill tone={flags.length ? "danger" : "sealed"}>
+            {flags.length ? `${flags.length} flagged` : "No open flags"}
+          </StatusPill>
+        </div>
+
+        <div className="mt-4">
+          <SlantedTabs<OrderTab>
+            ariaLabel="Filter orders"
+            value={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { id: "all", label: "ALL ORDERS", count: orders.length },
+              { id: "awaiting", label: "AWAITING CO-SIGN", count: awaitingOrders.length },
+              { id: "sealed", label: "SEALED", count: sealedOrders.length },
+            ]}
+          />
+          <ListGroup className="rounded-tl-none border-t-0">
+            {visibleOrders.length === 0 ? (
+              <div className="px-5 py-8 text-center text-sm text-[var(--ink-3)]">
+                No orders in this drawer right now.
+              </div>
+            ) : (
+              visibleOrders.map((o) => {
+                const statusInfo = STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
+                const returnedText =
+                  o.returned_total_mg !== null
+                    ? `Returned ${formatGrams(o.returned_total_mg)}`
+                    : `Due ${o.due_date.slice(8)} Oct`;
+                return (
+                  <ListRow
+                    key={o.id}
+                    href={`/orders/${o.code.slice(1)}`}
+                    icon={<ScalesBalanced width={18} height={18} />}
+                    title={`${o.code} · ${o.title}`}
+                    subtitle={`${o.karigar_name || KARIGAR_NAME[o.karigar_id] || o.karigar_id} · Norm ${pct(o.norm_bp)} · ${returnedText}`}
+                    value={formatGrams(o.issued_gold_mg)}
+                    delta={statusInfo.label}
+                    deltaTone={
+                      statusInfo.tone === "danger"
+                        ? "danger"
+                        : statusInfo.tone === "live"
+                          ? "warn"
+                          : statusInfo.tone === "sealed"
+                            ? "paccha"
+                            : "neutral"
+                    }
+                    status={<OrderStatusPill status={o.status} className="hidden sm:inline-flex" />}
+                  />
+                );
+              })
+            )}
+          </ListGroup>
+        </div>
+      </section>
 
       {s.settlement && (
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[var(--r-lg)] border border-[var(--hairline-strong)] bg-[var(--card)] p-5">
+        <VelvetCard
+          variant="raised"
+          padding="md"
+          className="mt-8 flex flex-wrap items-center justify-between gap-4"
+        >
           <div>
-            <p className="t-label">Week 42 settlement · Rafiq</p>
-            <p className="mt-1 text-sm text-[var(--ink-2)]">
-              Payable {formatInr(s.settlement.summary.payable_paise)} · {s.settlement.sealed ? "both approved" : "waiting for approvals"}
+            <p className="eyebrow">Week 42 settlement · Rafiq</p>
+            <p className="mt-1.5 text-sm font-medium text-[var(--fg-2)]">
+              Payable <span className="num font-mono font-bold text-[var(--tola-gold-ink)]">{formatInr(s.settlement.summary.payable_paise)}</span> ·{" "}
+              {s.settlement.sealed ? "both approved" : "waiting for approvals"}
             </p>
           </div>
-          <LinkButton href={`/settlements/${s.settlement.id}`} variant="secondary">
+          <NeoButton
+            href={`/settlements/${s.settlement.id}`}
+            variant="white"
+            size="sm"
+            iconRight={<ArrowRight width={14} height={14} />}
+          >
             Open statement
-            <ArrowRight />
-          </LinkButton>
-        </div>
+          </NeoButton>
+        </VelvetCard>
       )}
     </div>
   );

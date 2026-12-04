@@ -1,358 +1,532 @@
 /*
- * Tola Design Tokens — GOAT v2.0 ("Gold is Light, Never Yellow Fill")
- * Worlds:
- *   - Light: "Counter Alabaster" (#fcfcfc canvas, #ffffff surface, #141414 ink, #7a5208 gold-ink 6.91:1, #4658c8 indigo 6.1:1)
- *   - Dark:  "Hallmark Obsidian" (#0b0c0f furnace slate, #13151b card, rgba(255,255,255,0.08) top-edge catch, #f5c66b 24K gold)
+ * Tola Design Tokens — CRED-NeoPOP Dark Vault + Alabaster Vault Dual-Theme System
+ * Single source of truth for Tola core tokens, HeroUI v3 bridges, and shadcn companion tokens.
+ * Philosophy: "Actions are sharp (0px NeoPOP), containers are soft (24px Velvet)."
  *
- * Import order (src/styles/index.css): tailwindcss -> @heroui/styles -> tokens.css -> base/light/surfaces/heroui/a11y/animations.
+ * Default World: Dark Vault (#0d0d0f canvas, #141417 VelvetCard, #e5bc5b 24K Gold, #e5fe40 Neo Paccha)
+ * Light World:   Alabaster Vault (#f6f4ef canvas, #ffffff surface, #111114 ink, WCAG 2.2 AA verified)
  */
+
 :root,
-.light,
-[data-theme="light"] {
+html.dark,
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---------- CRED-NeoPOP Core Dark Vault Palette ---------- */
+  --pop-void: #09090b;
+  --pop-black: #0d0d0f;
+  --bg: #0d0d0f;
+  --card: #141417;
+  --card-2: #1c1c21;
+  --card-3: #26262c;
+  --pop-border: #3f3f46;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --top-edge-catch: rgba(255, 255, 255, 0.06);
+
+  /* High-contrast text & muted surface separation */
+  --fg: #ffffff;
+  --fg-2: #d4d4d8;
+  --ink-muted: #8e8e98;
+  --surface-muted: #1c1c21;
+  --muted: var(--ink-muted);
+  --muted-foreground: var(--ink-muted);
+  --dim: #52525b;
+
+  /* ---------- Tola Sovereign Accents ---------- */
+  --tola-gold: #e5bc5b;
+  --tola-gold-hi: #f2d27a;
+  --tola-gold-deep: #d4af37;
+  --tola-gold-ink: #e5bc5b;
+  --tola-gold-border: #b58e2a;
+  --tola-gold-shadow: #735812;
+  --gold-bg: rgba(229, 188, 91, 0.10);
+
+  --neo-paccha: #e5fe40;
+  --paccha-ink: #0d0d0f;
+  --paccha-text: #e5fe40;
+  --paccha-border: #9fb21f;
+  --paccha-shadow: #728014;
+  --vault-bg: rgba(229, 254, 64, 0.10);
+
+  --neo-white-bg: #ffffff;
+  --neo-white-fg: #0d0d0f;
+  --neo-white-border: #bdbdbd;
+  --neo-white-shadow: #8a8a94;
+  --pop-white: var(--neo-white-bg);
+  --pop-white-border: var(--neo-white-border);
+  --pop-white-shadow: var(--neo-white-shadow);
+
+  --orange-sunshine: #ff914d;
+  --freeze-bg: rgba(255, 145, 77, 0.12);
+
+  --danger: #ff5a5a;
+  --danger-text: #ff7070;
+  --danger-border: #b91c1c;
+  --danger-shadow: #7f1d1d;
+  --danger-bg: rgba(255, 90, 90, 0.12);
+
+  --assay-blue: #7cc4ff;
+  --assay-bg: rgba(124, 196, 255, 0.12);
+
+  --surface-glass: rgba(20, 20, 23, 0.76);
+  --nav: rgba(13, 13, 15, 0.84);
+  --scrim: rgba(0, 0, 0, 0.72);
+
+  /* Approved architectural slabs */
+  --slab-light: linear-gradient(180deg, #2a2a30 0%, #141417 55%, #09090b 100%);
+  --slab-warm: linear-gradient(180deg, #b07a4a 0%, #5a3a22 60%, #1a120c 100%);
+  --slab-cool: linear-gradient(180deg, #9fc3d6 0%, #3d5866 60%, #10181c 100%);
+
+  /* ---------- Legacy Tola Aliases (Dark Vault Mapped, WCAG 2.2 AA) ---------- */
+  --bg-2: var(--card);
+  --bg-3: var(--card-2);
+  --bg-4: var(--card-3);
+  --ink: var(--fg);
+  --ink-2: var(--fg-2);
+  --ink-3: var(--ink-muted);
+  --ink-4: var(--ink-muted);
+  --slate: #ffffff;
+  --slate-800: #26262c;
+  --slate-950: #09090b;
+
+  --ember: var(--orange-sunshine);
+  --arc-ember: var(--orange-sunshine);
+  --orange: var(--orange-sunshine);
+  --amber: #f5c66b;
+  --gold: var(--tola-gold);
+  --gold-deep: var(--tola-gold);
+  --peri: var(--assay-blue);
+  --mist: #141417;
+
+  --gold-50: rgba(229, 188, 91, 0.08);
+  --gold-100: rgba(229, 188, 91, 0.16);
+  --gold-200: rgba(229, 188, 91, 0.30);
+  --gold-300: var(--tola-gold-hi);
+  --gold-400: var(--tola-gold);
+  --gold-500: var(--tola-gold-deep);
+  --gold-600: var(--tola-gold);
+  --gold-700: #f5d888;
+  --gold-800: #fae5a8;
+  --gold-900: #fff2cc;
+  --gold-tint: rgba(229, 188, 91, 0.10);
+  --gold-line: var(--tola-gold-border);
+  --gold-halo: rgba(229, 188, 91, 0.24);
+
+  /* Remapped legacy indigo tokens -> accessible 24K Gold / Neo Paccha in Dark Vault */
+  --indigo-50: rgba(229, 188, 91, 0.08);
+  --indigo-100: rgba(229, 188, 91, 0.18);
+  --indigo-200: rgba(229, 188, 91, 0.32);
+  --indigo-300: var(--tola-gold-border);
+  --indigo-400: var(--tola-gold-deep);
+  --indigo-500: var(--tola-gold);
+  --indigo-600: var(--tola-gold);
+  --indigo-700: var(--tola-gold);
+  --indigo-800: var(--neo-paccha);
+  --indigo-900: #f5ffaa;
+
+  /* Supporting semantic ramps (WCAG AA on #141417 & #1c1c21) */
+  --green-50: rgba(229, 254, 64, 0.09);
+  --green-200: rgba(229, 254, 64, 0.28);
+  --green-600: var(--neo-paccha);
+  --emerald-400: var(--neo-paccha);
+  --red-50: rgba(255, 90, 90, 0.12);
+  --red-200: rgba(255, 90, 90, 0.34);
+  --red-600: var(--danger-text);
+  --pink-50: rgba(255, 145, 77, 0.10);
+  --pink-200: rgba(255, 145, 77, 0.32);
+  --pink-600: #ff9c66;
+  --yellow-50: rgba(229, 188, 91, 0.10);
+  --yellow-200: rgba(229, 188, 91, 0.32);
+  --yellow-700: var(--tola-gold-hi);
+  --orange-50: rgba(255, 145, 77, 0.12);
+  --orange-200: rgba(255, 145, 77, 0.34);
+  --orange-700: #ffa06b;
+
+  /* Surface & Border Aliases */
+  --bg-base: var(--pop-black);
+  --bg-surface: var(--card);
+  --surface-elevated: var(--card-2);
+  --bg-elevated: var(--card-2);
+  --bg-glass: var(--surface-glass);
+  --surface-raised: var(--card-2);
+  --surface-sunken: var(--pop-void);
+  --text-primary: var(--fg);
+  --text-secondary: var(--fg-2);
+  --text-muted: var(--ink-muted);
+  --text-on-gold: #0d0d0f;
+  --border-subtle: var(--hairline);
+  --border-strong: var(--pop-border);
+  --border-gold: var(--tola-gold-border);
+  --gold-hairline: rgba(229, 188, 91, 0.28);
+
+  /* Ledger Semantics */
+  --tick-pending: var(--ink-muted);
+  --tick-pending-bg: var(--card-2);
+  --tick-signed: var(--tola-gold);
+  --tick-sealed: var(--neo-paccha);
+  --tick-sealed-bg: var(--vault-bg);
+  --chain-link: var(--tola-gold);
+  --chain-broken: var(--danger-text);
+  --chain-broken-bg: var(--danger-bg);
+  --variance-ok: var(--neo-paccha);
+  --variance-flag: var(--orange-sunshine);
+  --variance-flag-bg: var(--freeze-bg);
+  --dispute-open: var(--danger-text);
+  --dispute-open-bg: var(--danger-bg);
+  --simulated: var(--tola-gold);
+  --simulated-bg: var(--gold-bg);
+  --ok: var(--neo-paccha);
+  --warn: var(--orange-sunshine);
+
+  /* Elevation & Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --shadow-card: inset 0 1px 0 var(--top-edge-catch), 0 8px 28px -10px rgba(0, 0, 0, 0.72);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 36px -12px rgba(0, 0, 0, 0.82);
+  --shadow-surface: inset 0 1px 0 var(--top-edge-catch), 0 28px 64px -28px rgba(0, 0, 0, 0.85);
+  --shadow-device: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 40px 90px -24px rgba(0, 0, 0, 0.92);
+  --shadow-sheet: 0 -1px 0 var(--hairline-strong), 0 -24px 64px -24px rgba(0, 0, 0, 0.86);
+  --shadow-gold: 5px 5px 0 0 var(--tola-gold-shadow);
+
+  /* Radii & Grease-Proof Touch Targets */
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+  --r-pill: 9999px;
+  --r-device: 52px;
+  --tap-min: 44px;
+  --tap-karigar: 56px;
+  --tap-pin-pad: 64px;
+
+  /* ---------- HeroUI v3 Bridge Variables ---------- */
+  --background: var(--pop-black);
+  --foreground: var(--fg);
+  --surface: var(--card);
+  --surface-foreground: var(--fg);
+  --surface-secondary: var(--card-2);
+  --surface-secondary-foreground: var(--fg);
+  --surface-tertiary: var(--card-3);
+  --surface-tertiary-foreground: var(--fg);
+  --overlay: var(--card-2);
+  --overlay-foreground: var(--fg);
+  --default: var(--card-3);
+  --default-hover: #303038;
+  --default-foreground: var(--fg);
+  --field-background: var(--card-2);
+  --field-foreground: var(--fg);
+  --accent: var(--tola-gold);
+  --accent-foreground: #0d0d0f;
+  --success: var(--neo-paccha);
+  --success-foreground: #0d0d0f;
+  --warning: var(--orange-sunshine);
+  --warning-foreground: #0d0d0f;
+  --danger-foreground: #0d0d0f;
+  --segment: var(--card-3);
+  --segment-foreground: var(--fg);
+  --border: var(--hairline-strong);
+  --separator: var(--hairline);
+  --focus: var(--neo-paccha);
+  --link: var(--tola-gold);
+  --radius: 1rem;
+  --surface-shadow: none;
+  --overlay-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--hairline-strong);
+
+  /* ---------- shadcn Companion Utility Tokens ---------- */
+  --card-foreground: var(--fg);
+  --popover: var(--card-2);
+  --popover-foreground: var(--fg);
+  --primary: var(--tola-gold);
+  --primary-foreground: #0d0d0f;
+  --secondary: var(--card-2);
+  --secondary-foreground: var(--fg);
+  --destructive: var(--danger);
+  --input: var(--hairline-strong);
+  --ring: var(--neo-paccha);
+  --chart-1: var(--tola-gold);
+  --chart-2: var(--neo-paccha);
+  --chart-3: var(--assay-blue);
+  --chart-4: var(--orange-sunshine);
+  --chart-5: var(--fg-2);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--fg);
+  --sidebar-primary: var(--tola-gold);
+  --sidebar-primary-foreground: #0d0d0f;
+  --sidebar-accent: var(--card-2);
+  --sidebar-accent-foreground: var(--fg);
+  --sidebar-border: var(--hairline);
+  --sidebar-ring: var(--neo-paccha);
+
+  /* ---------- Self-Hosted Typography Stack ---------- */
+  --font-display: "Fraunces Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Tamil", Georgia, serif;
+  --font-sans: "Outfit Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --numeric-tabular: tabular-nums slashed-zero;
+
+  --track-display: -0.025em;
+  --track-h2: -0.015em;
+  --track-body: 0;
+  --track-label: 0.08em;
+  --track-mono: -0.01em;
+
+  /* ---------- Motion & Curves ---------- */
+  --ease-cw: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-reveal: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-nav: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-snappy: linear(0, 0.356 9.8%, 0.654 20.6%, 0.846 32.1%, 0.943 44.5%, 0.982 58%, 0.996 74%, 1);
+  --spring-default: linear(0, 0.245 8.5%, 0.542 18.8%, 0.775 30.2%, 0.91 42.5%, 0.969 56%, 0.992 72%, 1);
+  --press-scale: 0.97;
+  --press-ms: 90ms;
+}
+
+/* ============================================================================
+ * Light Theme: Refined Alabaster Vault (WCAG 2.2 AA Audited)
+ * Defensive selector so `.light` can NEVER beat `.dark` during class transitions.
+ * ============================================================================ */
+html.light:not(.dark),
+html[data-theme="light"] {
   color-scheme: light;
 
-  /* ---------- Light-as-colour primitives (the spectral arc) ---------- */
-  --ember: #b43e00;       /* AA-safe molten core on alabaster */
-  --arc-ember: #f9730c;   /* pure atmospheric light stop (always scrimmed >=75% under text) */
-  --orange: #c2410c;
-  --amber: #ffb053;
-  --gold: #f2c14e;        /* 24K spectral light stop */
-  --gold-deep: #7a5208;   /* 6.91:1 WCAG AA+ gold ink on #ffffff / #fcfcfc */
-  --peri: #a5bbfc;
-  --mist: #f4f7ff;
+  --pop-void: #ddd8cd;
+  --pop-black: #f6f4ef;
+  --bg: #f6f4ef;
+  --card: #ffffff;
+  --card-2: #efece5;
+  --card-3: #e5e1d8;
+  --pop-border: #111114;
+  --hairline: rgba(17, 17, 20, 0.10);
+  --hairline-strong: rgba(17, 17, 20, 0.22);
+  --top-edge-catch: rgba(255, 255, 255, 0.85);
 
-  /* Gold ramp (chips, gram badges, settlement seals) */
-  --gold-50: #fffaeb;
-  --gold-100: #fff1c7;
-  --gold-200: #fde59a;
-  --gold-300: #7a5208;
-  --gold-400: #7a5208;
-  --gold-500: #e9b949;
-  --gold-600: #7a5208;
+  --fg: #111114;
+  --fg-2: #3f3f46;
+  --ink-muted: #5e5e68;
+  --surface-muted: #efece5;
+  --muted: var(--ink-muted);
+  --muted-foreground: var(--ink-muted);
+  --dim: #a1a1aa;
+
+  --tola-gold: #e5bc5b;
+  --tola-gold-hi: #f2d27a;
+  --tola-gold-deep: #855700;
+  --tola-gold-ink: #855700;
+  --tola-gold-border: #111114;
+  --tola-gold-shadow: #111114;
+  --gold-bg: #fbf3dc;
+
+  --neo-paccha: #e5fe40;
+  --paccha-ink: #111114;
+  --paccha-text: #2d5a00;
+  --paccha-border: #111114;
+  --paccha-shadow: #111114;
+  --vault-bg: #ebf6d0;
+
+  --neo-white-bg: #111114;
+  --neo-white-fg: #ffffff;
+  --neo-white-border: #111114;
+  --neo-white-shadow: #5e5e68;
+  --pop-white: var(--neo-white-bg);
+  --pop-white-border: var(--neo-white-border);
+  --pop-white-shadow: var(--neo-white-shadow);
+
+  --orange-sunshine: #a83e00;
+  --freeze-bg: #fff2e8;
+
+  --danger: #b91c1c;
+  --danger-text: #991b1b;
+  --danger-border: #7f1d1d;
+  --danger-shadow: #450a0a;
+  --danger-bg: #fef2f2;
+
+  --assay-blue: #1d4ed8;
+  --assay-bg: #eff6ff;
+
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --nav: rgba(246, 244, 239, 0.90);
+  --scrim: rgba(17, 17, 20, 0.42);
+
+  /* Legacy Tola Aliases (Light WCAG 2.2 AA) */
+  --bg-2: var(--card-2);
+  --bg-3: var(--card-3);
+  --bg-4: var(--pop-void);
+  --ink: var(--fg);
+  --ink-2: var(--fg-2);
+  --ink-3: var(--ink-muted);
+  --ink-4: var(--ink-muted);
+  --slate: #111114;
+  --slate-800: #27272a;
+  --slate-950: #09090b;
+
+  --ember: var(--orange-sunshine);
+  --arc-ember: #c2410c;
+  --orange: var(--orange-sunshine);
+  --amber: #b45309;
+  --gold: #d4a12f;
+  --gold-deep: var(--tola-gold-ink);
+  --peri: #1d4ed8;
+  --mist: #f3f5fc;
+
+  --gold-50: #fffbeb;
+  --gold-100: #fef3c7;
+  --gold-200: #fde68a;
+  --gold-300: var(--tola-gold-ink);
+  --gold-400: var(--tola-gold-ink);
+  --gold-500: #b8861c;
+  --gold-600: var(--tola-gold-ink);
   --gold-700: #664806;
   --gold-800: #4d3504;
   --gold-900: #3d2b04;
-  --gold-tint: #fffbeb;
-  --gold-line: #d4a12f;
-  --gold-halo: rgba(242, 193, 78, 0.36);
+  --gold-tint: #fbf3dc;
+  --gold-line: #b8861c;
+  --gold-halo: rgba(212, 161, 47, 0.30);
 
-  /* Indigo ramp (working accent: links, focus rings, issuer tick) */
-  --indigo-50: #fafcff;
-  --indigo-100: #e8effc;
-  --indigo-200: #d2dff9;
-  --indigo-300: #a7c0f1;
-  --indigo-400: #81a0e9;
-  --indigo-500: #5a6fd6;
-  --indigo-600: #4658c8; /* 6.1:1 WCAG AA working indigo */
-  --indigo-700: #3730a3;
-  --indigo-800: #312e81;
-  --indigo-900: #1e1b4b;
+  --indigo-50: #f4f6fe;
+  --indigo-100: #e5ebfc;
+  --indigo-200: #cdd9f8;
+  --indigo-300: #8ea5eb;
+  --indigo-400: #5c76d8;
+  --indigo-500: #3d52be;
+  --indigo-600: #3748a8;
+  --indigo-700: #2f3b91;
+  --indigo-800: #252f75;
+  --indigo-900: #1b2259;
 
-  /* Supporting semantic ramps (AA-verified) */
   --green-50: #f0fdf4;
   --green-200: #bbf7d0;
   --green-600: #166534;
   --emerald-400: #166534;
   --red-50: #fef2f2;
   --red-200: #fecaca;
-  --red-600: #991b1b;
+  --red-600: var(--danger-text);
   --pink-50: #fdf2f8;
   --pink-200: #fbcfe8;
   --pink-600: #9d174d;
   --yellow-50: #fffbeb;
   --yellow-200: #fde68a;
-  --yellow-700: #784f08;
+  --yellow-700: var(--tola-gold-ink);
   --orange-50: #fff7ed;
   --orange-200: #fed7aa;
-  --orange-700: #9a3412;
+  --orange-700: var(--orange-sunshine);
 
-  /* ---------- Counter Alabaster Neutrals & OKLCH Hairlines ---------- */
-  --bg: #fcfcfc;
-  --bg-2: #f5f5f4;
-  --bg-3: #eeeeec;
-  --bg-4: #e4e3df;
-  --card: #ffffff;
-  --ink: #141414;         /* 18.4:1 AAA+ primary ink for gram/rupee numerals */
-  --ink-2: #2e2e2e;
-  --ink-3: #4d4d4d;
-  --ink-4: #525252;
-  --hairline: oklch(0.91 0.005 85);
-  --hairline-strong: oklch(0.84 0.008 85);
-  --top-edge-catch: rgba(255, 255, 255, 0.75);
-  --slate: #1f2026;
-  --slate-800: #27272a;
-  --slate-950: #09090b;
-  --nav: rgba(252, 252, 252, 0.84);
-  --scrim: rgba(16, 16, 24, 0.38);
-  --shadow-sm: 0 1px 2px rgba(20, 20, 50, 0.05);
-  --shadow-card: 0 1px 2px rgba(20, 20, 50, 0.05), 0 8px 24px -8px rgba(33, 33, 120, 0.09);
-  --shadow-card-hover: 0 1px 2px rgba(20, 20, 50, 0.05), 0 14px 36px -12px rgba(33, 33, 120, 0.14);
-  --shadow-surface: 0 1px 2px rgba(20, 20, 50, 0.04), 0 28px 64px -28px rgba(33, 33, 120, 0.14);
-  --shadow-device: 0 2px 4px rgba(0, 0, 0, 0.05), 0 50px 90px -30px rgba(33, 33, 120, 0.3);
-  --shadow-sheet: 0 -1px 0 var(--hairline), 0 -24px 64px -24px rgba(20, 20, 60, 0.2);
-  --shadow-gold: 0 1px 2px rgba(122, 82, 8, 0.12), 0 6px 16px -4px rgba(212, 161, 47, 0.26);
-
-  /* ---------- Semantic surface & text aliases ---------- */
   --bg-base: var(--bg);
   --bg-surface: var(--card);
   --surface-elevated: var(--card);
-  --bg-elevated: var(--bg-2);
-  --bg-glass: var(--bg-2);
-  --surface-raised: var(--bg-2);
-  --surface-sunken: var(--bg-3);
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-2);
-  --text-muted: var(--ink-3);
-  --text-on-gold: #171203;
+  --bg-elevated: var(--card-2);
+  --bg-glass: var(--surface-glass);
+  --surface-raised: var(--card-2);
+  --surface-sunken: var(--card-3);
+  --text-primary: var(--fg);
+  --text-secondary: var(--fg-2);
+  --text-muted: var(--ink-muted);
+  --text-on-gold: #111114;
   --border-subtle: var(--hairline-strong);
-  --border-strong: #b8b8b8;
-  --border-gold: #c9961a;
+  --border-strong: #9c9a92;
+  --border-gold: var(--tola-gold-border);
   --gold-hairline: var(--gold-line);
 
-  /* ---------- Ledger semantics ---------- */
-  --tick-pending: #525252;
-  --tick-pending-bg: var(--bg-3);
-  --tick-signed: var(--indigo-700);
-  --tick-sealed: #166534;
-  --tick-sealed-bg: #f0fdf4;
-  --chain-link: var(--gold-500);
-  --chain-broken: #991b1b;
-  --chain-broken-bg: #fef2f2;
-  --variance-ok: #166534;
-  --variance-flag: #b43e00;
-  --variance-flag-bg: #fff7ed;
-  --dispute-open: #9d174d;
-  --dispute-open-bg: #fdf2f8;
-  --simulated: #784f08;
-  --simulated-bg: #fffbeb;
-  --ok: #166534;
-  --warn: #b43e00;
+  --tick-pending: var(--ink-muted);
+  --tick-pending-bg: var(--card-3);
+  --tick-signed: var(--tola-gold-ink);
+  --tick-sealed: var(--paccha-text);
+  --tick-sealed-bg: var(--vault-bg);
+  --chain-link: #b8861c;
+  --chain-broken: var(--danger-text);
+  --chain-broken-bg: var(--danger-bg);
+  --variance-ok: var(--paccha-text);
+  --variance-flag: var(--orange-sunshine);
+  --variance-flag-bg: var(--freeze-bg);
+  --dispute-open: var(--danger-text);
+  --dispute-open-bg: var(--danger-bg);
+  --simulated: var(--tola-gold-ink);
+  --simulated-bg: var(--gold-bg);
+  --ok: var(--paccha-text);
+  --warn: var(--orange-sunshine);
 
-  /* ---------- Concentric Radii & Grease-Proof Touch Targets ---------- */
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 24px;
-  --r-xl: 32px;
-  --r-pill: 9999px;
-  --r-device: 44px;
-  --tap-min: 44px;
-  --tap-karigar: 56px;
-  --tap-pin-pad: 64px; /* grease-proof Red Rouge thumb target */
+  --shadow-sm: 0 1px 2px rgba(17, 17, 20, 0.06);
+  --shadow-card: 0 1px 2px rgba(17, 17, 20, 0.05), 0 10px 26px -10px rgba(17, 17, 20, 0.09);
+  --shadow-card-hover: 0 1px 2px rgba(17, 17, 20, 0.06), 0 16px 36px -12px rgba(17, 17, 20, 0.14);
+  --shadow-surface: 0 1px 2px rgba(17, 17, 20, 0.05), 0 28px 64px -28px rgba(17, 17, 20, 0.14);
+  --shadow-device: 0 2px 4px rgba(0, 0, 0, 0.08), 0 40px 80px -28px rgba(17, 17, 20, 0.28);
+  --shadow-sheet: 0 -1px 0 var(--hairline-strong), 0 -24px 64px -24px rgba(17, 17, 20, 0.18);
+  --shadow-gold: 5px 5px 0 0 var(--tola-gold-shadow);
 
-  /* ---------- HeroUI v3 OKLCH / Semantic Mapping ---------- */
+  /* HeroUI v3 Bridge Variables (Light) */
   --background: var(--bg);
-  --foreground: var(--ink);
+  --foreground: var(--fg);
   --surface: var(--card);
-  --surface-foreground: var(--ink);
-  --surface-secondary: var(--bg-2);
-  --surface-secondary-foreground: var(--ink);
-  --surface-tertiary: var(--bg-3);
-  --surface-tertiary-foreground: var(--ink);
+  --surface-foreground: var(--fg);
+  --surface-secondary: var(--card-2);
+  --surface-secondary-foreground: var(--fg);
+  --surface-tertiary: var(--card-3);
+  --surface-tertiary-foreground: var(--fg);
   --overlay: #ffffff;
-  --overlay-foreground: var(--ink);
-  --muted: var(--ink-3);
-  --default: var(--bg-2);
-  --default-foreground: var(--ink);
-  --accent: var(--slate);
+  --overlay-foreground: var(--fg);
+  --default: var(--card-2);
+  --default-hover: var(--card-3);
+  --default-foreground: var(--fg);
+  --field-background: #ffffff;
+  --field-foreground: var(--fg);
+  --accent: #111114;
   --accent-foreground: #ffffff;
-  --success: var(--tick-sealed);
+  --success: var(--paccha-text);
   --success-foreground: #ffffff;
-  --warning: var(--ember);
+  --warning: var(--orange-sunshine);
   --warning-foreground: #ffffff;
-  --danger: var(--red-600);
   --danger-foreground: #ffffff;
   --segment: #ffffff;
-  --segment-foreground: var(--indigo-800);
+  --segment-foreground: #111114;
   --border: var(--hairline-strong);
   --separator: var(--hairline);
-  --focus: var(--indigo-600);
-  --link: var(--indigo-800);
-  --radius: 1rem;
-  --surface-shadow: none;
-  --overlay-shadow: 0 0 40px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--hairline);
+  --focus: #111114;
+  --link: #1d4ed8;
+  --overlay-shadow: 0 18px 44px -12px rgba(17, 17, 20, 0.16), 0 0 0 1px rgba(17, 17, 20, 0.08);
 
-  /* ---------- Typography (Self-Hosted SIL OFL via Fontsource Only) ---------- */
-  --font-display: "Fraunces Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Tamil", Georgia, serif;
-  --font-sans: "Figtree Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Tamil", system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, monospace;
-  --numeric-tabular: tabular-nums slashed-zero;
-
-  --track-display: -0.03em;
-  --track-h2: -0.02em;
-  --track-body: 0;
-  --track-label: 0.02em;
-  --track-mono: -0.01em;
-
-  /* ---------- Motion & Mathematically Matched CSS linear() Springs ---------- */
-  --ease-cw: cubic-bezier(0.2, 0, 0, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-reveal: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-nav: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Critically damped Apple spring (damping 1.0, response 0.25s) */
-  --spring-snappy: linear(0, 0.356 9.8%, 0.654 20.6%, 0.846 32.1%, 0.943 44.5%, 0.982 58%, 0.996 74%, 1);
-  --spring-default: linear(0, 0.245 8.5%, 0.542 18.8%, 0.775 30.2%, 0.91 42.5%, 0.969 56%, 0.992 72%, 1);
-  --press-scale: 0.97;
-  --press-ms: 100ms;
+  /* shadcn Companion Utility Tokens (Light) */
+  --card-foreground: var(--fg);
+  --popover: #ffffff;
+  --popover-foreground: var(--fg);
+  --primary: #111114;
+  --primary-foreground: #ffffff;
+  --secondary: var(--card-2);
+  --secondary-foreground: var(--fg);
+  --destructive: var(--danger);
+  --input: var(--hairline-strong);
+  --ring: var(--focus);
+  --chart-1: var(--tola-gold-ink);
+  --chart-2: var(--paccha-text);
+  --chart-3: var(--assay-blue);
+  --chart-4: var(--orange-sunshine);
+  --chart-5: var(--fg-2);
+  --sidebar: var(--card-2);
+  --sidebar-foreground: var(--fg);
+  --sidebar-primary: #111114;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--card-3);
+  --sidebar-accent-foreground: var(--fg);
+  --sidebar-border: var(--hairline-strong);
+  --sidebar-ring: var(--focus);
 }
 
-.dark,
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  --ember: #ff8547;
-  --arc-ember: #f9730c;
-  --orange: #ff9447;
-  --amber: #ffb86b;
-  --gold: #f5c66b;      /* Hallmark Obsidian 24K gold */
-  --gold-deep: #f5c66b;
-  --peri: #a5bbfc;
-  --mist: #0e1020;
-
-  --gold-50: #1f1906;
-  --gold-100: #2e250a;
-  --gold-200: #4a3b10;
-  --gold-300: #f7d06a;
-  --gold-400: #f5c66b;
-  --gold-500: #e9b949;
-  --gold-600: #f5c66b;
-  --gold-700: #f7d98a;
-  --gold-tint: #231c07;
-  --gold-line: #8f6b18;
-  --gold-halo: rgba(245, 198, 107, 0.28);
-
-  --indigo-50: #12142a;
-  --indigo-100: #181b38;
-  --indigo-200: #2a3070;
-  --indigo-300: #4a57b8;
-  --indigo-500: #7990ee;
-  --indigo-600: #93a7f5;
-  --indigo-700: #a6b7f8;
-  --indigo-800: #b8c6ff;
-  --indigo-900: #d0daff;
-
-  --green-50: #142012;
-  --green-200: #2c4a1e;
-  --green-600: #86efac;
-  --emerald-400: #4ade80;
-  --red-50: #2a120e;
-  --red-200: #5a2418;
-  --red-600: #fca5a5;
-  --pink-50: #2a1420;
-  --pink-200: #5a2a42;
-  --pink-600: #f9a8d4;
-  --yellow-50: #261f0e;
-  --yellow-200: #4d3d14;
-  --yellow-700: #fde047;
-  --orange-50: #26150c;
-  --orange-200: #55301a;
-  --orange-700: #fdba74;
-
-  /* Hallmark Obsidian (19-Lux Workshop Safe, Zero OLED Smear) */
-  --bg: #0b0c0f;
-  --bg-2: #13151b;
-  --bg-3: #1a1d25;
-  --bg-4: #252934;
-  --card: #13151b;
-  --ink: #f5f5f7;
-  --ink-2: #d6d7dc;
-  --ink-3: #a4a7b0;
-  --ink-4: #a4a7b0;
-  --hairline: rgba(255, 255, 255, 0.08);
-  --hairline-strong: rgba(255, 255, 255, 0.14);
-  --top-edge-catch: rgba(255, 255, 255, 0.08);
-  --slate: #f2f2f4;
-  --slate-800: #27272a;
-  --slate-950: #09090b;
-  --nav: rgba(11, 12, 15, 0.82);
-  --scrim: rgba(0, 0, 0, 0.65);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.48);
-  --shadow-card: inset 0 1px 0 var(--top-edge-catch), 0 8px 24px -8px rgba(0, 0, 0, 0.68);
-  --shadow-card-hover: inset 0 1px 0 var(--top-edge-catch), 0 14px 36px -12px rgba(0, 0, 0, 0.74);
-  --shadow-surface: inset 0 1px 0 var(--top-edge-catch), 0 28px 64px -28px rgba(0, 0, 0, 0.78);
-  --shadow-device: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 50px 100px -30px rgba(165, 187, 252, 0.22);
-  --shadow-sheet: 0 -1px 0 var(--hairline), 0 -24px 64px -24px rgba(0, 0, 0, 0.82);
-  --shadow-gold: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 16px -4px rgba(245, 198, 107, 0.22);
-
-  --bg-base: var(--bg);
-  --bg-surface: var(--card);
-  --surface-elevated: var(--card);
-  --bg-elevated: var(--bg-3);
-  --bg-glass: var(--bg-3);
-  --surface-raised: var(--bg-3);
-  --surface-sunken: var(--bg-2);
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-2);
-  --text-muted: var(--ink-3);
-  --text-on-gold: #141002;
-  --border-subtle: var(--hairline-strong);
-  --border-strong: #4a4d5a;
-  --border-gold: #9a7315;
-  --gold-hairline: var(--gold-line);
-
-  --tick-pending: #a4a7b0;
-  --tick-pending-bg: var(--bg-3);
-  --tick-signed: var(--indigo-700);
-  --tick-sealed: #86efac;
-  --tick-sealed-bg: #14281d;
-  --chain-link: var(--gold-500);
-  --chain-broken: #fca5a5;
-  --chain-broken-bg: #2a1215;
-  --variance-ok: #86efac;
-  --variance-flag: #ff9457;
-  --variance-flag-bg: #291810;
-  --dispute-open: #f9a8d4;
-  --dispute-open-bg: #2a1420;
-  --simulated: #fde047;
-  --simulated-bg: #261f0e;
-  --ok: #86efac;
-  --warn: #ff9457;
-
-  --background: var(--bg);
-  --foreground: var(--ink);
-  --surface: var(--card);
-  --surface-foreground: var(--ink);
-  --surface-secondary: var(--bg-3);
-  --surface-secondary-foreground: var(--ink);
-  --surface-tertiary: var(--bg-4);
-  --surface-tertiary-foreground: var(--ink);
-  --overlay: #181a22;
-  --overlay-foreground: var(--ink);
-  --muted: var(--ink-3);
-  --default: var(--bg-3);
-  --default-foreground: var(--ink);
-  --accent: #f5f5f7;
-  --accent-foreground: #0b0c0f;
-  --success: var(--tick-sealed);
-  --success-foreground: #0b0c0f;
-  --warning: var(--ember);
-  --warning-foreground: #000000;
-  --danger: var(--red-600);
-  --danger-foreground: #0b0c0f;
-  --segment: #252934;
-  --segment-foreground: var(--ink);
-  --border: var(--hairline-strong);
-  --separator: var(--hairline);
-  --focus: var(--indigo-600);
-  --link: var(--indigo-800);
-}
-
-/* ---------- 6-Script Harmony & Zero-Shift Metric Alignment (F-14) ---------- */
+/* ---------- 6-Script Harmony & Zero-Shift Metric Alignment ---------- */
 html[lang="hi"],
 html[lang="mr"] {
   --font-display: "Mukta", "Fraunces Variable", serif;
-  --font-sans: "Mukta", "Figtree Variable", system-ui, sans-serif;
+  --font-sans: "Mukta", "Outfit Variable", system-ui, sans-serif;
 }
 html[lang="bn"] {
   --font-display: "Noto Sans Bengali", "Fraunces Variable", serif;
-  --font-sans: "Noto Sans Bengali", "Figtree Variable", system-ui, sans-serif;
+  --font-sans: "Noto Sans Bengali", "Outfit Variable", system-ui, sans-serif;
 }
 html[lang="kn"] {
   --font-display: "Noto Sans Kannada", "Fraunces Variable", serif;
-  --font-sans: "Noto Sans Kannada", "Figtree Variable", system-ui, sans-serif;
+  --font-sans: "Noto Sans Kannada", "Outfit Variable", system-ui, sans-serif;
 }
 html[lang="ta"] {
   --font-display: "Noto Sans Tamil", "Fraunces Variable", serif;
-  --font-sans: "Noto Sans Tamil", "Figtree Variable", system-ui, sans-serif;
+  --font-sans: "Noto Sans Tamil", "Outfit Variable", system-ui, sans-serif;
 }
 html[lang="hi"],
 html[lang="mr"],
@@ -361,6 +535,8 @@ html[lang="kn"],
 html[lang="ta"] {
   --track-display: 0;
   --track-h2: 0;
+  --track-label: 0;
+  letter-spacing: 0;
 }
 
 /* Tabular slashed-zero numerals on every gram/rupee/hash figure */
@@ -370,21 +546,33 @@ html[lang="ta"] {
   font-variant-numeric: tabular-nums slashed-zero;
 }
 
-/* ---------- Accessibility Media Queries (Apple 3-Signal Model) ---------- */
 @media (prefers-reduced-transparency: reduce) {
   :root,
-  .dark {
+  html.dark,
+  html[data-theme="dark"],
+  html.light:not(.dark),
+  html[data-theme="light"] {
     --nav: var(--bg);
+    --surface-glass: var(--card);
   }
 }
+
 @media (prefers-contrast: more) {
-  :root {
-    --hairline: #b8b8b8;
-    --hairline-strong: #808080;
-    --ink-3: #383838;
-  }
-  .dark {
+  :root,
+  html.dark,
+  html[data-theme="dark"] {
     --hairline: rgba(255, 255, 255, 0.28);
-    --hairline-strong: rgba(255, 255, 255, 0.45);
+    --hairline-strong: rgba(255, 255, 255, 0.48);
+    --ink-muted: #c2c2c8;
+    --muted: #c2c2c8;
+    --ink-3: #c2c2c8;
+  }
+  html.light:not(.dark),
+  html[data-theme="light"] {
+    --hairline: #9e9e9e;
+    --hairline-strong: #525252;
+    --ink-muted: #333338;
+    --muted: #333338;
+    --ink-3: #333338;
   }
 }

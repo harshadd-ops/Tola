@@ -126,14 +126,36 @@ function writeCookieLocale(locale: Locale): void {
   document.documentElement.lang = locale;
 }
 
+function resolveThemeIsDark(theme: ThemeMode): boolean {
+  if (theme === "dark") return true;
+  if (theme === "light") return false;
+  return (
+    typeof window !== "undefined" &&
+    Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches)
+  );
+}
+
 function applyThemeToDom(theme: ThemeMode): void {
   if (typeof document === "undefined") return;
-  const isDark =
-    theme === "dark" ||
-    (theme === "system" &&
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", Boolean(isDark));
+  const root = document.documentElement;
+  const isDark = resolveThemeIsDark(theme);
+  const resolved = isDark ? "dark" : "light";
+
+  root.setAttribute("data-theme-switching", "");
+  root.classList.toggle("dark", isDark);
+  root.classList.toggle("light", !isDark);
+  root.dataset.theme = resolved;
+  root.style.colorScheme = resolved;
+
+  if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.removeAttribute("data-theme-switching");
+      });
+    });
+  } else {
+    root.removeAttribute("data-theme-switching");
+  }
 }
 
 export interface SessionState {
@@ -162,7 +184,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   personaId: "p-suresh",
   localePinned: null,
   locale: "en",
-  theme: "light",
+  theme: "dark",
   latestPassportToken: null,
   latestRunId: null,
   latestSettlementId: null,
@@ -219,7 +241,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   toggleTheme: () => {
-    const next: ThemeMode = get().theme === "dark" ? "light" : "dark";
+    const currentlyDark = resolveThemeIsDark(get().theme);
+    const next: ThemeMode = currentlyDark ? "light" : "dark";
     get().setTheme(next);
     return next;
   },
@@ -237,7 +260,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       const theme: ThemeMode =
         storedTheme === "dark" || storedTheme === "light" || storedTheme === "system"
           ? storedTheme
-          : "light";
+          : "dark";
       const def = getPersonaDef(persona);
       const nextLocale = get().localePinned ?? def.uiLang;
       applyThemeToDom(theme);
