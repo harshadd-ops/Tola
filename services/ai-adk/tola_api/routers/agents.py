@@ -1,19 +1,36 @@
-"""Google ADK autonomous agent endpoints (`/v1/agents/*`) with E-19 AiTrace logging."""
+"""Google ADK 5-agent orchestration, cost telemetry & QR Rule 55 Safe-Transit Pass endpoints."""
 
 from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tola_api.ai.adk_agents import run_dispute_mediation, run_karigar_munim
+from tola_api.ai.adk_agents import (
+    compute_monthly_ai_cost_telemetry,
+    issue_event_transit_pass,
+    run_compliance_scan,
+    run_dispute_mediation,
+    run_intake_extraction,
+    run_karigar_munim,
+)
 from tola_api.db import get_db
-from tola_api.models import AiTrace
+from tola_api.models import AiTrace, LedgerEvent
+from tola_api.pdf.transit_pass import render_transit_pass_pdf
 
-router = APIRouter(prefix="/v1/agents", tags=["agents"])
+router = APIRouter(tags=["agents"])
+
+# In-memory index of issued transit passes keyed by qr_verify_token for instant verification
+_TRANSIT_PASS_CACHE: dict[str, dict[str, object]] = {}
+
+
+class IntakeExtractRequest(BaseModel):
+    transcript: str = Field(..., min_length=1)
+    reading_ids: list[str] = Field(default_factory=list)
+    lang: str = "bn"
 
 
 class DisputeMediateRequest(BaseModel):
@@ -23,15 +40,27 @@ class DisputeMediateRequest(BaseModel):
 
 
 class TraceConfirmRequest(BaseModel):
-    decision: str = "approved"  # approved | rejected
+    decision: str = "approved"
 
 
 class KarigarMunimRequest(BaseModel):
     karigar_id: str = "p-rafiq"
     question: str = "How much gold do I hold across shops and what advances are pending?"
+    lang: str = "bn"
 
 
-@router.post("/dispute-mediate")
+@router.post("/v1/agents/intake-extract")
+def intake_extract(body: IntakeExtractRequest, db: Session = Depends(get_db)) -> dict[str, object]:
+    return run_intake_extraction(
+        db,
+        transcript=body.transcript,
+        reading_ids=body.reading_ids,
+        lang=body.lang,
+    )
+
+
+@router.post("/v1/agents/dispute-mediate")
+@router.post("/v1/agents/reconcile-forensic")
 def mediate_dispute(body: DisputeMediateRequest, db: Session = Depends(get_db)) -> dict[str, object]:
     res = run_dispute_mediation(
         db,
@@ -44,7 +73,7 @@ def mediate_dispute(body: DisputeMediateRequest, db: Session = Depends(get_db)) 
     return res
 
 
-@router.post("/dispute-mediate/{trace_id}/confirm")
+@router.post("/v1/agents/dispute-mediate/{trace_id}/confirm")
 def confirm_mediation(
     trace_id: str,
     body: TraceConfirmRequest,
@@ -58,12 +87,23 @@ def confirm_mediation(
     return {"trace_id": tr.id, "human_decision": tr.human_decision}
 
 
-@router.post("/karigar-munim")
+@router.post("/v1/agents/karigar-munim")
 def ask_karigar_munim(body: KarigarMunimRequest, db: Session = Depends(get_db)) -> dict[str, object]:
-    return run_karigar_munim(db, karigar_id=body.karigar_id, question=body.question)
+    return run_karigar_munim(db, karigar_id=body.karigar_id, question=body.question, lang=body.lang)
 
 
-@router.get("/traces")
+@router.get("/v1/agents/compliance-scan")
+def compliance_scan(shop_id: str = "shop-shetty", db: Session = Depends(get_db)) -> dict[str, object]:
+    return run_compliance_scan(db, shop_id=shop_id)
+
+
+@router.get("/v1/agents/cost-telemetry")
+@router.get("/v1/ai/cost-telemetry")
+def ai_cost_telemetry(db: Session = Depends(get_db)) -> dict[str, object]:
+    return compute_monthly_ai_cost_telemetry(db)
+
+
+@router.get("/v1/agents/traces")
 def list_traces(db: Session = Depends(get_db)) -> dict[str, object]:
     rows = db.scalars(select(AiTrace).order_by(AiTrace.created_at.desc())).all()
     return {
@@ -81,3 +121,46 @@ def list_traces(db: Session = Depends(get_db)) -> dict[str, object]:
             for t in rows
         ]
     }
+
+
+@router.post("/v1/events/{event_id}/transit-pass", status_code=201)
+def create_transit_pass(event_id: str, db: Session = Depends(get_db)) -> dict[str, object]:
+    # Support passing "latest" or an exact event_id
+    if event_id == "latest":
+        latest_issue = db.scalar(
+            select(LedgerEvent).where(LedgerEvent.event_type == "ISSUE").order_by(LedgerEvent.seq.desc())
+        )
+        if not latest_issue:
+            raise HTTPException(status_code=404, detail="No ISSUE event found")
+        event_id = latest_issue.id
+    res = issue_event_transit_pass(db, event_id)
+    if "error" in res:
+        raise HTTPException(status_code=404, detail=res["error"])
+    _TRANSIT_PASS_CACHE[str(res["qr_verify_token"])] = res
+    return res
+
+
+@router.get("/v1/transit-passes/{token}")
+def get_transit_pass(token: str, db: Session = Depends(get_db)) -> dict[str, object]:
+    if token in _TRANSIT_PASS_CACHE:
+        return _TRANSIT_PASS_CACHE[token]
+    # Deterministically reconstruct over current ISSUE events if server restarted
+    issues = db.scalars(select(LedgerEvent).where(LedgerEvent.event_type == "ISSUE")).all()
+    for ev in issues:
+        candidate = issue_event_transit_pass(db, ev.id)
+        if candidate.get("qr_verify_token") == token:
+            _TRANSIT_PASS_CACHE[token] = candidate
+            return candidate
+    raise HTTPException(status_code=404, detail=f"Transit pass '{token}' not found")
+
+
+@router.get("/v1/transit-passes/{token}/pdf")
+def download_transit_pass_pdf(token: str, db: Session = Depends(get_db)) -> Response:
+    pass_data = get_transit_pass(token, db)
+    pdf_bytes = render_transit_pass_pdf(pass_data)
+    filename = f"{pass_data['challan_serial']}-safe-transit-pass.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )

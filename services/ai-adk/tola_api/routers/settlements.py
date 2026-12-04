@@ -284,8 +284,7 @@ def create_payment_intent(settlement_id: str, db: Session = Depends(get_db)) -> 
         raise HTTPException(
             status_code=422,
             detail=(
-                "Exceeds NPCI P2P ₹1,00,000/day UPI limit; split or route via "
-                "verified B2B/Jewellery MCC PSP"
+                "Exceeds NPCI P2P ₹1,00,000/day UPI limit; split or route via verified B2B/Jewellery MCC PSP"
             ),
         )
     profile = db.get(KarigarProfile, stl.karigar_id)

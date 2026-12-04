@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 def _resolve_default_seed_dir() -> Path:
     here = Path(__file__).resolve()
     candidates = [
-        here.parent.parent / "seed",                # container ./seed
+        here.parent.parent / "seed",  # container ./seed
         here.parent.parent.parent.parent / "seed",  # monorepo <root>/seed
     ]
     for candidate in candidates:
