@@ -35,6 +35,8 @@
 **/*.sqlite3
 
 # Environment & Secrets
+local.properties
+**/local.properties
 .env
 .env.*
 !.env.example
