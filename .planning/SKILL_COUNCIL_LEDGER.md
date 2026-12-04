@@ -8,8 +8,8 @@
 ---
 
 ## Group 1 — Mobbin (`4/4` global skills · `C:\Users\satav\.cursor\skills\` + `user-mobbin` MCP)
-1. `best-practices` (`C:\Users\satav\.cursor\skills\best-practices\SKILL.md`) — Evaluate in Prompts `02`, `08` | Candidate: Reference scoping & anti-clone discipline | Council Status: `PENDING_AUDIT`
-2. `plain-writing` (`C:\Users\satav\.cursor\skills\plain-writing\SKILL.md`) — Evaluate in Prompts `02`, `08`, `09`, `13`, `14` | Candidate: Zero-jargon UI copy, reports, & pitch | Council Status: `PENDING_AUDIT`
+1. `best-practices` (`C:\Users\satav\.cursor\skills\best-practices\SKILL.md`) — Evaluated in Prompt `02` (active in `08`) | Verdict: Extracted screen-by-screen anti-clone scoping & graceful MCP fallback rules | Council Status: `EXTRACT_TECHNIQUE`
+2. `plain-writing` (`C:\Users\satav\.cursor\skills\plain-writing\SKILL.md`) — Evaluated in Prompt `02` (active across `08`, `09`, `13`, `14`) | Verdict: Adopted Orwell/Zhuo concrete anti-puffery prose rules across reports, specs & UI copy | Council Status: `ADOPT_FULL`
 3. `redesign-screen` (`C:\Users\satav\.cursor\skills\redesign-screen\SKILL.md`) — Evaluate in Prompts `08`, `09`, `11` | Candidate: Grounded real-app interaction patterns for counter/ledger/onboarding | Council Status: `PENDING_AUDIT`
 4. `search` (`C:\Users\satav\.cursor\skills\search\SKILL.md`) — Evaluate in Prompts `08`, `09` | Candidate: Semantic Mobbin screen/flow queries (graceful fallback if `user-mobbin` MCP is unauthenticated) | Council Status: `PENDING_AUDIT`
 
@@ -37,11 +37,11 @@
 
 ## Group 5 — gstack (`12/12` global skills · `C:\Users\satav\.claude\skills\` & `C:\Users\satav\.cursor\skills\`)
 21. `gstack` (`C:\Users\satav\.claude\skills\gstack\SKILL.md`) — Evaluate in Prompt `00`–`14` | Candidate: Skill routing & build-check discipline | Council Status: `PENDING_AUDIT`
-22. `gstack-autoplan` (`C:\Users\satav\.cursor\skills\gstack-autoplan\SKILL.md`) — Evaluate in Prompts `02`, `04`, `08` | Candidate: Sequential CEO → Design → Eng → DX review pipeline | Council Status: `PENDING_AUDIT`
+22. `gstack-autoplan` (`C:\Users\satav\.cursor\skills\gstack-autoplan\SKILL.md`) — Evaluated in Prompt `02` (active in `04`, `08`) | Verdict: Adopted 6 decision principles (Completeness, Boil lakes, Pragmatic, DRY, Explicit over clever, Bias toward action) & CEO→Design→DX→Eng ordering | Council Status: `EXTRACT_TECHNIQUE`
 23. `gstack-careful` (`C:\Users\satav\.cursor\skills\gstack-careful\SKILL.md`) — Evaluate in Prompt `04` | Candidate: Safe repo restructuring & migration guardrails | Council Status: `PENDING_AUDIT`
 24. `gstack-freeze` (`C:\Users\satav\.cursor\skills\gstack-freeze\SKILL.md`) — Evaluate in Prompts `06`–`10` | Candidate: Scope-locking subagents to specific service directories during parallel builds | Council Status: `PENDING_AUDIT`
-25. `gstack-office-hours` (`C:\Users\satav\.cursor\skills\gstack-office-hours\SKILL.md`) — Evaluate in Prompt `02` | Candidate: Six forcing questions on demand reality & jeweller adoption | Council Status: `PENDING_AUDIT`
-26. `gstack-plan-ceo-review` (`C:\Users\satav\.cursor\skills\gstack-plan-ceo-review\SKILL.md`) — Evaluate in Prompt `02` | Candidate: 10-star product wedge (Transit Pass QR, Work Passport) | Council Status: `PENDING_AUDIT`
+25. `gstack-office-hours` (`C:\Users\satav\.cursor\skills\gstack-office-hours\SKILL.md`) — Evaluated in Prompt `02` | Verdict: Executed all 6 YC forcing questions (`Demand Reality` through `Future-Fit`) + falsifiable Day-14 retention & `<=10s` issue gates | Council Status: `ADOPT_FULL`
+26. `gstack-plan-ceo-review` (`C:\Users\satav\.cursor\skills\gstack-plan-ceo-review\SKILL.md`) — Evaluated in Prompt `02` | Verdict: Executed 10-star premise challenge unlocking Instant Offline QR Rule 55 Safe-Transit Pass wedge & ASCII architecture diagrams | Council Status: `ADOPT_FULL`
 27. `gstack-plan-eng-review` (`C:\Users\satav\.cursor\skills\gstack-plan-eng-review\SKILL.md`) — Evaluate in Prompts `03`, `04`, `07` | Candidate: Architecture, concurrency, hardware & sync edge-case lock | Council Status: `PENDING_AUDIT`
 28. `gstack-qa` (`C:\Users\satav\.cursor\skills\gstack-qa\SKILL.md`) — Evaluate in Prompt `12` | Candidate: End-to-end browser/API/worker bug hunt & fix loop | Council Status: `PENDING_AUDIT`
 29. `gstack-review` (`C:\Users\satav\.cursor\skills\gstack-review\SKILL.md`) — Evaluate in Prompts `12`, `13` | Candidate: Pre-ship diff & regression review | Council Status: `PENDING_AUDIT`
@@ -94,7 +94,7 @@
 74. `wear-widgets` (`C:\Users\satav\.cursor\skills\wear-widgets\SKILL.md`) — Evaluate in Prompt `10` | Candidate: Council check (exempt from core APK to save size) | Council Status: `PENDING_AUDIT`
 
 ## Group 7 — Karpathy Guidelines (`1/1` global skill · `C:\Users\satav\.cursor\skills\`)
-75. `karpathy-guidelines` (`C:\Users\satav\.cursor\skills\karpathy-guidelines\SKILL.md`) — Evaluate in Prompts `02`, `04`–`10` | Candidate: Think first, simplicity, surgical edits, verifiable goals | Council Status: `PENDING_AUDIT`
+75. `karpathy-guidelines` (`C:\Users\satav\.cursor\skills\karpathy-guidelines\SKILL.md`) — Evaluated in Prompt `02` (active across `04`–`10`) | Verdict: Enforced Think First, Simplicity First, Surgical Changes & verifiable test gates across polyglot build | Council Status: `ADOPT_FULL`
 
 ## Group 8 — Impeccable (`1/1` workspace skill + 5 subagents + hooks · `.cursor/skills/impeccable`)
 76. `impeccable` (`g:\HACKATHON_PROJECTS\TECH4BHARAT_GAVS_TOLA\.cursor\skills\impeccable\SKILL.md` + `impeccable-asset-producer`, `impeccable-documenter`, `impeccable-finish-reviewer`, `impeccable-manual-edit-applier`, `impeccable-motion-reviewer`) — Evaluate in Prompts `08`, `09`, `10`, `11`, `13` | Candidate: Master visual direction, craft floor, post-edit detector hook, critique/audit/polish/harden/doctor | Council Status: `PENDING_AUDIT`
@@ -162,7 +162,7 @@
 124. `gstack/design-review` (`C:\Users\satav\.claude\skills\gstack\design-review\SKILL.md`) — Evaluate in Prompt `11` | Candidate: Post-build visual hierarchy, spacing & anti-slop QA | Council Status: `PENDING_AUDIT`
 125. `gstack/benchmark` (`C:\Users\satav\.claude\skills\gstack\benchmark\SKILL.md`) — Evaluate in Prompts `11`, `12` | Candidate: Web Core Web Vitals & bundle speed regression detection | Council Status: `PENDING_AUDIT`
 126. `gstack/diagram` (`C:\Users\satav\.claude\skills\gstack\diagram\SKILL.md`) — Evaluate in Prompts `04`, `13`, `14` | Candidate: Offline `.mmd` + editable `.excalidraw` + `.svg` + `.png` polyglot architecture diagram triplets! | Council Status: `PENDING_AUDIT`
-127. `gstack/make-pdf` (`C:\Users\satav\.claude\skills\gstack\make-pdf\SKILL.md`) — Evaluate in Prompts `02`, `13`, `14` | Candidate: Swiss publication-grade PDF rendering alongside `war-room-council/scripts/md2pdf.py` | Council Status: `PENDING_AUDIT`
+127. `gstack/make-pdf` (`C:\Users\satav\.claude\skills\gstack\make-pdf\SKILL.md`) — Evaluated in Prompt `02` (active in `13`, `14`) | Verdict: Extracted Swiss publication layout, offline diagram & non-truncated image rules while rendering PDFs on `win32` via `war-room-council/scripts/md2pdf.py` (`654 KB` verified) without macOS Aside dependency | Council Status: `EXTRACT_TECHNIQUE`
 128. `gstack/digital-twin` (`C:\Users\satav\.claude\skills\gstack\digital-twin\SKILL.md`) — Evaluate in Prompts `07`, `12` | Candidate: Deterministic local webhook/API twins for WhatsApp Cloud API, Exotel IVR, Razorpay PSP & Sarvam in E2E tests! | Council Status: `PENDING_AUDIT`
 129. `gstack/eval-plan` (`C:\Users\satav\.claude\skills\gstack\eval-plan\SKILL.md`) — Evaluate in Prompts `05`, `12` | Candidate: Preregistered AI eval bars, decoys, dry-runs & spend gates | Council Status: `PENDING_AUDIT`
 130. `gstack/test-audit` (`C:\Users\satav\.claude\skills\gstack\test-audit\SKILL.md`) — Evaluate in Prompt `12` | Candidate: Prune low-value tests and prove high defect-detection value | Council Status: `PENDING_AUDIT`

@@ -1,8 +1,8 @@
 {
   "project": "Tola — 100-Pilot Sovereign Polyglot Platform & Tech4Bharat GAVS 2026 Championship",
   "workspace": "G:\\HACKATHON_PROJECTS\\TECH4BHARAT_GAVS_TOLA",
-  "current_prompt": "02",
-  "updated_at": "2026-12-04T03:00:00+05:30",
+  "current_prompt": "03",
+  "updated_at": "2026-12-04T03:22:00+05:30",
   "prompts": {
     "01": {
       "file": "prompts/01-DEEP-INTERNET-SCRAPING-SOCIAL-AND-FIELD-INTELLIGENCE.md",
@@ -14,29 +14,33 @@
           "at": "2026-12-04T01:54:00+05:30",
           "error": "resource_exhausted on 3-way subagent spawn",
           "mitigation": "Throttled concurrent subagent waves; resumed cleanly"
-        },
-        {
-          "at": "2026-12-04T02:21:00+05:30",
-          "error": "resource_exhausted on oversized context in initial CP-01-4",
-          "mitigation": "Ran lean-context solo subagents; completed 432 unique real URLs cleanly"
         }
       ],
       "artifacts": [
-        "research/real-world-corpus/01-karigar-lived-reality.md",
-        "research/real-world-corpus/02-jeweller-and-erp-gaps.md",
-        "research/real-world-corpus/03-weighing-hardware-and-protocols.md",
-        "research/real-world-corpus/04-statutory-tax-police-and-credit-reality.md",
-        "research/real-world-corpus/05-academic-and-github-prior-art.md",
-        "research/real-world-corpus/06-ai-adk-and-polyglot-tech-specs.md",
-        "research/real-world-corpus/07-hackathon-jury-and-winning-edge.md",
-        "research/real-world-corpus/08-MASTER-EVIDENCE-AND-CONTRADICTIONS.md",
-        "research/real-world-corpus/real-market-reference-data.json",
         "research/real-world-corpus/sources.jsonl",
+        "research/real-world-corpus/real-market-reference-data.json",
+        "research/real-world-corpus/08-MASTER-EVIDENCE-AND-CONTRADICTIONS.md",
         "research/handoffs/HANDOFF-01.md"
       ]
     },
-    "02": { "file": "prompts/02-WAR-ROOM-PROBLEM-WORKFLOW-AND-ADOPTION-VALIDATION.md", "status": "in_progress", "completed_checkpoints": [], "pending_checkpoints": ["CP-02-1", "CP-02-2", "CP-02-3", "CP-02-4", "CP-02-5"], "rate_limit_events": [] },
-    "03": { "file": "prompts/03-HARDWARE-WEIGHING-MACHINE-AND-PHYSICAL-EDGE-CASES.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-03-1", "CP-03-2", "CP-03-3", "CP-03-4", "CP-03-5"], "rate_limit_events": [] },
+    "02": {
+      "file": "prompts/02-WAR-ROOM-PROBLEM-WORKFLOW-AND-ADOPTION-VALIDATION.md",
+      "status": "completed",
+      "completed_checkpoints": ["CP-02-1", "CP-02-2", "CP-02-3", "CP-02-4", "CP-02-5"],
+      "pending_checkpoints": [],
+      "rate_limit_events": [],
+      "artifacts": [
+        ".war-room/tola-100-pilot-blueprint/state.md",
+        ".war-room/tola-100-pilot-blueprint/war-room/roster-additions.md",
+        ".war-room/tola-100-pilot-blueprint/war-room/jeweltech-100-pilot-blueprint-debate.md",
+        ".war-room/tola-100-pilot-blueprint/research-report.md",
+        ".war-room/tola-100-pilot-blueprint/research-report.pdf",
+        "docs/00-overview/VALIDATED_100_PILOT_SPEC.md",
+        "docs/00-overview/MENTOR_AND_ORANGE_CATERPILLAR_PLAYBOOK.md",
+        "research/handoffs/HANDOFF-02.md"
+      ]
+    },
+    "03": { "file": "prompts/03-HARDWARE-WEIGHING-MACHINE-AND-PHYSICAL-EDGE-CASES.md", "status": "in_progress", "completed_checkpoints": [], "pending_checkpoints": ["CP-03-1", "CP-03-2", "CP-03-3", "CP-03-4", "CP-03-5"], "rate_limit_events": [] },
     "04": { "file": "prompts/04-POLYGLOT-TECH-STACK-RUST-GO-KOTLIN-AND-REPO-PURGE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-04-1", "CP-04-2", "CP-04-3", "CP-04-4", "CP-04-5"], "rate_limit_events": [] },
     "05": { "file": "prompts/05-GOOGLE-ADK-GENAI-SDK-AND-AGENTIC-AUTOMATION-ARCHITECTURE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-05-1", "CP-05-2", "CP-05-3", "CP-05-4", "CP-05-5"], "rate_limit_events": [] },
     "06": { "file": "prompts/06-RUST-CRYPTO-LEDGER-CORE-WASM-AND-JNI-ENGINE.md", "status": "pending", "completed_checkpoints": [], "pending_checkpoints": ["CP-06-1", "CP-06-2", "CP-06-3", "CP-06-4", "CP-06-5"], "rate_limit_events": [] },
