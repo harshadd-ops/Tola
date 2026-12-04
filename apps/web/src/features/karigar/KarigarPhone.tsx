@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Checkbox } from "@heroui/react";
 import {
@@ -151,6 +151,19 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
   const reduced = useReducedMotion();
   const [tabOverride, setTabOverride] = useState<{ forStep: number; tab: PhoneScreen } | null>(null);
   const [showQrDrawer, setShowQrDrawer] = useState(false);
+  const [listenFallback, setListenFallback] = useState<{
+    forStep: number;
+    screen: PhoneScreen;
+    speaking: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const audioReady = state?.audio_source !== "placeholder";
   const audioLabel = audioSourceLabel(state?.audio_source);
@@ -158,6 +171,7 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
   const o09 = state?.orders.find((o) => o.code === "#09");
   const flag14 = state?.reconcile?.rows.find((r) => r.order === "#14");
   const r5 = eventById(state, "R5");
+  const pv = state?.passport?.summary ?? state?.passport_preview;
 
   const beatScreen: PhoneScreen = (() => {
     const at = step.index;
@@ -171,8 +185,126 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
   const screen: PhoneScreen =
     tabOverride && tabOverride.forStep === step.index ? tabOverride.tab : beatScreen;
 
+  const showListenSummary =
+    listenFallback !== null &&
+    listenFallback.forStep === step.index &&
+    listenFallback.screen === screen;
+
+  const fallbackSummary = (() => {
+    if (screen === "return") {
+      if (done("S04")) {
+        const ret = formatGrams(o14?.returned_total_mg ?? 38_620);
+        return {
+          bn: `অর্ডার ১৪ জমা নেওয়া হয়েছে: ${ret}।`,
+          en: `Order #14 return recorded: ${ret} from the scale.`,
+        };
+      }
+      const iss = formatGrams(o14?.issued_mg ?? 40_000);
+      return {
+        bn: `অর্ডার ১৪ জমা দিন। ইস্যু হয়েছিল ${iss}।`,
+        en: `Hand in Order #14. Issued ${iss} on Monday.`,
+      };
+    }
+    if (screen === "week") {
+      if (!state?.reconcile) {
+        return {
+          bn: "এই সপ্তাহের হিসাব শনিবার হবে।",
+          en: "This week's check runs on Saturday.",
+        };
+      }
+      if (state.dispute?.status === "RESOLVED") {
+        const res = formatGrams(state.dispute.resolved_mg ?? 0);
+        return {
+          bn: `অর্ডার ১৪ মীমাংসা হয়েছে। খাতায় আছে ${res}।`,
+          en: `Order #14 dispute resolved. ${res} stays on your account.`,
+        };
+      }
+      const vStr = formatGrams(Math.abs(flag14?.variance_mg ?? 0));
+      return {
+        bn: `অর্ডার ১৪: সীমার চেয়ে ${vStr} বেশি ঘাটতি।`,
+        en: `Order #14: ${vStr} more wastage than agreed.`,
+      };
+    }
+    if (screen === "settle") {
+      if (state?.settlement) {
+        const pay = formatInr(state.settlement.summary.payable_paise);
+        const car = formatGrams(state.settlement.summary.carried_shortfall_mg);
+        return {
+          bn: `সপ্তাহ ৪২ হিসাব: মজুরি ${pay} এবং বাকি সোনা ${car}।`,
+          en: `Week 42 statement: ${pay} payable and ${car} carried.`,
+        };
+      }
+      return {
+        bn: "সপ্তাহ ৪২ হিসাব তৈরি হচ্ছে।",
+        en: "Week 42 statement is being prepared.",
+      };
+    }
+    if (screen === "passport") {
+      const handled = formatGrams(pv?.grams_handled_mg ?? 0);
+      return {
+        bn: `আপনার ১৮০ দিনের কাজের পাসপোর্ট: ${handled} সোনা, ${pv?.on_time ?? 0} বার সময়মতো জমা।`,
+        en: `180-day Work Passport: ${handled} gold handled, ${pv?.on_time ?? 0} of ${pv?.returned ?? 0} on time.`,
+      };
+    }
+    if (r5?.sealed) {
+      const iss = formatGrams(o14?.issued_mg ?? 40_000);
+      return {
+        bn: `অর্ডার ১৪, ${iss} সোনা, দুজনেই সই করেছেন।`,
+        en: `Order #14, ${iss}, signed by both.`,
+      };
+    }
+    const open = formatGrams(o09?.issued_mg ?? 0);
+    return {
+      bn: "নতুন কোনো চালান নেই। অর্ডার ০৯ খোলা আছে।",
+      en: `No new challans. Order #09 (${open}) is open with you.`,
+    };
+  })();
+
+  const closeListenFallback = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setListenFallback(null);
+  };
+
+  const handleQuickListen = () => {
+    const el = document.querySelector<HTMLButtonElement>('[data-testid="readback-play"]');
+    if (el) {
+      closeListenFallback();
+      el.click();
+      return;
+    }
+    if (showListenSummary) {
+      closeListenFallback();
+      return;
+    }
+    setShowQrDrawer(false);
+    let speaking = false;
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof SpeechSynthesisUtterance !== "undefined"
+    ) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(`${fallbackSummary.bn} ${fallbackSummary.en}`);
+        utter.lang = "bn-IN";
+        utter.onend = () =>
+          setListenFallback((prev) => (prev ? { ...prev, speaking: false } : null));
+        utter.onerror = () =>
+          setListenFallback((prev) => (prev ? { ...prev, speaking: false } : null));
+        window.speechSynthesis.speak(utter);
+        speaking = true;
+      } catch {
+        speaking = false;
+      }
+    }
+    setListenFallback({ forStep: step.index, screen, speaking });
+  };
+
   const selectTab = (tab: PhoneScreen) => {
     setShowQrDrawer(false);
+    closeListenFallback();
     setTabOverride(tab === beatScreen ? null : { forStep: step.index, tab });
   };
 
@@ -259,17 +391,16 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
               key: "listen",
               label: "listen",
               Icon: Volume2,
-              active: false,
-              onClick: () => {
-                const el = document.querySelector<HTMLButtonElement>('[data-testid="readback-play"]');
-                el?.click();
-              },
+              active: showListenSummary,
+              testId: "phone-quick-listen",
+              onClick: handleQuickListen,
             },
             {
               key: "cosign",
               label: "co-sign",
               Icon: ShieldCheck,
               active: screen === "issue" || screen === "week" || screen === "settle",
+              testId: "phone-quick-cosign",
               onClick: () => selectTab(beatScreen),
             },
             {
@@ -277,20 +408,26 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
               label: "qr pass",
               Icon: QrCode,
               active: showQrDrawer,
-              onClick: () => setShowQrDrawer((v) => !v),
+              testId: "phone-quick-qr",
+              onClick: () => {
+                closeListenFallback();
+                setShowQrDrawer((v) => !v);
+              },
             },
             {
               key: "passport",
               label: "passport",
               Icon: Award,
               active: screen === "passport",
+              testId: "phone-quick-passport",
               onClick: () => selectTab("passport"),
             },
-          ].map(({ key, label, Icon, active, onClick }) => (
+          ].map(({ key, label, Icon, active, testId, onClick }) => (
             <button
               key={key}
               type="button"
               onClick={onClick}
+              data-testid={testId}
               aria-pressed={active || undefined}
               className="group flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-center transition-[background-color,color,border-color,scale] duration-150 active:scale-[0.95]"
             >
@@ -307,6 +444,35 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
             </button>
           ))}
         </div>
+
+        {/* Spoken-summary fallback card when current screen has no ReadbackPlayer */}
+        {showListenSummary && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="phone-listen-summary"
+            className="mt-3 flex items-start justify-between gap-2 rounded-[16px] border border-[var(--paccha-border)]/45 bg-[var(--vault-bg)] px-3 py-2.5 text-xs"
+          >
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-bold tracking-[0.12em] text-[var(--paccha-text)] uppercase">
+                {listenFallback?.speaking ? "SPEAKING SUMMARY · BENGALI" : "SUMMARY READ-BACK · CAPTIONS"}
+              </p>
+              <p lang="bn" className="mt-1 leading-snug font-medium text-[var(--fg)]">
+                {fallbackSummary.bn}
+              </p>
+              <p className="mt-0.5 leading-snug text-[var(--ink-3)]">{fallbackSummary.en}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close spoken summary"
+              data-testid="phone-listen-summary-close"
+              onClick={closeListenFallback}
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--card-3)] text-[var(--fg-2)]"
+            >
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         {/* Compact inline Rule 55 Safe-Transit QR preview drawer */}
         {showQrDrawer && (

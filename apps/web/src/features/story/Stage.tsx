@@ -147,6 +147,30 @@ export function Stage() {
             </NextLink>
           </div>
         </div>
+        <nav
+          aria-label="Stage mobile navigation"
+          className="mx-auto flex max-w-[1520px] items-center justify-between gap-2 border-t border-[var(--hairline)] px-3 py-1.5 sm:px-5 lg:hidden"
+        >
+          <NextLink
+            href="/jeweller/issue"
+            data-testid="stage-mobile-live-counter"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--tola-gold-border)]/50 bg-[var(--gold-bg)] px-3.5 text-[12px] font-semibold text-[var(--tola-gold-ink)] no-underline transition-colors hover:border-[var(--tola-gold-border)] sm:hidden"
+          >
+            <span>Live Counter</span>
+            <ArrowUpRightFromSquare width={12} height={12} aria-hidden="true" />
+          </NextLink>
+          <span className="hidden truncate font-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--ink-3)] uppercase sm:inline md:hidden">
+            {chapter.day} · {step.timeLabel} · {chapter.label}
+          </span>
+          <NextLink
+            href="/jeweller"
+            data-testid="stage-mobile-explore"
+            className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--card-2)] px-3.5 text-[12px] font-semibold text-[var(--fg-2)] no-underline transition-colors hover:border-[var(--pop-border)] hover:text-[var(--fg)]"
+          >
+            <span>Explore</span>
+            <ArrowUpRightFromSquare width={12} height={12} aria-hidden="true" />
+          </NextLink>
+        </nav>
       </header>
 
       <main id="main-content" className="relative z-10 mx-auto max-w-[1520px] px-3 pt-4 sm:px-5 lg:px-8">
