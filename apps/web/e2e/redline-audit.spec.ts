@@ -103,15 +103,19 @@ test("CP-11-5 & CP-11-6: WCAG 2.2 AA axe-core (Light + Dark) & CDP 4x CPU Thrott
   }
 
   // CDP 4x CPU Throttle interaction latency check on Operate screen (`/karigar`)
+  await page.goto("/karigar", { waitUntil: "networkidle" });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  await page.goto("/karigar", { waitUntil: "networkidle" });
+  await page.waitForTimeout(200);
 
   const clickElapsedMs = await page.evaluate(async () => {
     const btn = document.querySelector("button");
     if (!btn) return 0;
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
     const t0 = performance.now();
     btn.focus();
+    btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    btn.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     return performance.now() - t0;
   });

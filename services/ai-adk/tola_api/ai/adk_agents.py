@@ -117,11 +117,14 @@ def _enforce_post_model_guardrails(
 # 1. IntakeExtractionAgent (`LlmAgent` + Scale Cross-Check)
 # =============================================================================
 _STAGE_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("DHALAI", ("dhalai", "casting", "wax", "ঢালাই", "ढलाई")),
-    ("JADAI", ("jadai", "setting", "stone", "kundan", "জড়াই", "जड़ाई", "পাথর")),
-    ("POLISH", ("polish", "buff", "পালিশ", "पॉलिश")),
-    ("MEENAKARI", ("meena", "enamel", "মীনাকারি", "मीनाकारी")),
-    ("GHAAT", ("ghaat", "filing", "solder", "ঝালাই", "घाट")),
+    ("DHALAI", ("dhalai", "casting", "wax", "ঢালাই", "ढलाई", " ಎರಕ", "வார்ப்பு")),
+    (
+        "JADAI",
+        ("jadai", "setting", "stone", "kundan", "জড়াই", "जड़ाई", "कुंदन", "स्टोन", "सेटिंग", "পাথর", "ಕುಂದನ್", "கல்"),
+    ),
+    ("POLISH", ("polish", "buff", "পালিশ", "पॉलिश", "ಪಾಲಿಶ್", "பாலிஷ்")),
+    ("MEENAKARI", ("meena", "enamel", "মীনাকারি", "मीनाकारी", "ಮೀನಾಕಾರಿ", "மீenakari")),
+    ("GHAAT", ("ghaat", "filing", "solder", "ঝালাই", "घाट", "ಘಾಟ್")),
 )
 
 

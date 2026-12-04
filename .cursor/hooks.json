@@ -4,6 +4,7 @@
     "postToolUse": [
       {
         "command": "[ ! -f \".cursor/skills/impeccable/scripts/impeccable\" ] || \".cursor/skills/impeccable/scripts/impeccable\" hook",
+        "commandWindows": "cmd /c if exist \".cursor\\skills\\impeccable\\scripts\\impeccable.cmd\" \".cursor\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
         "matcher": "^Write$",
         "timeout": 5
       }
