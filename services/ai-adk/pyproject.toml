@@ -11,7 +11,7 @@ dependencies = [
   "uvicorn[standard]==0.54.0",
   "sqlalchemy==2.1.5",
   "pynacl==1.6.2",
-  "httpx==0.28.1",
+  "httpx==0.29.0",
   "python-multipart==0.0.32",
   "lyzr-adk==0.1.12",
   "google-adk>=1.0.0",
