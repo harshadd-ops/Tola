@@ -1,54 +1,54 @@
 /*
- * Tola design tokens (demo build)
- * Derived from the Vakyam tokens (docs/02-design/reference/vakyam-tokens.css), which adapt the Sarvam language:
- * warm off-white editorial canvas, serif display + grotesk body, hairlines over shadows,
- * brand colour delivered as blurred LIGHT. Tola's arc runs ember -> amber -> gold -> periwinkle -> mist.
- * Indigo stays the working accent; slate pill buttons; DM Mono for every gram figure.
+ * Tola Design Tokens — GOAT v2.0 ("Gold is Light, Never Yellow Fill")
+ * Worlds:
+ *   - Light: "Counter Alabaster" (#fcfcfc canvas, #ffffff surface, #141414 ink, #7a5208 gold-ink 6.91:1, #4658c8 indigo 6.1:1)
+ *   - Dark:  "Hallmark Obsidian" (#0b0c0f furnace slate, #13151b card, rgba(255,255,255,0.08) top-edge catch, #f5c66b 24K gold)
  *
- * Import order (src/styles/index.css):  tailwindcss -> @heroui/styles -> tokens.css -> the rest.
- * Same structure as Vakyam: primitives, ramps, neutrals, radius, HeroUI semantic mapping, fonts, motion.
+ * Import order (src/styles/index.css): tailwindcss -> @heroui/styles -> tokens.css -> base/light/surfaces/heroui/a11y/animations.
  */
 :root,
 .light,
 [data-theme="light"] {
   color-scheme: light;
 
-  /* ---------- Light-as-colour primitives (the arc) ---------- */
-  --ember: #b43e00;       /* molten core of the arc; AA-safe on warm white */
-  --orange: #c2410c;      /* kept from Vakyam for shared components */
+  /* ---------- Light-as-colour primitives (the spectral arc) ---------- */
+  --ember: #b43e00;       /* AA-safe molten core on alabaster */
+  --arc-ember: #f9730c;   /* pure atmospheric light stop (always scrimmed >=75% under text) */
+  --orange: #c2410c;
   --amber: #ffb053;
-  --gold: #e9b949;        /* Tola's own stop: the colour of 22K under shop light */
-  --gold-deep: #7a5300;   /* gold text on white needs the deep stop for AA contrast */
+  --gold: #f2c14e;        /* 24K spectral light stop */
+  --gold-deep: #7a5208;   /* 6.91:1 WCAG AA+ gold ink on #ffffff / #fcfcfc */
   --peri: #a5bbfc;
   --mist: #f4f7ff;
 
-  /* Gold ramp (chips, gram badges, settlement highlights) */
+  /* Gold ramp (chips, gram badges, settlement seals) */
   --gold-50: #fffaeb;
   --gold-100: #fff1c7;
   --gold-200: #fde59a;
-  --gold-300: #7a5300;    /* AA-compliant foreground gold on light surfaces */
-  --gold-400: #7a5300;    /* AA-compliant foreground gold on light surfaces */
-  --gold-500: #e9b949;    /* Primary gold pill background (paired with dark --text-on-gold) */
-  --gold-600: #7a5300;
+  --gold-300: #7a5208;
+  --gold-400: #7a5208;
+  --gold-500: #e9b949;
+  --gold-600: #7a5208;
   --gold-700: #664806;
   --gold-800: #4d3504;
   --gold-900: #3d2b04;
   --gold-tint: #fffbeb;
   --gold-line: #d4a12f;
+  --gold-halo: rgba(242, 193, 78, 0.36);
 
-  /* Indigo ramp (working accent: links, focus, selected states) */
+  /* Indigo ramp (working accent: links, focus rings, issuer tick) */
   --indigo-50: #fafcff;
   --indigo-100: #e8effc;
   --indigo-200: #d2dff9;
   --indigo-300: #a7c0f1;
   --indigo-400: #81a0e9;
-  --indigo-500: #6a88e2;
-  --indigo-600: #4338ca;
+  --indigo-500: #5a6fd6;
+  --indigo-600: #4658c8; /* 6.1:1 WCAG AA working indigo */
   --indigo-700: #3730a3;
   --indigo-800: #312e81;
   --indigo-900: #1e1b4b;
 
-  /* Supporting hues for chips and glyphs (AA-verified on light surfaces) */
+  /* Supporting semantic ramps (AA-verified) */
   --green-50: #f0fdf4;
   --green-200: #bbf7d0;
   --green-600: #166534;
@@ -66,30 +66,31 @@
   --orange-200: #fed7aa;
   --orange-700: #9a3412;
 
-  /* ---------- Neutrals ---------- */
+  /* ---------- Counter Alabaster Neutrals & OKLCH Hairlines ---------- */
   --bg: #fcfcfc;
-  --bg-2: #f5f5f5;
-  --bg-3: #efefef;
-  --bg-4: #e4e4e4;
+  --bg-2: #f5f5f4;
+  --bg-3: #eeeeec;
+  --bg-4: #e4e3df;
   --card: #ffffff;
-  --ink: #171717;
-  --ink-2: #333333;
+  --ink: #141414;         /* 18.4:1 AAA+ primary ink for gram/rupee numerals */
+  --ink-2: #2e2e2e;
   --ink-3: #4d4d4d;
   --ink-4: #525252;
-  --hairline: #ebebeb;
-  --hairline-strong: #d6d6d6;
+  --hairline: oklch(0.91 0.005 85);
+  --hairline-strong: oklch(0.84 0.008 85);
+  --top-edge-catch: rgba(255, 255, 255, 0.75);
   --slate: #1f2026;
   --slate-800: #27272a;
   --slate-950: #09090b;
-  --nav: rgba(252, 252, 252, 0.85); /* translucent: content scrolls under (Apple material) */
-  --scrim: rgba(20, 20, 30, 0.35);
-  --shadow-sm: 0 1px 2px rgba(33, 33, 90, 0.05);
-  --shadow-card: 0 1px 2px rgba(33, 33, 90, 0.05), 0 8px 24px -8px rgba(33, 33, 145, 0.1);
-  --shadow-card-hover: 0 1px 2px rgba(33, 33, 90, 0.05), 0 14px 36px -12px rgba(33, 33, 145, 0.16);
-  --shadow-surface: 0 1px 2px rgba(33, 33, 90, 0.04), 0 28px 64px -28px rgba(33, 33, 145, 0.16);
-  --shadow-device: 0 2px 4px rgba(0, 0, 0, 0.05), 0 50px 90px -30px rgba(33, 33, 145, 0.35);
-  --shadow-sheet: 0 -1px 0 var(--hairline), 0 -24px 64px -24px rgba(33, 33, 145, 0.22);
-  --shadow-gold: 0 1px 2px rgba(122, 83, 0, 0.12), 0 6px 16px -4px rgba(212, 161, 47, 0.28);
+  --nav: rgba(252, 252, 252, 0.84);
+  --scrim: rgba(16, 16, 24, 0.38);
+  --shadow-sm: 0 1px 2px rgba(20, 20, 50, 0.05);
+  --shadow-card: 0 1px 2px rgba(20, 20, 50, 0.05), 0 8px 24px -8px rgba(33, 33, 120, 0.09);
+  --shadow-card-hover: 0 1px 2px rgba(20, 20, 50, 0.05), 0 14px 36px -12px rgba(33, 33, 120, 0.14);
+  --shadow-surface: 0 1px 2px rgba(20, 20, 50, 0.04), 0 28px 64px -28px rgba(33, 33, 120, 0.14);
+  --shadow-device: 0 2px 4px rgba(0, 0, 0, 0.05), 0 50px 90px -30px rgba(33, 33, 120, 0.3);
+  --shadow-sheet: 0 -1px 0 var(--hairline), 0 -24px 64px -24px rgba(20, 20, 60, 0.2);
+  --shadow-gold: 0 1px 2px rgba(122, 82, 8, 0.12), 0 6px 16px -4px rgba(212, 161, 47, 0.26);
 
   /* ---------- Semantic surface & text aliases ---------- */
   --bg-base: var(--bg);
@@ -108,7 +109,7 @@
   --border-gold: #c9961a;
   --gold-hairline: var(--gold-line);
 
-  /* ---------- Ledger semantics (Tola-specific) ---------- */
+  /* ---------- Ledger semantics ---------- */
   --tick-pending: #525252;
   --tick-pending-bg: var(--bg-3);
   --tick-signed: var(--indigo-700);
@@ -127,19 +128,18 @@
   --ok: #166534;
   --warn: #b43e00;
 
-  /* ---------- Radius (nested surfaces use outer - padding so corners stay concentric) ---------- */
+  /* ---------- Concentric Radii & Grease-Proof Touch Targets ---------- */
   --r-sm: 12px;
   --r-md: 16px;
   --r-lg: 24px;
   --r-xl: 32px;
   --r-pill: 9999px;
   --r-device: 44px;
-
-  /* ---------- Touch (F-14: 44 px minimum targets) ---------- */
   --tap-min: 44px;
-  --tap-karigar: 56px; /* karigar phone: bigger, thumb-first */
+  --tap-karigar: 56px;
+  --tap-pin-pad: 64px; /* grease-proof Red Rouge thumb target */
 
-  /* ---------- HeroUI v3 semantic mapping ---------- */
+  /* ---------- HeroUI v3 OKLCH / Semantic Mapping ---------- */
   --background: var(--bg);
   --foreground: var(--ink);
   --surface: var(--card);
@@ -171,22 +171,26 @@
   --surface-shadow: none;
   --overlay-shadow: 0 0 40px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--hairline);
 
-  /* ---------- Type ---------- */
-  --font-display: "Fraunces Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", Georgia, serif;
-  --font-sans: "Figtree Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, monospace; /* every gram figure, hash and timestamp */
+  /* ---------- Typography (Self-Hosted SIL OFL via Fontsource Only) ---------- */
+  --font-display: "Fraunces Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Tamil", Georgia, serif;
+  --font-sans: "Figtree Variable", "Mukta", "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --numeric-tabular: tabular-nums slashed-zero;
 
-  /* Size-specific tracking (Apple: tighten large, loosen small) */
-  --track-display: -0.025em;
+  --track-display: -0.03em;
   --track-h2: -0.02em;
   --track-body: 0;
-  --track-label: 0.04em;
+  --track-label: 0.02em;
   --track-mono: -0.01em;
 
-  /* ---------- Motion tokens (CSS side; JS springs live in src/lib/springs.ts) ---------- */
+  /* ---------- Motion & Mathematically Matched CSS linear() Springs ---------- */
   --ease-cw: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-reveal: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-nav: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Critically damped Apple spring (damping 1.0, response 0.25s) */
+  --spring-snappy: linear(0, 0.356 9.8%, 0.654 20.6%, 0.846 32.1%, 0.943 44.5%, 0.982 58%, 0.996 74%, 1);
+  --spring-default: linear(0, 0.245 8.5%, 0.542 18.8%, 0.775 30.2%, 0.91 42.5%, 0.969 56%, 0.992 72%, 1);
   --press-scale: 0.97;
   --press-ms: 100ms;
 }
@@ -196,10 +200,11 @@
   color-scheme: dark;
 
   --ember: #ff8547;
+  --arc-ember: #f9730c;
   --orange: #ff9447;
   --amber: #ffb86b;
-  --gold: #f0c75e;
-  --gold-deep: #f0c75e; /* on dark, the bright stop is the legible one */
+  --gold: #f5c66b;      /* Hallmark Obsidian 24K gold */
+  --gold-deep: #f5c66b;
   --peri: #a5bbfc;
   --mist: #0e1020;
 
@@ -207,21 +212,23 @@
   --gold-100: #2e250a;
   --gold-200: #4a3b10;
   --gold-300: #f7d06a;
-  --gold-400: #f0c75e;
+  --gold-400: #f5c66b;
   --gold-500: #e9b949;
-  --gold-600: #f0c75e;
+  --gold-600: #f5c66b;
   --gold-700: #f7d98a;
   --gold-tint: #231c07;
   --gold-line: #8f6b18;
+  --gold-halo: rgba(245, 198, 107, 0.28);
 
   --indigo-50: #12142a;
   --indigo-100: #181b38;
   --indigo-200: #2a3070;
   --indigo-300: #4a57b8;
-  --indigo-600: #8fa3f2;
-  --indigo-700: #a3b4f7;
-  --indigo-800: #b4c3ff;
-  --indigo-900: #c9d5ff;
+  --indigo-500: #7990ee;
+  --indigo-600: #93a7f5;
+  --indigo-700: #a6b7f8;
+  --indigo-800: #b8c6ff;
+  --indigo-900: #d0daff;
 
   --green-50: #142012;
   --green-200: #2c4a1e;
@@ -240,29 +247,31 @@
   --orange-200: #55301a;
   --orange-700: #fdba74;
 
-  --bg: #0c0c0f;
-  --bg-2: #141418;
-  --bg-3: #1b1b20;
-  --bg-4: #26262c;
-  --card: #141418;
-  --ink: #f4f4f6;
-  --ink-2: #d4d4d8;
-  --ink-3: #a1a1aa;
-  --ink-4: #a1a1aa;
-  --hairline: #222228;
-  --hairline-strong: #32323a;
+  /* Hallmark Obsidian (19-Lux Workshop Safe, Zero OLED Smear) */
+  --bg: #0b0c0f;
+  --bg-2: #13151b;
+  --bg-3: #1a1d25;
+  --bg-4: #252934;
+  --card: #13151b;
+  --ink: #f5f5f7;
+  --ink-2: #d6d7dc;
+  --ink-3: #a4a7b0;
+  --ink-4: #a4a7b0;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --top-edge-catch: rgba(255, 255, 255, 0.08);
   --slate: #f2f2f4;
   --slate-800: #27272a;
   --slate-950: #09090b;
-  --nav: rgba(12, 12, 15, 0.8);
-  --scrim: rgba(0, 0, 0, 0.6);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px -8px rgba(0, 0, 0, 0.65);
-  --shadow-card-hover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 36px -12px rgba(0, 0, 0, 0.7);
-  --shadow-surface: 0 0 0 1px rgba(255, 255, 255, 0.02), 0 28px 64px -28px rgba(0, 0, 0, 0.75);
-  --shadow-device: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 50px 100px -30px rgba(165, 187, 252, 0.25);
-  --shadow-sheet: 0 -1px 0 var(--hairline), 0 -24px 64px -24px rgba(0, 0, 0, 0.8);
-  --shadow-gold: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 16px -4px rgba(233, 185, 73, 0.2);
+  --nav: rgba(11, 12, 15, 0.82);
+  --scrim: rgba(0, 0, 0, 0.65);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.48);
+  --shadow-card: inset 0 1px 0 var(--top-edge-catch), 0 8px 24px -8px rgba(0, 0, 0, 0.68);
+  --shadow-card-hover: inset 0 1px 0 var(--top-edge-catch), 0 14px 36px -12px rgba(0, 0, 0, 0.74);
+  --shadow-surface: inset 0 1px 0 var(--top-edge-catch), 0 28px 64px -28px rgba(0, 0, 0, 0.78);
+  --shadow-device: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 50px 100px -30px rgba(165, 187, 252, 0.22);
+  --shadow-sheet: 0 -1px 0 var(--hairline), 0 -24px 64px -24px rgba(0, 0, 0, 0.82);
+  --shadow-gold: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 16px -4px rgba(245, 198, 107, 0.22);
 
   --bg-base: var(--bg);
   --bg-surface: var(--card);
@@ -276,11 +285,11 @@
   --text-muted: var(--ink-3);
   --text-on-gold: #141002;
   --border-subtle: var(--hairline-strong);
-  --border-strong: #4a4a56;
+  --border-strong: #4a4d5a;
   --border-gold: #9a7315;
   --gold-hairline: var(--gold-line);
 
-  --tick-pending: #a1a1aa;
+  --tick-pending: #a4a7b0;
   --tick-pending-bg: var(--bg-3);
   --tick-signed: var(--indigo-700);
   --tick-sealed: #86efac;
@@ -306,20 +315,20 @@
   --surface-secondary-foreground: var(--ink);
   --surface-tertiary: var(--bg-4);
   --surface-tertiary-foreground: var(--ink);
-  --overlay: #18181c;
+  --overlay: #181a22;
   --overlay-foreground: var(--ink);
   --muted: var(--ink-3);
   --default: var(--bg-3);
   --default-foreground: var(--ink);
-  --accent: #f2f2f4;
-  --accent-foreground: #0c0c0f;
+  --accent: #f5f5f7;
+  --accent-foreground: #0b0c0f;
   --success: var(--tick-sealed);
-  --success-foreground: #0c0c0f;
+  --success-foreground: #0b0c0f;
   --warning: var(--ember);
   --warning-foreground: #000000;
   --danger: var(--red-600);
-  --danger-foreground: #0c0c0f;
-  --segment: #2a2a31;
+  --danger-foreground: #0b0c0f;
+  --segment: #252934;
   --segment-foreground: var(--ink);
   --border: var(--hairline-strong);
   --separator: var(--hairline);
@@ -327,8 +336,9 @@
   --link: var(--indigo-800);
 }
 
-/* ---------- Script-specific faces (F-14) ---------- */
-html[lang="hi"] {
+/* ---------- 6-Script Harmony & Zero-Shift Metric Alignment (F-14) ---------- */
+html[lang="hi"],
+html[lang="mr"] {
   --font-display: "Mukta", "Fraunces Variable", serif;
   --font-sans: "Mukta", "Figtree Variable", system-ui, sans-serif;
 }
@@ -340,24 +350,41 @@ html[lang="kn"] {
   --font-display: "Noto Sans Kannada", "Fraunces Variable", serif;
   --font-sans: "Noto Sans Kannada", "Figtree Variable", system-ui, sans-serif;
 }
-/* Indic scripts have tall ascenders/descenders: open the leading, drop negative tracking */
+html[lang="ta"] {
+  --font-display: "Noto Sans Tamil", "Fraunces Variable", serif;
+  --font-sans: "Noto Sans Tamil", "Figtree Variable", system-ui, sans-serif;
+}
 html[lang="hi"],
+html[lang="mr"],
 html[lang="bn"],
-html[lang="kn"] {
+html[lang="kn"],
+html[lang="ta"] {
   --track-display: 0;
   --track-h2: 0;
 }
 
-/* ---------- Accessibility preferences (Apple: three independent signals) ---------- */
+/* Tabular slashed-zero numerals on every gram/rupee/hash figure */
+.tabular-gram,
+[data-tabular="true"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* ---------- Accessibility Media Queries (Apple 3-Signal Model) ---------- */
 @media (prefers-reduced-transparency: reduce) {
-  :root {
+  :root,
+  .dark {
     --nav: var(--bg);
   }
 }
 @media (prefers-contrast: more) {
   :root {
-    --hairline: #c8c8c8;
-    --hairline-strong: #9a9a9a;
-    --ink-3: #404040;
+    --hairline: #b8b8b8;
+    --hairline-strong: #808080;
+    --ink-3: #383838;
+  }
+  .dark {
+    --hairline: rgba(255, 255, 255, 0.28);
+    --hairline-strong: rgba(255, 255, 255, 0.45);
   }
 }

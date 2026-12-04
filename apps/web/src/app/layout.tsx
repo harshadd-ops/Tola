@@ -4,28 +4,32 @@ import "@/styles/index.css";
 import { Boot } from "@/components/tola/Boot";
 import { MotionProvider } from "@/motion/MotionProvider";
 import { QueryProvider } from "@/motion/QueryProvider";
-import { Geist } from "next/font/google";
-import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
   title: "Tola · Two signatures on every gram",
   description:
-    "A gold job-work ledger the jeweller and the karigar both sign. Weighed by the scale, heard in his language, signed by both.",
+    "Dual-signed gold job-work ledger for Indian jewellers and karigars. Weighed on a stamped Class II balance, spoken in his language, signed by both.",
+  appleWebApp: {
+    capable: true,
+    title: "Tola",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fcfcfc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0c0f" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0c0f" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
-      <body className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] antialiased">
+    <html lang="en" suppressHydrationWarning className="overflow-x-clip font-sans">
+      <body className="min-h-dvh overflow-x-clip bg-[var(--bg)] text-[var(--ink)] antialiased">
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>

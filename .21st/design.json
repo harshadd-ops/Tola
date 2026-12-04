@@ -1,0 +1,42 @@
+{
+  "project": "Tola",
+  "tagline": "Two signatures on every gram.",
+  "stack": {
+    "framework": "Next.js 16 App Router",
+    "ui": "@heroui/react v3 + Tailwind CSS v4",
+    "3d": "Three.js + @react-three/fiber (Persuade hero only, lazy-loaded, 0 WebGL on Operate screens)",
+    "motion": "GSAP useGSAP ScrollTrigger (Persuade) + Motion d=1.0 fluid springs & CSS linear() springs (Operate)"
+  },
+  "worlds": {
+    "light": {
+      "name": "Counter Alabaster",
+      "canvas": "#fcfcfc",
+      "surface": "#ffffff",
+      "ink": "#141414",
+      "goldInk": "#7a5208",
+      "workingAccent": "#4658c8"
+    },
+    "dark": {
+      "name": "Hallmark Obsidian",
+      "canvas": "#0b0c0f",
+      "surface": "#13151b",
+      "ink": "#f5f5f7",
+      "goldAccent": "#f5c66b",
+      "workingAccent": "#93a7f5"
+    }
+  },
+  "typography": {
+    "display": "Fraunces Variable",
+    "sans": "Figtree Variable",
+    "mono": "DM Mono (tabular-nums slashed-zero)",
+    "indic": ["Mukta", "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Tamil"]
+  },
+  "selectedDirection": {
+    "name": "Asymmetric Precision Instrument + Dual-Device Counter Proof",
+    "comparedAgainst": [
+      "Option A: Asymmetric Precision Instrument Split (1-Tola Brass Balance & Prism + Live Dual-Sign Ledger) [SELECTED]",
+      "Option B: Centered Editorial Manifesto (Rejected: hides live scale/signature proof below fold)",
+      "Option C: Dense Multi-Panel ERP Grid on Hero (Rejected: violates 1-idea-per-screen & intimidates artisans)"
+    ]
+  }
+}
