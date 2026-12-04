@@ -1,0 +1,99 @@
+{
+  "schema": "tola.chain_vectors.v2",
+  "genesis_hash_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+  "events": [
+    {
+      "seq": 1,
+      "pair_id": "PAIR-SHETTY-RAFIQ",
+      "body": {
+        "v": 2,
+        "event_id": "0192f6a8-0000-7000-8000-000000000101",
+        "pair_id": "PAIR-SHETTY-RAFIQ",
+        "order_code": "#14",
+        "type": "ISSUE",
+        "gross_mg": 40000,
+        "net_metal_mg": 40000,
+        "fineness_ppt": 916,
+        "fine_mg": 36640,
+        "note": "হালকা সোল্ডার ফ্লাক্স দাগ আছে, তবে ওজন ঠিক আছে।"
+      },
+      "body_hash_hex": "36c045840524746d8867eb48a4e3dd8c42c7de30a751906841dc7eeb678af3bd",
+      "prev_hash_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash_hex": "75395f2a4979fe9f7041cde1e978944ecb62ff2bc9d0c0f132aea58ce2c726ef",
+      "readback_sha256_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "jeweller_pubkey_hex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "jeweller_sig_hex": "a6c64d97865aeefaa097adf80892008331856fb6247f0fd1ef68750638aaee27eb33ea0aa39525e15c9a62e79d9c083141c48fad6566979db9176a0d0e62b305",
+      "karigar_pubkey_hex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "karigar_sig_hex": "dbe9d55908b0e7078290d1bcecee0b61186645044ca4ee48be7e59239cbc72dad44bd2cb93cd072fbdf2240eca4975b48a1800850857605c7c289018e705720a"
+    },
+    {
+      "seq": 2,
+      "pair_id": "PAIR-SHETTY-RAFIQ",
+      "body": {
+        "v": 2,
+        "event_id": "0192f6a8-0000-7000-8000-000000000102",
+        "pair_id": "PAIR-SHETTY-RAFIQ",
+        "order_code": "#14",
+        "type": "RETURN",
+        "gross_mg": 38120,
+        "net_metal_mg": 38120,
+        "scrap_mg": 500,
+        "fineness_ppt": 916,
+        "fine_mg": 34917
+      },
+      "body_hash_hex": "8e58d7ad480b71857cff208b0ee82ed9b839469094644d1e3f3c5a0f9ec227f0",
+      "prev_hash_hex": "75395f2a4979fe9f7041cde1e978944ecb62ff2bc9d0c0f132aea58ce2c726ef",
+      "event_hash_hex": "1be7660562e3e9b8a2e62d2908fa24d05ee1c5adfa54d78aba9b8019275770b6",
+      "readback_sha256_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "jeweller_pubkey_hex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "jeweller_sig_hex": "680613fd971c08138da8ffc9ad88495b5f983784bbdd0de46d9f73209a27194fd83a11a89fcb7c3ee331047a620484f6d78f757a692558d9ff705ab075dff602",
+      "karigar_pubkey_hex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "karigar_sig_hex": "3cf92a21ff825b4b740fa30add908d474a85623cdf78294b9ce0dfe201161e5c1afa9eb2a6072cb3a6118c8eace9ee14962a6225ad1db4b181b6d756c4ee4d05"
+    }
+  ],
+  "chain_verify_report": {
+    "ok": true,
+    "verified_count": 2,
+    "head_hash_hex": "1be7660562e3e9b8a2e62d2908fa24d05ee1c5adfa54d78aba9b8019275770b6",
+    "error_seq": null,
+    "error_code": null
+  },
+  "merkle_checkpoint": {
+    "root_hex": "d2bb6d5c186d2842fe55840581983ce4cca7f214cc9a671b6fbfdf0860b22312",
+    "leaf_index_1_proof": [
+      {
+        "sibling_hex": "6c5d73852152af6d43d733eef9aa05bbbb11b5146ab5f91879d15faedb3556d2",
+        "sibling_is_left": true
+      }
+    ]
+  },
+  "canonical_order_14": {
+    "reconcile": {
+      "order_code": "#14",
+      "issued_fine_mg": 36640,
+      "returned_accounted_gross_mg": 38750,
+      "returned_accounted_fine_mg": 35494,
+      "actual_gross_loss_mg": 1380,
+      "allowed_gross_mg": 1000,
+      "allowed_fine_mg": 916,
+      "net_variance_gross_mg": 250,
+      "net_variance_fine_mg": 229,
+      "over_norm_flag": true,
+      "tunch_mismatch_flag": false,
+      "bis_xrf_reject_risk": false
+    },
+    "settlement_registered": {
+      "taxable_labour_base_paise": 480000,
+      "in_kind_gold_value_paise": 0,
+      "gst_rate_bps": 500,
+      "gst_paise": 24000,
+      "tds_194c_bps": 0,
+      "tds_194c_paise": 0,
+      "net_cash_payable_paise": 504000,
+      "payment_rail": "UpiSingleP2p",
+      "msmed_43bh_due_days": 15,
+      "msmed_43bh_clock_paused": false,
+      "msmed_43bh_overdue_flag": false
+    }
+  }
+}

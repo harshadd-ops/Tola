@@ -1,0 +1,144 @@
+//! Core integer-milligram, fineness (`ppt`), wastage (`bps`), and currency (`paise`) math.
+//! Zero floating-point arithmetic anywhere.
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+/// Canonical 1 Tola = 11.664 g = 11,664 mg.
+pub const ONE_TOLA_MG: i64 = 11_664;
+/// Exact metric carat: 1.00 ct = 200 mg (100 cent = 200 mg => 1 cent = 2 mg).
+pub const MG_PER_CARAT: i64 = 200;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WastageMode {
+    /// Allowed loss = `floor(issued_net_mg * norm_bps / 10_000)` (Canonical Order #14).
+    PercentOfGross,
+    /// Allowed fine loss = `floor(issued_fine_mg * norm_bps / 10_000)`.
+    PercentOfFine,
+    /// Zaveri Bazaar / Rajkot Fine Hisab: returned piece credited at `assayed_ppt + extra_touch_ppt`.
+    ExtraTouchPpt,
+    /// Coimbatore / Thrissur zero-cash seikooli: retained gold allowance is sole compensation.
+    SetharamInKind,
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum MathError {
+    #[error("fineness_ppt {0} out of valid range 1..=1000")]
+    InvalidFineness(i32),
+    #[error("basis points {0} out of valid range 0..=10000")]
+    InvalidBps(i32),
+    #[error("negative physical weight input is invalid")]
+    NegativeWeight,
+    #[error("non-metal deductions exceed gross weighed mass")]
+    DeductionsExceedGross,
+    #[error("integer arithmetic overflow")]
+    Overflow,
+}
+
+/// Floor fine-gold conversion matching `PROJECT_BRIEF.md`: `floor(weight_mg * fineness_ppt / 1000)`.
+pub fn fine_mg(weight_mg: i64, fineness_ppt: i32) -> Result<i64, MathError> {
+    if !(1..=1_000).contains(&fineness_ppt) {
+        return Err(MathError::InvalidFineness(fineness_ppt));
+    }
+    let prod = i128::from(weight_mg)
+        .checked_mul(i128::from(fineness_ppt))
+        .ok_or(MathError::Overflow)?;
+    let q = prod.div_euclid(1_000);
+    i64::try_from(q).map_err(|_| MathError::Overflow)
+}
+
+/// Basis-point floor allowance: `floor(amount_mg * bps / 10_000)`.
+pub fn bps_floor_mg(amount_mg: i64, bps: i32) -> Result<i64, MathError> {
+    if !(0..=10_000).contains(&bps) {
+        return Err(MathError::InvalidBps(bps));
+    }
+    if amount_mg < 0 {
+        return Err(MathError::NegativeWeight);
+    }
+    let prod = i128::from(amount_mg)
+        .checked_mul(i128::from(bps))
+        .ok_or(MathError::Overflow)?;
+    let q = prod.div_euclid(10_000);
+    i64::try_from(q).map_err(|_| MathError::Overflow)
+}
+
+/// Half-up basis-point calculation for currency (`paise`): `round_half_up(paise * bps / 10_000)`.
+pub fn bps_round_half_up_paise(amount_paise: i64, bps: i32) -> Result<i64, MathError> {
+    if !(0..=10_000).contains(&bps) {
+        return Err(MathError::InvalidBps(bps));
+    }
+    if amount_paise < 0 {
+        return Err(MathError::NegativeWeight);
+    }
+    let prod = i128::from(amount_paise)
+        .checked_mul(i128::from(bps))
+        .ok_or(MathError::Overflow)?;
+    let rounded = prod
+        .checked_add(5_000)
+        .ok_or(MathError::Overflow)?
+        .div_euclid(10_000);
+    i64::try_from(rounded).map_err(|_| MathError::Overflow)
+}
+
+/// Value of `weight_mg` in `paise` given `rate_paise_per_gram`, rounded half-up.
+pub fn value_mg_in_paise(weight_mg: i64, rate_paise_per_gram: i64) -> Result<i64, MathError> {
+    if rate_paise_per_gram < 0 {
+        return Err(MathError::NegativeWeight);
+    }
+    let sign: i128 = if weight_mg < 0 { -1 } else { 1 };
+    let abs_mg = i128::from(weight_mg).abs();
+    let prod = abs_mg
+        .checked_mul(i128::from(rate_paise_per_gram))
+        .ok_or(MathError::Overflow)?;
+    let rounded = prod
+        .checked_add(500)
+        .ok_or(MathError::Overflow)?
+        .div_euclid(1_000)
+        .checked_mul(sign)
+        .ok_or(MathError::Overflow)?;
+    i64::try_from(rounded).map_err(|_| MathError::Overflow)
+}
+
+/// Deduct stones, lac/wax, dori/thread, and stone carats (`ct_x100` where `100 = 1.00 ct = 200 mg`)
+/// to obtain exact precious metal mass (`net_metal_mg`).
+pub fn net_gold_from_gross_mg(
+    gross_mg: i64,
+    stone_mg: i64,
+    lac_mg: i64,
+    dori_mg: i64,
+    carat_stones_ct_x100: i64,
+) -> Result<i64, MathError> {
+    if gross_mg < 0 || stone_mg < 0 || lac_mg < 0 || dori_mg < 0 || carat_stones_ct_x100 < 0 {
+        return Err(MathError::NegativeWeight);
+    }
+    // 1.00 ct (ct_x100 == 100) = 200 mg => 1 unit of ct_x100 = 2 mg exact!
+    let carat_mg = carat_stones_ct_x100
+        .checked_mul(2)
+        .ok_or(MathError::Overflow)?;
+    let deductions = stone_mg
+        .checked_add(lac_mg)
+        .and_then(|v| v.checked_add(dori_mg))
+        .and_then(|v| v.checked_add(carat_mg))
+        .ok_or(MathError::Overflow)?;
+    if deductions > gross_mg {
+        return Err(MathError::DeductionsExceedGross);
+    }
+    Ok(gross_mg - deductions)
+}
+
+/// Split recovered workshop *nyara/bhuka* sweepings (`total_fine_mg`) by `karigar_share_bps`.
+pub fn nyara_dust_split_mg(
+    total_recovered_fine_mg: i64,
+    karigar_share_bps: i32,
+) -> Result<(i64, i64), MathError> {
+    let karigar_mg = bps_floor_mg(total_recovered_fine_mg, karigar_share_bps)?;
+    let shop_mg = total_recovered_fine_mg
+        .checked_sub(karigar_mg)
+        .ok_or(MathError::Overflow)?;
+    Ok((karigar_mg, shop_mg))
+}
+
+/// Verify multi-stage handoff mass conservation (`Stage[k].closing_mg == Stage[k+1].opening_mg`).
+pub fn verify_stage_handoff_conservation(stages: &[(i64, i64)]) -> bool {
+    stages.windows(2).all(|pair| pair[0].1 == pair[1].0)
+}

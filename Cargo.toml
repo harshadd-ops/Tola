@@ -2,6 +2,8 @@
 resolver = "2"
 members = [
     "crates/tola-ledger-core",
+    "crates/tola-ledger-jni",
+    "crates/tola-ledger-wasm",
 ]
 
 [workspace.package]
@@ -12,4 +14,9 @@ authors = ["Tola Sovereign Engineering"]
 
 [workspace.lints.clippy]
 float_arithmetic = "deny"
-unwrap_used = "warn"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
