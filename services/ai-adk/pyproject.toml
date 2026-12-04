@@ -16,7 +16,7 @@ dependencies = [
   "lyzr-adk==0.1.12",
   "google-adk>=1.0.0",
   "sarvamai==0.1.37",
-  "reportlab==5.0.1",
+  "reportlab==5.1.2",
 ]
 
 [project.optional-dependencies]
