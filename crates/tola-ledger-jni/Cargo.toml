@@ -13,5 +13,5 @@ workspace = true
 
 [dependencies]
 tola-ledger-core = { path = "../tola-ledger-core" }
-jni = "0.21"
+jni = "0.22"
 serde_json = "1.0"
