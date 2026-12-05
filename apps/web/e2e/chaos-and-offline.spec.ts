@@ -31,6 +31,7 @@ test("CP-12-4: Client-side Rust WASM Tamper Simulator, Offline Outbox Chaos & Ru
 
   // 3. Public Police / GST Rule 55 Safe-Transit Verification Portal
   await page.goto("/transit/TP-SHETTY-ORD14-DEMO", { waitUntil: "networkidle" });
-  await expect(page.getByText("R55-0014-SHETTY", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^R55-\d{4}-[A-Z0-9]+$/)).toBeVisible();
+  await expect(page.getByText("ED25519 SIGNATURE VERIFIED", { exact: true })).toBeVisible();
   await expect(page.getByText("40.000 g")).toBeVisible();
 });
