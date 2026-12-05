@@ -1,0 +1,25 @@
+{
+  "id": "1",
+  "title": "Rust ledger-core math & over-purity fixes",
+  "priority": 1,
+  "passes": true,
+  "summary": "Fix fine-gold conservation on over-purity returns (assayed_ppt > declared_ppt), symmetric signed fine-mg rounding for negative net variances, and negative adjustments_mg rejection in crates/tola-ledger-core.",
+  "file_targets": [
+    "crates/tola-ledger-core/src/reconcile.rs",
+    "crates/tola-ledger-core/src/math.rs",
+    "crates/tola-ledger-core/tests/"
+  ],
+  "acceptance_criteria": [
+    "In crates/tola-ledger-core/src/reconcile.rs (around lines 42-49), reject inp.adjustments_mg < 0 with Err(MathError::NegativeWeight).",
+    "In crates/tola-ledger-core/src/reconcile.rs (around lines 116-132), compute fine-gold variance using the exact conservation branch (issued_fine - accounted_fine - allowed_fine) whenever assayed_ppt != inp.declared_ppt, so over-purity returns (assayed_ppt > declared_ppt) conserve extra returned fine gold instead of dropping it via fine_mg(net_variance_gross, declared_ppt).",
+    "Keep tunch_mismatch_flag = assayed_ppt < inp.declared_ppt and bis_xrf_reject_risk = assayed_ppt < (inp.declared_ppt - 5) intact so under-purity flags remain accurate.",
+    "Preserve canonical Order #14 math when assayed_ppt == declared_ppt and net_variance_gross >= 0 (250 mg gross @ 916 ppt -> 229 mg fine).",
+    "In crates/tola-ledger-core/src/math.rs (lines 39-48) and reconcile.rs, add/use symmetric signed fine-mg calculation (e.g., signed_fine_mg or truncating/symmetric sign handling) when net_variance_gross < 0 so under-norm returns do not round asymmetrically toward -infinity (e.g. -1 mg @ 916 ppt == 0 mg, matching +1 mg @ 916 ppt == 0 mg), while preserving zero floating-point arithmetic.",
+    "Add deterministic unit tests and proptest property tests covering over-purity fine conservation, negative variance symmetry, negative adjustments_mg rejection, and Order #14 canonical outputs.",
+    "Run `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` with 0 failures and 0 warnings."
+  ],
+  "verification_commands": [
+    "cargo test --workspace",
+    "cargo clippy --workspace --all-targets -- -D warnings"
+  ]
+}

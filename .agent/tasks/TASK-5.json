@@ -1,0 +1,27 @@
+{
+  "id": "5",
+  "title": "UI upgrade: Live Google ADK Forensic Trace & HITL Inspector + Integer-mg Mass-Balance Waterfall & Rework Scrubber",
+  "priority": 5,
+  "passes": true,
+  "summary": "Build the Obsidian/NeoPOP Live Google ADK Forensic Trace & HITL Inspector drawer and the WASM-backed Integer-mg Mass-Balance Waterfall & Rework Scrubber across WeekScene, SettleScene, and CounterOps.",
+  "file_targets": [
+    "apps/web/src/features/console/WeekScene.tsx",
+    "apps/web/src/features/console/SettleScene.tsx",
+    "apps/web/src/features/explore/CounterOps.tsx",
+    "apps/web/src/lib/wasmVerifier.ts",
+    "apps/web/src/components/tola/"
+  ],
+  "acceptance_criteria": [
+    "Live Google ADK Forensic Trace & HITL Inspector (WeekScene.tsx & CounterOps.tsx LiveReconcileCounter): Clicking 'Ask Google ADK Mediator' / 'ADK Investigate' renders an expandable Obsidian drawer displaying the LoopAgent tool-call timeline (get_order_ledger_trace -> get_karigar_baseline -> check_nyara_dust_pool -> simulate_rework_adjustment -> propose_mediation_option) with collapsible JSON inputs/outputs.",
+    "Display guardrail verification status pills ('Zero-Unsanctioned-Digit' and '6-Lang Neutrality'), monthly AI unit-economics cost gauge backed by GET /v1/agents/cost-telemetry (e.g. INR 16.48 / INR 38.00 ceiling), and 0px NeoPOP Approve / Reject HITL Proposal buttons wired to POST /v1/agents/dispute-mediate/{trace_id}/confirm persisting `human_decision` in AiTrace.",
+    "Interactive Integer-mg Mass-Balance Waterfall & Rework Scrubber (WeekScene.tsx, SettleScene.tsx, CounterOps.tsx): Replace flat variance meters with a proportional segmented gold-mass bar (Net Piece + Katran + Nyara Dust + Agreed Norm + Rework vs Issued Gross) rendered in DM Mono `tabular-nums` summing deterministically in integer mg to issued_mg.",
+    "Include an accessible tactile step scrubber (0 mg .. variance_mg, keyboard arrow-steppable with aria-valuetext) backed by Rust WASM `fineMg()` (<0.2 ms) showing live fine-gold delta and INR impact before co-signing, and syncing the chosen allowance_mg into the dispute proposal control.",
+    "Preserve all canonical Order #14 /stage story selectors (`data-testid` hooks) and verify `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` in apps/web pass cleanly."
+  ],
+  "verification_commands": [
+    "cd apps/web && npm run lint",
+    "cd apps/web && npm run typecheck",
+    "cd apps/web && npm test",
+    "cd apps/web && npm run build"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "3",
+  "title": "Python ADK/API reconciliation, deferred event mutation, guardrails & compliance fixes",
+  "priority": 3,
+  "passes": true,
+  "summary": "Fix Week 42 reconciliation fast-path & serialization, support wastage_mode + verify signatures + defer Order mutation until dual-sign + add POST /v1/sync, fix ADK lexicon/bounds/zero-width guardrails, and fix transit key/alias, passport expiry & settlement SETTLED compliance in services/ai-adk.",
+  "file_targets": [
+    "services/ai-adk/tola_api/routers/reconciliation.py",
+    "services/ai-adk/tola_api/schemas.py",
+    "services/ai-adk/tola_api/routers/events.py",
+    "services/ai-adk/tola_api/main.py",
+    "services/ai-adk/tola_api/ai/adk_agents.py",
+    "services/ai-adk/tola_api/ai/guardrails.py",
+    "services/ai-adk/tola_api/pdf/transit_pass.py",
+    "services/ai-adk/tola_api/routers/agents.py",
+    "services/ai-adk/tola_api/routers/passport.py",
+    "services/ai-adk/tola_api/routers/settlements.py",
+    "services/ai-adk/tests/"
+  ],
+  "acceptance_criteria": [
+    "reconciliation.py: Fix the REC-2026-W42 vs RUN-2026-W42 mismatch (`apply_step_s05` creates `RUN-2026-W42`), only use the S05 seeded fast-path when no non-seed returned orders exist, and compute `statistical_context` dynamically in `_serialize_run` instead of hardcoding `p-rafiq` and `380`.",
+    "schemas.py & events.py: Support `wastage_mode` on `EventCreateRequest` (`PercentOfGross`, `PercentOfFine`, `ExtraTouchPpt`, `SetharamInKind`); respect `auto_sign_jeweller=False`; verify any supplied `jeweller_sig`/`karigar_sig` via `verify_sig`; defer Order return accumulation & `status = \"RETURNED\"` until dual-signed (`committed`) so `decision=\"reject\"` never leaves mutated Order state; and add an idempotent `POST /v1/sync` endpoint validating signed offline drafts.",
+    "guardrails.py & adk_agents.py: Strip Unicode format/zero-width characters (`unicodedata.category(c) == \"Cf\"`) before neutrality and prompt-injection checks; clamp `0 <= allowance_mg <= variance_mg` in `simulate_rework_adjustment` and `propose_mediation_option`; build `allowed_lexicon` from validated `candidate_prop` (with actual order number) and replace the full proposal cleanly on guardrail failure; remove hardcoded `380`/`45` in `get_karigar_baseline`/`check_nyara_dust_pool`.",
+    "transit_pass.py, agents.py, passport.py, settlements.py: Pass `settings.tola_server_signing_key` into `derive_server_keypair()` in `transit_pass.py`; resolve `TP-SHETTY-ORD14-DEMO` alias in `GET /v1/transit-passes/{token}` (and `/pdf`) to Order #14's latest ISSUE transit pass; enforce `expires_at` and increment `share.views` in `get_passport_by_token`; mark included orders `SETTLED` on dual approval in `approve_settlement` to prevent double-payouts.",
+    "Add pytest coverage for all fixes and run `.venv\\Scripts\\python.exe -m pytest -q -m \"not live\"` and `.venv\\Scripts\\python.exe -m ruff check .` inside services/ai-adk with 100% pass."
+  ],
+  "verification_commands": [
+    "cd services/ai-adk && .venv\\Scripts\\python.exe -m pytest -q -m \"not live\"",
+    "cd services/ai-adk && .venv\\Scripts\\python.exe -m ruff check ."
+  ]
+}

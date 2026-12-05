@@ -1,0 +1,25 @@
+{
+  "id": "2",
+  "title": "Go gateway auth/RLS/idempotency/WS signature hardening",
+  "priority": 2,
+  "passes": true,
+  "summary": "Harden caller authentication, tenant-scoped idempotency cache, device pubkey binding & cooling-off enforcement, and authenticated Ed25519-verified WebSocket room sealing in services/gateway-go.",
+  "file_targets": [
+    "services/gateway-go/internal/server/server.go",
+    "services/gateway-go/internal/store/store.go",
+    "services/gateway-go/internal/ws/rooms.go",
+    "services/gateway-go/internal/crypto/"
+  ],
+  "acceptance_criteria": [
+    "In services/gateway-go/internal/server/server.go (lines 90-99, 135-161): Issue HMAC-SHA256 signed bearer tokens from POST /v1/auth/otp/verify and verify bearer tokens in callerFromRequest (rejecting forged/unsigned bearer tokens with 401/unauthenticated instead of trusting raw Authorization: Bearer <id> strings). Restrict X-Tola-Persona fallback strictly to sandbox shop-shetty requests (and/or explicit dev sandbox mode), never trusting arbitrary personas on other shops.",
+    "In services/gateway-go/internal/store/store.go (lines 253-260, 386-390): Scope idemResponses by (callerPersonID, idempotencyKey) (or check CanAccessPair for every cached item before returning) so one shop cannot leak another shop's CommittedEvent batch on idempotency-key collision.",
+    "In services/gateway-go/internal/store/store.go (lines 269-276, 290-301): Bind JewellerPubHex and KarigarPubHex to registered identity/device keys for the pair (rejecting mismatched or unregistered keys when device keys exist) and enforce the 72-hour ErrDeviceCoolingOff check for SETTLEMENT events by signer pubkey as well as SignerKeyID so omitting SignerKeyID cannot bypass cooling-off.",
+    "In services/gateway-go/internal/ws/rooms.go (lines 115-123) and server.go (lines 164-170): Require authenticated caller authorization (CanAccessPair on the target shopId:karigarId pair) before upgrading GET /v1/rooms/.../ws, and require valid Ed25519 SignatureHex verification on KARIGAR_SIGNED frames before promoting/broadcasting TWO_TICK_SEALED.",
+    "Add Go tests (including race tests) covering spoofed bearer/persona headers, cross-tenant idempotency key collision, unregistered/cooling-off pubkey bypass attempts, and unauthenticated/unsigned WS room frames.",
+    "Run `go test -race ./...` and `go vet ./...` inside services/gateway-go with 0 failures."
+  ],
+  "verification_commands": [
+    "cd services/gateway-go && go vet ./...",
+    "cd services/gateway-go && go test -race ./..."
+  ]
+}

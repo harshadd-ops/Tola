@@ -1,0 +1,27 @@
+{
+  "id": "4",
+  "title": "Web real bug fixes for offline outbox sync, scale source/error handling & signed QR transit pass",
+  "priority": 4,
+  "passes": true,
+  "summary": "Fix unsigned/local-only IndexedDB outbox sync & KarigarMirror tts listen, scale source + WastageMode + HTTP error handling in CounterOps, and live Rule 55 transit pass resolution & Ed25519 QR verification in TransitVerifyPage/TransitQrCard.",
+  "file_targets": [
+    "apps/web/src/lib/offlineOutbox.ts",
+    "apps/web/src/features/explore/KarigarMirror.tsx",
+    "apps/web/src/features/explore/CounterOps.tsx",
+    "apps/web/src/app/(site)/transit/[token]/page.tsx",
+    "apps/web/src/components/tola/TransitQrCard.tsx",
+    "apps/web/src/__tests__/"
+  ],
+  "acceptance_criteria": [
+    "offlineOutbox.ts & KarigarMirror.tsx: Sign queued OfflineSignedDraft entries with Ed25519 (`signEventHashForPersona` / `crypto.ts`) before queuing; update `syncOutboxNow` to POST pending drafts to `/v1/sync`, only flip `synced: true` in IndexedDB on HTTP 2xx, and surface clear inline sync error/success feedback; wire KarigarMirror's 'listen' action to play/speak `tts_verbalized` audio (via `/v1/voice/readback` or SpeechSynthesis fallback).",
+    "CounterOps.tsx: Sync `ScalePanel`'s actual active source (`serial` vs `simulated`) into `POST /v1/scale/readings` instead of hardcoding `serial` when `deviceId` is set; validate `res.ok` in both `submitIssue` and `submitReturn` with inline error banners (no silent failures / `Order undefined`); wire selected `wastageMode` preview accurately and send `wastage_mode` cleanly.",
+    "transit/[token]/page.tsx & TransitQrCard.tsx: Fetch the transit pass cleanly without hiding PDF on demo fallback, encode signed `qr_payload_jcs` + `server_sig_hex` in `TransitQrCard`, and add a real browser-side Ed25519 signature verification check (`@noble/ed25519` or `tola_ledger_wasm`) displaying a verified/invalid badge on `/transit/[token]`.",
+    "Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` inside apps/web with 0 errors."
+  ],
+  "verification_commands": [
+    "cd apps/web && npm run lint",
+    "cd apps/web && npm run typecheck",
+    "cd apps/web && npm test",
+    "cd apps/web && npm run build"
+  ]
+}

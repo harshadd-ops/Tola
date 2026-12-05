@@ -1,0 +1,27 @@
+{
+  "id": "6",
+  "title": "UI upgrade & a11y: Unified Rust WASM Chain Inspector & 1-mg Tamper Simulator + mobile/touch accessibility polish",
+  "priority": 6,
+  "passes": true,
+  "summary": "Upgrade /ledger with real client-side Rust WASM SHA-256 + Ed25519 chain verification and per-row 1-mg tamper simulation, and resolve mobile/touch/drawer accessibility gaps across StoryRail, Stage, SiteNav, and KarigarPhone.",
+  "file_targets": [
+    "apps/web/src/features/explore/ExplorePages.tsx",
+    "apps/web/src/features/stage/StoryRail.tsx",
+    "apps/web/src/features/stage/Stage.tsx",
+    "apps/web/src/components/tola/SiteNav.tsx",
+    "apps/web/src/features/karigar/KarigarPhone.tsx",
+    "apps/web/src/__tests__/ledger-wasm-inspector.test.tsx"
+  ],
+  "acceptance_criteria": [
+    "Unified Rust WASM Chain Inspector & Per-Row 1-mg Tamper Simulator (ExplorePages.tsx `/ledger`): Run real `wasm.computeChainHashHex` / `verifyLedgerChain` across all karigars (`p-rafiq`, `p-manju`, `p-subrata`)—never fake 'Rust WASM verified' from a static `fineMg(40000, 916)` check. Display true ms timing and PASS/TAMPERED status.",
+    "Clear `otherEvents`/`otherValid` immediately when switching karigars to prevent stale rows, decouple non-story karigars from blocking on `/v1/demo/state`, give every karigar row an expandable RFC 8785 JCS digest accordion, and add per-row 'Tamper ±1 mg (sandbox)' toggles that mutate a local sandbox copy and highlight the broken hash link (`--danger`) + downstream cascade via Rust WASM.",
+    "Touch/Responsive & Accessibility Polish (DESIGN.md Obsidian/NeoPOP): (1) `StoryRail.tsx`: make all 13 step-jump buttons `min-h-[44px]` while keeping the rail sleek; (2) `Stage.tsx`: expose compact mobile navigation pills for 'Live Counter' and 'Explore' below 640px/1024px; (3) `SiteNav.tsx`: add Escape key close, body scroll-lock, and focus management/trap to `mobile-nav-drawer`; (4) `KarigarPhone.tsx`: handle the top 'listen' quick-action cleanly on screens without a `ReadbackPlayer` (spoken summary fallback or clear visual state instead of silent no-op).",
+    "Add `src/__tests__/ledger-wasm-inspector.test.tsx` and run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` in apps/web with 0 errors."
+  ],
+  "verification_commands": [
+    "cd apps/web && npm run lint",
+    "cd apps/web && npm run typecheck",
+    "cd apps/web && npm test",
+    "cd apps/web && npm run build"
+  ]
+}
