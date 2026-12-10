@@ -106,10 +106,13 @@ export function WeekScene() {
     });
   };
 
+  const normalRowsCount = run ? run.rows.filter((r) => !r.flag).length : 0;
+  const flaggedRowsCount = run ? run.rows.filter((r) => r.flag).length : 0;
+
   return (
     <Scene
-      eyebrow="Sat 17 Oct · Weekly check · Week 42"
-      title="Run the week, before month end"
+      eyebrow="Sat 17 Oct · Weekly hisab check · Week 42"
+      title="99% auto-clear. 1% caught calmly."
       aside={
         !run ? (
           <NeoButton
@@ -130,7 +133,7 @@ export function WeekScene() {
             ) : (
               <TriangleExclamationFill width={12} height={12} className="mr-1 inline-block align-[-1px]" aria-hidden="true" />
             )}
-            {resolved ? "All lines agreed" : "1 of 3 orders flagged"}
+            {resolved ? "All 3 orders settled cleanly" : `${normalRowsCount} auto-cleared · ${flaggedRowsCount} rework check`}
           </StatusPill>
         )
       }
@@ -138,11 +141,44 @@ export function WeekScene() {
     >
       {!run ? (
         <VelvetCard variant="raised" padding="lg" className="border-dashed text-sm text-[var(--fg-2)]">
-          Three orders came back this week: #12 (Manjunath), #13 (Subrata) and #14 (Rafiq). ledger-core checks each against
-          its agreed wastage in integer milligrams; the agent only explains the result.
+          Three orders came back this week: #12 (Manjunath), #13 (Subrata) and #14 (Rafiq). Deterministic integer-milligram code checks every order against its agreed wastage norm — normal orders auto-clear in one tap, and only rare exceptions need a quick check.
         </VelvetCard>
       ) : (
         <div className="flex flex-col gap-5">
+          {/* 99% Normal Days vs 1% Exception Clarity Strip */}
+          <div className="grid gap-3 sm:grid-cols-2" data-testid="week-99-1-summary">
+            <VelvetCard variant="default" padding="sm" className="border-[var(--paccha-border)]/45 bg-[var(--vault-bg)]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-[var(--paccha-text)] uppercase">
+                  NORMAL 99% FLOW · AUTO-CLEARED
+                </p>
+                <StatusPill tone="sealed">{normalRowsCount} OF {run.rows.length} OK</StatusPill>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-2)]">
+                Orders #12 &amp; #13 finished inside agreed wastage norms — zero review needed, ready for 1-click weekly payout.
+              </p>
+            </VelvetCard>
+            <VelvetCard
+              variant="default"
+              padding="sm"
+              className={resolved ? "border-[var(--paccha-border)]/45 bg-[var(--vault-bg)]" : "border-[var(--tola-gold-border)] bg-[var(--gold-bg)]"}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-[var(--tola-gold-ink)] uppercase">
+                  RARE 1% EXCEPTION · CALM CHECK
+                </p>
+                <StatusPill tone={resolved ? "sealed" : "gold"}>
+                  {resolved ? "AGREED IN 15s" : "ORDER #14"}
+                </StatusPill>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-2)]">
+                {resolved
+                  ? "Both agreed on 0.130 g rework credit — 0.250 g carried cleanly to Rafiq's running gold balance."
+                  : "Caught the same week instead of month end. Shared neutrally with Rafiq's phone for a quick rework split."}
+              </p>
+            </VelvetCard>
+          </div>
+
           <VelvetCard variant="raised" padding="none" className="overflow-clip">
             <Table>
               <Table.ScrollContainer>
@@ -240,7 +276,7 @@ export function WeekScene() {
       return (
         <VelvetCard variant="raised" padding="md" className="flex items-center gap-3 border-dashed text-sm text-[var(--fg-2)]">
           <Flag width={16} height={16} className="shrink-0 text-[var(--variance-flag)]" aria-hidden="true" />
-          The flag has gone to Rafiq&apos;s phone in Bengali. He can reply by voice to contest it.
+          A calm Bengali summary has gone to Rafiq&apos;s phone (Right). He can tap the mic to share his rework context.
         </VelvetCard>
       );
     }
@@ -250,7 +286,7 @@ export function WeekScene() {
       <VelvetCard variant="raised" padding="md" data-testid="dispute-thread">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="eyebrow flex items-center gap-2">
-            <Flag width={13} height={13} aria-hidden="true" /> Dispute on order #14
+            <Flag width={13} height={13} aria-hidden="true" /> Rework check &amp; shared adjustment · Order #14
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {!resolved && (

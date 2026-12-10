@@ -99,8 +99,7 @@ export function PassportScene() {
       testId="scene-passport"
     >
       <p className="mb-5 max-w-2xl text-sm text-[var(--fg-2)]">
-        Computed from Rafiq&apos;s signed chain: every issue, return and dispute from the last 180 days. No score, just the
-        record. He shares it from his phone, picks who sees it and for how long, and can take it back.
+        Built automatically from Rafiq&apos;s normal daily gold khata entries — free forever. Helps thin-file karigars qualify for 5% PM Vishwakarma &amp; co-op bank loans while keeping shop names, designs, and making rates private.
       </p>
       {state && <PassportFigures s={p?.summary ?? state.passport_preview} />}
     </Scene>
@@ -261,9 +260,7 @@ export function GstScene({ standalone = false }: { standalone?: boolean }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-xl text-sm leading-relaxed text-[var(--fg-2)]">
-          Page 1: the Rule 55 delivery challan for the 40.000 g issue and the 38.620 g return. Page 2: Rafiq&apos;s labour
-          invoice, taxable ₹4,800 and GST 5% ₹240. Both carry the watermark “DRAFT, for your CA. Not filed.” HSN and SAC
-          codes are marked for the CA to confirm.
+          Ready for your CA in one click — Page 1 is the CGST Rule 55 delivery challan (40.000 g issued, 38.620 g returned) mapped for Form GST ITC-04; Page 2 is Rafiq&apos;s labour invoice (₹4,800 + 5% GST ₹240). Clearly watermarked “DRAFT, for your CA. Not filed.”
         </p>
         {id && !open && (
           <NeoButton

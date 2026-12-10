@@ -28,7 +28,7 @@ export function ReturnScene() {
 
   return (
     <Scene
-      eyebrow="Thu 15 Oct · Return at the counter · Lakshmi"
+      eyebrow="Thu 15 Oct · 10-second return at the counter · Lakshmi"
       title="Order #14 comes back"
       aside={<Ticks count={sealed ? 2 : 0} />}
       testId="scene-return"
@@ -104,8 +104,10 @@ export function ReturnScene() {
               className="flex flex-1 flex-col items-start justify-center gap-2 border-dashed"
             >
               <Microphone width={20} height={20} className="text-[var(--tola-gold-ink)]" aria-hidden="true" />
-              <p className="text-sm font-semibold text-[var(--fg)]">Waiting for Rafiq&apos;s voice note</p>
-              <p className="text-sm text-[var(--ink-3)]">He sends it from his phone as he hands the piece over.</p>
+              <p className="text-sm font-semibold text-[var(--fg)]">Optional rework voice note (Karigar&apos;s Phone →)</p>
+              <p className="text-sm text-[var(--ink-3)]">
+                On 99% of returns, just weigh and go. Here, Rafiq sends a 5-second voice note from his phone to explain solder rework.
+              </p>
             </VelvetCard>
           )}
 

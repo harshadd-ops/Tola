@@ -97,8 +97,8 @@ export function HeroDevices() {
             {/* Tabular milligram weight block */}
             <div className="rounded-[18px] border border-[#e8c05a]/30 bg-[#141414] px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
               <div className="flex items-center justify-between text-[10px] text-[#c7c7c7]">
-                <span>stamped scale</span>
-                <span className="font-mono text-[#e8c05a]">916 ppt</span>
+                <span>from shop scale</span>
+                <span className="font-mono text-[#e8c05a]">22K · 916</span>
               </div>
               <p className="num mt-1 font-mono text-[26px] leading-none font-extrabold tracking-tight text-[#ffffff]">
                 40.000 <span className="text-[14px] font-semibold text-[#9e9e9e]">g</span>
@@ -114,7 +114,7 @@ export function HeroDevices() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[#e8c05a]">
                   <Volume2 className="size-3" strokeWidth={1.75} />
-                  <span>bengali readback</span>
+                  <span>bengali voice receipt</span>
                 </span>
                 <span
                   className="flex h-4 items-center gap-[2.5px] text-[#e5fe40]"
@@ -141,7 +141,7 @@ export function HeroDevices() {
             {/* 0px NeoPOP co-sign bar (non-interactive decorative preview) */}
             <div className="flex h-10 items-center justify-center gap-2 rounded-none border-[1.5px] border-[#9fb21f] bg-[#e5fe40] text-[12px] font-extrabold tracking-[0.02em] text-[#0d0d0d] shadow-[4px_4px_0_0_#7a8916]">
               <CheckCheck className="size-3.5" strokeWidth={2.2} />
-              <span>co-sign</span>
+              <span>হ্যাঁ · confirm receipt</span>
             </div>
           </div>
         </VaultPhoneFrame>

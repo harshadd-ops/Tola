@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Pencil, TriangleExclamationFill } from "@gravity-ui/icons";
+import { ArrowUpRightFromSquare, Clock, Pencil, QrCode, TriangleExclamationFill } from "@gravity-ui/icons";
 import { PersonaAvatar } from "@/components/tola/Avatars";
 import { HashChip } from "@/components/tola/Chips";
 import { Gram } from "@/components/tola/Gram";
@@ -11,7 +11,7 @@ import { useStageLocal } from "@/stores/stage";
 import { Line, Scene, useBeat } from "./Scene";
 import { ScalePanel } from "./ScalePanel";
 
-/** Monday: S01 scale capture, S02 Suresh signs the issue, S03 waits for Rafiq's haan (F-01, F-02, F-03). */
+/** Monday: S01 scale capture, S02 Suresh signs the issue, S03 Rafiq confirms via voice receipt + Rule 55 pass ready. */
 export function IssueScene() {
   const { state, done, cue, perform, pending } = useBeat();
   const local = useStageLocal();
@@ -23,7 +23,7 @@ export function IssueScene() {
 
   return (
     <Scene
-      eyebrow="Mon 12 Oct · Issue to karigar"
+      eyebrow="Mon 12 Oct · 10-second counter issue"
       title="Issue gold for Order #14"
       aside={<Ticks count={sigs} waitingFor={sigs === 1 ? "Rafiq" : undefined} />}
       testId="scene-issue"
@@ -44,7 +44,7 @@ export function IssueScene() {
               <p className="text-sm font-bold text-[var(--fg)]">
                 Rafiq Sheikh <span lang="bn" className="font-normal text-[var(--ink-3)]">· রফিক শেখ</span>
               </p>
-              <p className="text-xs text-[var(--ink-3)]">Karigar · plain and studded work · hears read-backs in Bengali</p>
+              <p className="text-xs text-[var(--ink-3)]">Karigar · receives Bengali voice receipt &amp; free passbook copy</p>
             </div>
           </div>
 
@@ -52,10 +52,10 @@ export function IssueScene() {
             <Line label="Order #14" hint={order?.title ?? "Bangle pair, plain"}>
               <StatusPill tone="gold">916 (22K) declared</StatusPill>
             </Line>
-            <Line label="Gross issued" hint="From the scale, never typed">
+            <Line label="Gross issued" hint="Auto-filled from your scale — zero typing">
               {capturedMg !== null ? <Gram mg={capturedMg} fine={916} /> : <span className="text-sm text-[var(--ink-3)]">Waiting for scale</span>}
             </Line>
-            <Line label="Agreed wastage" hint="Plain work, 2.50% of gross, agreed before work starts" strong>
+            <Line label="Agreed wastage" hint="Plain work, 2.50% of gross, saved on both sides" strong>
               {computedAllowedMg !== null ? (
                 <Gram mg={computedAllowedMg} />
               ) : (
@@ -98,13 +98,15 @@ export function IssueScene() {
                 className="rounded-[10px] text-left leading-snug tracking-[0.06em]"
               >
                 <Clock width={13} height={13} className="mr-1.5 inline-block shrink-0 align-[-2px]" aria-hidden="true" />
-                {local.issueRejectedReason ? "Rejected by Rafiq · awaiting re-check" : "Sent to Rafiq's phone · waiting for his yes"}
+                {local.issueRejectedReason
+                  ? "Rejected by Rafiq · awaiting re-check"
+                  : "Voice receipt sent to Rafiq's phone → waiting for হ্যাঁ"}
               </StatusPill>
             ) : (
               <div className="flex flex-wrap items-center gap-2.5" data-testid="issue-sealed">
-                <StatusPill tone="sealed">SEALED</StatusPill>
+                <StatusPill tone="sealed">CONFIRMED BY BOTH</StatusPill>
                 <p className="text-sm font-medium text-[var(--fg-2)]">
-                  Both signed. This line can&apos;t be changed now.
+                  Saved in both books. Ready for transit.
                 </p>
               </div>
             )}
@@ -112,6 +114,41 @@ export function IssueScene() {
           </div>
         </VelvetCard>
       </div>
+
+      {/* Instant QR GST Rule 55 Safe-Transit Pass ready the moment both confirm */}
+      {sigs === 2 && (
+        <VelvetCard
+          variant="gold"
+          padding="sm"
+          className="mt-5 flex flex-wrap items-center justify-between gap-4"
+          data-testid="issue-transit-pass-ready"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[var(--tola-gold-border)] bg-[var(--card)] text-[var(--tola-gold-ink)]">
+              <QrCode width={18} height={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono text-[11px] font-bold tracking-[0.1em] text-[var(--tola-gold-ink)] uppercase">
+                  INSTANT QR GST RULE 55 TRANSIT SLIP READY
+                </p>
+                <StatusPill tone="sealed">OFFLINE VERIFIABLE</StatusPill>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--fg-2)]">
+                Challan <span className="num font-mono font-semibold text-[var(--fg)]">R55-0014-SHETTY</span> (40.000 g 22K) is saved on Rafiq&apos;s phone — protects gold in transit from police or GST checkpost detentions.
+              </p>
+            </div>
+          </div>
+          <NeoButton
+            href="/transit/TP-SHETTY-ORD14-DEMO"
+            variant="white"
+            size="sm"
+            iconRight={<ArrowUpRightFromSquare width={13} height={13} />}
+          >
+            Inspect Rule 55 QR
+          </NeoButton>
+        </VelvetCard>
+      )}
     </Scene>
   );
 }

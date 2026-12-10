@@ -43,14 +43,14 @@ export function SettleScene() {
 
   if (!stl || !sum) {
     return (
-      <Scene eyebrow="Sun 18 Oct · Settlement" title="Week 42 statement for Rafiq" testId="scene-settle">
+      <Scene eyebrow="Sun 18 Oct · 5-minute weekly settlement" title="Week 42 statement for Rafiq" testId="scene-settle">
         <VelvetCard
           variant="raised"
           padding="lg"
           className="flex flex-wrap items-center justify-between gap-4 border-dashed"
         >
           <p className="max-w-md text-sm text-[var(--fg-2)]">
-            The Settle agent drafts one statement from the signed lines. Both sides see the same numbers before anyone approves.
+            Instead of 5 hours of month-end tallying, Tola drafts one identical statement for both Suresh and Rafiq — gold carried in grams, labour paid in rupees via UPI.
           </p>
           <NeoButton
             variant="gold"
