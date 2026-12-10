@@ -29,6 +29,7 @@ import { TransitQrCard } from "@/components/tola/TransitQrCard";
 import { GstScene, LenderScene } from "@/features/console/ProofScenes";
 import { SettleScene } from "@/features/console/SettleScene";
 import { useStoryState } from "@/features/story/useStory";
+import { fetchPassportByToken, type PassportShareData } from "@/lib/api";
 import { verifyLedgerChain } from "@/lib/crypto";
 import { storyApi } from "@/lib/story";
 import { formatGrams, formatInr } from "@/lib/units";
@@ -804,20 +805,96 @@ export function LedgerPage() {
   );
 }
 
-/** /lender/passport/[token]: Meera's mocked view. 404 before the share, 410 once revoked (EC-8). */
+/** /lender/passport/[token]: Meera's mocked view. Supports both story token and dynamic share tokens (404 / 410 / 200). */
 export function LenderPage({ token }: { token: string }) {
   const { data } = useStoryState(true);
-  if (!data) return <Shell back="/">{<Loading />}</Shell>;
-  const p = data.passport;
-  if (!p || p.token !== token) {
+  const storyPassport = data?.passport ?? null;
+  const matchesStoryToken = Boolean(storyPassport && storyPassport.token === token);
+
+  const [dynState, setDynState] = useState<{
+    token: string;
+    status: "loading" | "ready" | "revoked" | "not_found";
+    passport: PassportShareData | null;
+  }>({
+    token,
+    status: "loading",
+    passport: null,
+  });
+
+  useEffect(() => {
+    if (matchesStoryToken) return;
+    let cancelled = false;
+    setDynState({ token, status: "loading", passport: null });
+
+    fetchPassportByToken(token)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.revoked) {
+          setDynState({ token, status: "revoked", passport: res });
+        } else {
+          setDynState({ token, status: "ready", passport: res });
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const status = (err as { status?: number } | null)?.status;
+        if (status === 410) {
+          setDynState({ token, status: "revoked", passport: null });
+        } else {
+          setDynState({ token, status: "not_found", passport: null });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, matchesStoryToken]);
+
+  if (matchesStoryToken && storyPassport) {
+    if (storyPassport.revoked) {
+      return (
+        <Shell back="/">
+          <VelvetCard
+            variant="raised"
+            padding="lg"
+            className="border-dashed border-[var(--danger)]/50"
+            data-testid="lender-revoked"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone="danger">HTTP 410 · REVOKED</StatusPill>
+              <SimChip testId="lender-mocked">Mocked lender view</SimChip>
+            </div>
+            <h1 className="t-section mt-3 text-[var(--fg)]">Revoked by the karigar.</h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-3)]">
+              Rafiq took his Work Passport back from his phone. This link no longer opens, and nothing was kept here.
+            </p>
+          </VelvetCard>
+        </Shell>
+      );
+    }
+
     return (
       <Shell back="/">
-        <h1 className="t-section mb-5 text-[var(--fg)]">Work Passport Verification</h1>
-        <NotYet what="Rafiq has not shared this passport yet." step="S10" />
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <TolaHallmarkSeal size={44} label="Consented Work Passport seal" />
+            <div>
+              <p className="eyebrow">DPDP CONSENTED WORK PASSPORT · ZERO CREDIT SCORE</p>
+              <h1 className="t-section mt-1 text-[var(--fg)]">Verifiable Craft Record</h1>
+            </div>
+          </div>
+          <StatusPill tone="sealed">ED25519 SIGNED</StatusPill>
+        </div>
+        <LenderScene standalone />
       </Shell>
     );
   }
-  if (p.revoked) {
+
+  if (dynState.token !== token || dynState.status === "loading") {
+    return <Shell back="/">{<Loading />}</Shell>;
+  }
+
+  if (dynState.status === "revoked") {
     return (
       <Shell back="/">
         <VelvetCard
@@ -828,16 +905,54 @@ export function LenderPage({ token }: { token: string }) {
         >
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone="danger">HTTP 410 · REVOKED</StatusPill>
-            <span className="eyebrow">MOCKED LENDER VIEW</span>
+            <SimChip testId="lender-mocked">Mocked lender view</SimChip>
           </div>
           <h1 className="t-section mt-3 text-[var(--fg)]">Revoked by the karigar.</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-3)]">
-            Rafiq took his Work Passport back from his phone. This link no longer opens, and nothing was kept here.
+            This DPDP-consented Work Passport share token ({token}) has been revoked or expired. Tola does not score or
+            retain lender copies (CICRA 2005 compliant).
           </p>
         </VelvetCard>
       </Shell>
     );
   }
+
+  if (dynState.status === "not_found" || !dynState.passport) {
+    if (token === "ps-rafiq-w42-demo0001a") {
+      return (
+        <Shell back="/">
+          <h1 className="t-section mb-5 text-[var(--fg)]">Work Passport Verification</h1>
+          <NotYet what="Rafiq has not shared this passport yet." step="S10" />
+        </Shell>
+      );
+    }
+    return (
+      <Shell back="/">
+        <VelvetCard
+          variant="raised"
+          padding="lg"
+          className="border-dashed border-[var(--danger)]/50"
+          data-testid="lender-not-found"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="danger">HTTP 404 · INVALID TOKEN</StatusPill>
+            <SimChip testId="lender-mocked">Mocked lender view</SimChip>
+          </div>
+          <h1 className="t-section mt-3 text-[var(--fg)]">Work Passport token not found.</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-3)]">
+            No active Work Passport share exists for <code className="font-mono">{token}</code>. Tola does not compute
+            credit scores or lend (CICRA 2005 safe) — ask the karigar to mint a fresh 7-day link from their phone.
+          </p>
+          <div className="mt-5">
+            <NeoButton href="/karigar/passport" variant="gold" size="md">
+              Open Work Passport Builder
+            </NeoButton>
+          </div>
+        </VelvetCard>
+      </Shell>
+    );
+  }
+
   return (
     <Shell back="/">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -845,12 +960,14 @@ export function LenderPage({ token }: { token: string }) {
           <TolaHallmarkSeal size={44} label="Consented Work Passport seal" />
           <div>
             <p className="eyebrow">DPDP CONSENTED WORK PASSPORT · ZERO CREDIT SCORE</p>
-            <h1 className="t-section mt-1 text-[var(--fg)]">Verifiable Craft Record</h1>
+            <h1 className="t-section mt-1 text-[var(--fg)]">
+              Verifiable Craft Record · {dynState.passport.karigar.name}
+            </h1>
           </div>
         </div>
-        <StatusPill tone="sealed">ED25519 SIGNED</StatusPill>
+        <StatusPill tone="sealed">TIER-A · ED25519 SIGNED</StatusPill>
       </div>
-      <LenderScene standalone />
+      <LenderScene standalone dynamicPassport={dynState.passport} />
     </Shell>
   );
 }

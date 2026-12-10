@@ -7,6 +7,7 @@ import { ScaleSourceChip } from "@/components/tola/Avatars";
 import { HashChip } from "@/components/tola/Chips";
 import { Gram } from "@/components/tola/Gram";
 import { MassBalanceWaterfall } from "@/components/tola/MassBalanceWaterfall";
+import { Ticks } from "@/components/tola/Ticks";
 import { TransitQrCard } from "@/components/tola/TransitQrCard";
 import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, VelvetCard } from "@/components/ui";
 import { ScalePanel } from "@/features/console/ScalePanel";
@@ -321,7 +322,12 @@ export function LiveIssueCounter() {
             >
               {devices.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.make_model} ({d.for_trade ? `Cert ${d.verification_cert_ref}` : "NOT FOR TRADE"})
+                  {d.make_model}
+                  {d.for_trade
+                    ? ` (Cert ${d.verification_cert_ref})`
+                    : d.make_model.includes("NOT FOR TRADE")
+                      ? ""
+                      : " (NOT FOR TRADE)"}
                 </option>
               ))}
             </select>
@@ -572,7 +578,14 @@ export function LiveReturnsCounter() {
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
   const [returnError, setReturnError] = useState<string | null>(null);
-  const [recorded, setRecorded] = useState<{ eventId: string; netMg: number; hash: string; tunchDiff: number } | null>(null);
+  const [recorded, setRecorded] = useState<{
+    eventId: string;
+    netMg: number;
+    hash: string;
+    tunchDiff: number;
+    sealed: boolean;
+    karigarName: string;
+  } | null>(null);
 
   useEffect(() => {
     fetch("/v1/orders")
@@ -614,14 +627,19 @@ export function LiveReturnsCounter() {
           dust_mg: dustMg,
           returned_fineness: returnedFineness,
           huid_lot_ref: huidLot || null,
-          auto_sign_karigar: true,
+          auto_sign_karigar: false,
         }),
       });
       if (!res.ok) {
         setReturnError(await extractApiError(res, "Failed to record return event"));
         return;
       }
-      const ev = (await res.json()) as { id?: string; hash?: string; payload?: { net_gold_mg?: number } };
+      const ev = (await res.json()) as {
+        id?: string;
+        hash?: string;
+        sealed?: boolean;
+        payload?: { net_gold_mg?: number };
+      };
       if (!ev.id) {
         setReturnError("Server returned an incomplete return event.");
         return;
@@ -631,6 +649,8 @@ export function LiveReturnsCounter() {
         netMg: ev.payload?.net_gold_mg ?? (capturedPieceMg - stoneMg),
         hash: ev.hash ?? "",
         tunchDiff: tunchDelta,
+        sealed: Boolean(ev.sealed),
+        karigarName: selectedOrder.karigar_name,
       });
     } catch (err) {
       setReturnError(err instanceof Error ? err.message : "Network error while recording return.");
@@ -779,14 +799,34 @@ export function LiveReturnsCounter() {
           )}
 
           {recorded ? (
-            <VelvetCard variant="gold" padding="sm" data-testid="live-return-recorded">
-              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
-                <CircleCheckFill width={16} height={16} className="shrink-0 text-[var(--paccha-text)]" aria-hidden="true" />
-                Return sealed ({recorded.eventId}) · Net gold {formatGrams(recorded.netMg)}
+            <VelvetCard variant="gold" padding="sm" className="flex flex-col gap-3" data-testid="live-return-recorded">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StatusPill tone={recorded.sealed ? "sealed" : "gold"}>
+                  {recorded.sealed ? "DUAL-SIGNED & SEALED" : "AWAITING KARIGAR CO-SIGNATURE"}
+                </StatusPill>
+                <Ticks count={recorded.sealed ? 2 : 1} waitingFor={recorded.karigarName || "karigar"} />
+              </div>
+              <p className="flex items-start gap-2 text-sm font-semibold text-[var(--fg)]">
+                <CircleCheckFill width={16} height={16} className="mt-0.5 shrink-0 text-[var(--tola-gold-ink)]" aria-hidden="true" />
+                <span>
+                  {recorded.sealed
+                    ? `Return sealed (${recorded.eventId}) · Net gold ${formatGrams(recorded.netMg)}`
+                    : `Return recorded (${recorded.eventId}) · Net gold ${formatGrams(recorded.netMg)} · Awaiting karigar co-signature`}
+                </span>
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
+              {!recorded.sealed && (
+                <p className="text-xs leading-relaxed text-[var(--ink-3)]">
+                  Counter signature recorded (tick ① of 2). Queued on {recorded.karigarName}&apos;s phone for voice read-back and Haan co-signature.
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-3">
                 <HashChip hash={recorded.hash} label={recorded.eventId} />
-                <NeoButton href="/jeweller/reconcile" size="sm" variant="paccha">
+                {!recorded.sealed && (
+                  <NeoButton href="/karigar" size="sm" variant="paccha">
+                    Co-sign on Karigar phone
+                  </NeoButton>
+                )}
+                <NeoButton href="/jeweller/reconcile" size="sm" variant={recorded.sealed ? "paccha" : "ghost"}>
                   Run reconciliation
                 </NeoButton>
               </div>

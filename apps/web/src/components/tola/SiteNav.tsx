@@ -3,10 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, Globe, Menu, X } from "lucide-react";
 import { NeoButton } from "@/components/ui";
+import { useSessionStore, type Locale } from "@/stores/session";
 import { ThemeToggle } from "./ThemeToggle";
 import { TolaMark, TolaWordmark } from "./TolaMark";
+
+const LOCALE_OPTIONS: ReadonlyArray<{ code: Locale; label: string; englishName: string }> = [
+  { code: "en", label: "EN", englishName: "English" },
+  { code: "bn", label: "বাংলা", englishName: "Bengali" },
+  { code: "hi", label: "हिंदी", englishName: "Hindi" },
+  { code: "kn", label: "ಕನ್ನಡ", englishName: "Kannada" },
+];
 
 const PRIMARY_LINKS = [
   { href: "/stage", label: "stage", match: "/stage" },
@@ -32,15 +40,40 @@ const FOCUSABLE_SELECTOR =
  */
 export function SiteNav() {
   const path = usePathname();
+  const locale = useSessionStore((s) => s.locale);
+  const setLocalePinned = useSessionStore((s) => s.setLocalePinned);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [langPopoverOpen, setLangPopoverOpen] = useState(false);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const langPopoverRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef(false);
+
+  const activeLocaleOption = LOCALE_OPTIONS.find((o) => o.code === locale) ?? LOCALE_OPTIONS[0]!;
 
   useEffect(() => {
     restoreFocusRef.current = false;
     setMenuOpen(false);
+    setLangPopoverOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    if (!langPopoverOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (langPopoverRef.current && !langPopoverRef.current.contains(e.target as Node)) {
+        setLangPopoverOpen(false);
+      }
+    };
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLangPopoverOpen(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onEscape);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onEscape);
+    };
+  }, [langPopoverOpen]);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -107,17 +140,17 @@ export function SiteNav() {
 
   return (
     <>
-      <header className="material-nav safe-top sticky top-0 z-40 border-b border-[var(--hairline)] pb-2.5">
-        <div className="mx-auto flex h-11 max-w-[1200px] items-center justify-between gap-4 px-5 md:px-10">
+      <header className="material-nav safe-top sticky top-0 z-40 border-b border-[var(--hairline)] py-1">
+        <div className="mx-auto flex min-h-[52px] max-w-[1200px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5 md:px-10">
           <NextLink
             href="/"
             aria-label="tola home"
-            className="inline-flex min-h-[44px] items-center no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus)]"
+            className="inline-flex min-h-[44px] shrink-0 items-center no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus)]"
           >
             <TolaWordmark compact />
           </NextLink>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-6 md:flex">
             {PRIMARY_LINKS.map((item) => {
               const active = path === item.href || path.startsWith(`${item.match}/`);
               return (
@@ -126,7 +159,7 @@ export function SiteNav() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   data-active={active ? "true" : undefined}
-                  className={`nav-link-wipe inline-flex min-h-[40px] items-center text-[13.5px] font-medium no-underline ${
+                  className={`nav-link-wipe inline-flex min-h-[44px] items-center text-[13.5px] font-medium no-underline ${
                     active ? "text-[var(--fg)]" : "text-[var(--fg-2)] hover:text-[var(--fg)]"
                   }`}
                 >
@@ -136,14 +169,98 @@ export function SiteNav() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {/* Desktop (>=1024px) 44px+ inline Indic language selector */}
+            <div
+              role="group"
+              aria-label="Interface language selector"
+              data-testid="site-language-switcher"
+              className="hidden items-center border border-[var(--hairline-strong)] bg-[var(--card-2)] lg:inline-flex"
+            >
+              {LOCALE_OPTIONS.map((opt) => {
+                const isSelected = locale === opt.code;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    lang={opt.code}
+                    aria-pressed={isSelected}
+                    aria-label={`Switch language to ${opt.englishName} (${opt.label})`}
+                    data-testid={`lang-btn-${opt.code}`}
+                    onClick={() => setLocalePinned(opt.code)}
+                    className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${
+                      isSelected
+                        ? "bg-[var(--tola-gold)] text-[var(--text-on-gold)]"
+                        : "text-[var(--fg)] hover:bg-[var(--card-3)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Compact (<1024px) 44px+ language menu trigger + popover (zero overflow down to 320px) */}
+            <div ref={langPopoverRef} className="relative lg:hidden">
+              <button
+                type="button"
+                aria-label={`Language (${activeLocaleOption.englishName}). Activate to switch language`}
+                aria-expanded={langPopoverOpen}
+                aria-controls="compact-lang-popover"
+                data-testid="lang-menu-button"
+                onClick={() => setLangPopoverOpen((v) => !v)}
+                className="neopop-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-none border border-[var(--hairline-strong)] bg-[var(--card-2)] px-2.5 text-xs font-bold text-[var(--fg)] transition-colors hover:border-[var(--tola-gold-border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+              >
+                <Globe className="size-3.5 shrink-0 text-[var(--tola-gold-ink)]" strokeWidth={1.75} aria-hidden="true" />
+                <span lang={activeLocaleOption.code}>{activeLocaleOption.label}</span>
+              </button>
+
+              {langPopoverOpen && (
+                <div
+                  id="compact-lang-popover"
+                  role="group"
+                  aria-label="Choose language"
+                  data-testid="compact-language-popover"
+                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex min-w-[184px] flex-col border-2 border-[var(--pop-border)] bg-[var(--card)] p-1.5 shadow-[var(--shadow-card)]"
+                >
+                  {LOCALE_OPTIONS.map((opt) => {
+                    const isSelected = locale === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        lang={opt.code}
+                        aria-pressed={isSelected}
+                        aria-label={`Switch language to ${opt.englishName} (${opt.label})`}
+                        data-testid={`compact-lang-btn-${opt.code}`}
+                        onClick={() => {
+                          setLocalePinned(opt.code);
+                          setLangPopoverOpen(false);
+                        }}
+                        className={`flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-bold transition-colors ${
+                          isSelected
+                            ? "bg-[var(--tola-gold)] text-[var(--text-on-gold)]"
+                            : "text-[var(--fg)] hover:bg-[var(--card-2)]"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span lang="en" className="font-mono text-[11px] font-medium opacity-80">
+                          {opt.englishName}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <ThemeToggle />
             <NeoButton
               href="/stage"
               variant="gold"
               size="sm"
               data-testid="nav-play"
-              className="hidden sm:inline-flex"
+              className="hidden min-h-[44px] sm:inline-flex"
               iconRight={<ArrowRight className="size-3.5" strokeWidth={2} />}
             >
               open stage
@@ -229,6 +346,35 @@ export function SiteNav() {
           </div>
 
           <div className="mt-8 flex flex-col gap-4 border-t border-[var(--hairline)] pt-6">
+            <div>
+              <p className="eyebrow mb-2">LANGUAGE · ভাষা · भाषा · ಭಾಷೆ</p>
+              <div
+                role="group"
+                aria-label="Mobile language selector"
+                className="grid grid-cols-2 gap-2"
+              >
+                {LOCALE_OPTIONS.map((opt) => {
+                  const isSelected = locale === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      lang={opt.code}
+                      aria-pressed={isSelected}
+                      aria-label={`Switch language to ${opt.englishName} (${opt.label})`}
+                      onClick={() => setLocalePinned(opt.code)}
+                      className={`inline-flex min-h-[48px] items-center justify-center border px-3 text-sm font-bold transition-colors ${
+                        isSelected
+                          ? "border-[var(--tola-gold)] bg-[var(--tola-gold)] text-[var(--text-on-gold)]"
+                          : "border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg)]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <NeoButton
               href="/stage"
               variant="gold"

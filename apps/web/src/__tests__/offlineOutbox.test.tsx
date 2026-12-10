@@ -11,6 +11,8 @@ import {
   type OfflineSignedDraft,
 } from "@/lib/offlineOutbox";
 import { KarigarMirror } from "@/features/explore/KarigarMirror";
+import { Boot } from "@/components/tola/Boot";
+import { useSessionStore } from "@/stores/session";
 
 function installInMemoryIndexedDb() {
   const storeData = new Map<string, OfflineSignedDraft>();
@@ -285,5 +287,168 @@ describe("offlineOutbox & KarigarMirror", () => {
     });
     const spokenUtterance = speakMock.mock.calls[0]?.[0] as { text: string };
     expect(spokenUtterance.text).toBe("40 গ্রাম, মজুরি 1000 টাকা");
+  });
+
+  it("P0-2 & P0-3: Boot preserves pinned locale, mobile /karigar avoids duplicate stack, and per-parcel Play Read-Back speaks native Kannada/Bengali", async () => {
+    window.localStorage.clear();
+    document.cookie = "tola-locale=; path=/; max-age=0";
+    useSessionStore.setState({ persona: "p-suresh", personaId: "p-suresh", localePinned: null, locale: "en" });
+
+    // Pin Hindi and verify Boot hydration preserves it across mount
+    useSessionStore.getState().setLocalePinned("hi");
+    expect(document.documentElement.lang).toBe("hi");
+    useSessionStore.setState({ localePinned: null, locale: "en" });
+    const bootView = render(<Boot />);
+    await waitFor(() => {
+      expect(useSessionStore.getState().locale).toBe("hi");
+      expect(document.documentElement.lang).toBe("hi");
+    });
+    bootView.unmount();
+
+    // Reset pinned locale back to null so KarigarMirror follows karigar's native language
+    useSessionStore.getState().setLocalePinned(null);
+
+    // Emulate 360x800 mobile viewport (<640px)
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes("max-width: 639px"),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+    const speakMock = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak: speakMock, cancel: vi.fn() });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class MockUtterance {
+        text: string;
+        lang = "";
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    const readbackBodies: Array<Record<string, unknown>> = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/v1/demo/state")) {
+        return new Response(
+          JSON.stringify({
+            current_step: "S01",
+            done: [],
+            orders: [],
+            events: [],
+            audio_ready: false,
+            audio_source: {},
+            chain: { valid: true, checked: 0, length: 0, head_hash: "0".repeat(64) },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/v1/shops/karigar/p-manju/workspace")) {
+        return new Response(
+          JSON.stringify({
+            karigar: {
+              id: "p-manju",
+              name: "Manjunath Achar",
+              native_name: "ಮಂಜುನಾಥ್ ಆಚಾರ್",
+              lang: "kn",
+              vishwakarma_id: null,
+              pm_vishwakarma_digital_txns: 6,
+            },
+            shop_balances: [
+              {
+                shop_id: "shop-shetty",
+                shop_name: "Shetty Jewellers (On Tola)",
+                city: "Bengaluru",
+                open_gross_mg: 18500,
+                active_orders: ["#12"],
+                on_tola: true,
+              },
+            ],
+            pending_events: [
+              {
+                id: "EV-401",
+                event_type: "ISSUE",
+                order_id: "#15",
+                timestamp: "2026-10-18T11:20:00+05:30",
+                payload: { order: "#15", gold_mg: 30000, fineness: 916 },
+              },
+            ],
+            unsettled_kharchi_paise: 0,
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/workspace")) {
+        return new Response(
+          JSON.stringify({
+            karigar: {
+              id: "p-rafiq",
+              name: "Rafiq Sheikh",
+              native_name: "রফিক শেখ",
+              lang: "bn",
+              vishwakarma_id: "PMV-01",
+              pm_vishwakarma_digital_txns: 22,
+            },
+            shop_balances: [],
+            pending_events: [
+              {
+                id: "EV-301",
+                event_type: "RETURN",
+                order_id: "#09",
+                timestamp: "2026-10-18T11:00:00+05:30",
+                payload: { order: "#09", net_gold_mg: 17400, fineness: 916 },
+              },
+            ],
+            unsettled_kharchi_paise: 0,
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/consents")) {
+        return new Response(JSON.stringify({ consents: [] }), { status: 200 });
+      }
+      if (url.includes("/v1/voice/readback")) {
+        readbackBodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return new Response(JSON.stringify({ cached: true, source: "cached" }), { status: 200 });
+      }
+      return new Response("{}", { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <KarigarMirror />
+      </QueryClientProvider>,
+    );
+
+    // Mobile single-focus: KarigarPhone is NOT stacked above Live Vault by default
+    expect(screen.queryByTestId("phone-quick-listen")).not.toBeInTheDocument();
+    const rafiqReadbackBtn = await screen.findByTestId("pending-readback-EV-301");
+    expect(rafiqReadbackBtn.className).toContain("min-h-[56px]");
+    expect(rafiqReadbackBtn).toHaveAttribute("aria-label", expect.stringMatching(/Bengali.*RETURN.*#09.*17\.400 g/i));
+
+    // Switch to Kannada-speaking Manjunath Achar
+    fireEvent.click(screen.getByRole("radio", { name: /Manjunath Achar/i }));
+    const manjuReadbackBtn = await screen.findByTestId("pending-readback-EV-401");
+    expect(manjuReadbackBtn).toHaveAttribute("aria-label", expect.stringMatching(/Kannada.*ISSUE.*#15.*30\.000 g/i));
+    expect(screen.getByRole("button", { name: /Approve EV-401 \(ಹೌದು\)/i })).toBeInTheDocument();
+
+    fireEvent.click(manjuReadbackBtn);
+    await waitFor(() => {
+      expect(readbackBodies.at(-1)?.lang).toBe("kn");
+      expect(speakMock).toHaveBeenCalled();
+    });
+    const lastUtterance = speakMock.mock.calls.at(-1)?.[0] as { text: string; lang: string };
+    expect(lastUtterance.lang).toBe("kn-IN");
+    expect(lastUtterance.text).toContain("30.000");
   });
 });

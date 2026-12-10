@@ -34,6 +34,100 @@ import {
   syncOutboxNow as flushOfflineOutbox,
 } from "@/lib/offlineOutbox";
 import { formatGrams, formatInr } from "@/lib/units";
+import { useSessionStore } from "@/stores/session";
+
+export type KarigarLang = "bn" | "kn" | "hi";
+
+const KARIGAR_LANG_META: Record<
+  KarigarLang,
+  {
+    englishName: string;
+    bcp47: string;
+    yes: string;
+    no: string;
+    listen: string;
+    speaking: string;
+    vaultTagline: string;
+    pendingBadge: string;
+  }
+> = {
+  bn: {
+    englishName: "Bengali",
+    bcp47: "bn-IN",
+    yes: "হ্যাঁ",
+    no: "না",
+    listen: "শুনুন",
+    speaking: "বলছে…",
+    vaultTagline: "আমার সোনার হিসাব",
+    pendingBadge: "আপনার সই বাকি",
+  },
+  kn: {
+    englishName: "Kannada",
+    bcp47: "kn-IN",
+    yes: "ಹೌದು",
+    no: "ಇಲ್ಲ",
+    listen: "ಕೇಳಿ",
+    speaking: "ಹೇಳುತ್ತಿದೆ…",
+    vaultTagline: "ನನ್ನ ಚಿನ್ನದ ಲೆಕ್ಕ",
+    pendingBadge: "ನಿಮ್ಮ ಸಹಿ ಬಾಕಿ ಇದೆ",
+  },
+  hi: {
+    englishName: "Hindi",
+    bcp47: "hi-IN",
+    yes: "हाँ",
+    no: "ना",
+    listen: "सुनें",
+    speaking: "बोल रहा है…",
+    vaultTagline: "मेरे सोने का हिसाब",
+    pendingBadge: "आपका हस्ताक्षर बाकी",
+  },
+};
+
+function inferKarigarNativeLang(karigarId: string, apiLang?: string | null): KarigarLang {
+  if (apiLang === "kn" || karigarId === "p-manju") return "kn";
+  if (apiLang === "hi") return "hi";
+  return "bn";
+}
+
+function resolvePendingWeightMg(payload: Record<string, unknown>): number | null {
+  for (const key of ["gold_mg", "net_gold_mg", "gross_mg", "weight_mg", "piece_mg"] as const) {
+    const val = payload[key];
+    if (typeof val === "number" && Number.isInteger(val)) return val;
+  }
+  return null;
+}
+
+function resolvePendingOrderCode(ev: { id: string; order_id?: string | null; payload: Record<string, unknown> }): string {
+  if (typeof ev.payload.order === "string" && ev.payload.order.trim()) return ev.payload.order;
+  if (typeof ev.order_id === "string" && ev.order_id.trim()) return ev.order_id;
+  return ev.id;
+}
+
+export function buildParcelReadbackText(
+  ev: { id: string; event_type: string; order_id?: string | null; payload: Record<string, unknown> },
+  lang: KarigarLang,
+): string {
+  const orderCode = resolvePendingOrderCode(ev);
+  const weightMg = resolvePendingWeightMg(ev.payload);
+  const grams = weightMg !== null ? (weightMg / 1000).toFixed(3) : "0.000";
+  const fineness = typeof ev.payload.fineness === "number" ? ev.payload.fineness : 916;
+  const karat = fineness === 999 ? "24K" : fineness === 750 ? "18K" : "22K";
+  const isReturn = ev.event_type === "RETURN";
+
+  if (lang === "kn") {
+    return isReturn
+      ? `ಶೆಟ್ಟಿ ಜುವೆಲ್ಲರ್ಸ್ ಆರ್ಡರ್ ${orderCode}: ನೀವು ಮರಳಿಸಿದ ${grams} ಗ್ರಾಂ ${karat} ಚಿನ್ನ ದಾಖಲಾಗಿದೆ. ಸರಿಯಾಗಿದ್ದರೆ ಹೌದು ಒತ್ತಿರಿ.`
+      : `ಶೆಟ್ಟಿ ಜುವೆಲ್ಲರ್ಸ್ ಆರ್ಡರ್ ${orderCode}: ನಿಮಗೆ ${grams} ಗ್ರಾಂ ${karat} ಚಿನ್ನ ನೀಡಲಾಗುತ್ತಿದೆ. ಸರಿಯಾಗಿದ್ದರೆ ಹೌದು ಒತ್ತಿರಿ.`;
+  }
+  if (lang === "hi") {
+    return isReturn
+      ? `शेट्टी ज्वेलर्स ऑर्डर ${orderCode}: आपकी ${grams} ग्राम ${karat} सोने की वापसी दर्ज हुई है। सही हो तो हाँ दबाएँ।`
+      : `शेट्टी ज्वेलर्स ऑर्डर ${orderCode}: आपको ${grams} ग्राम ${karat} सोना जारी किया जा रहा है। सही हो तो हाँ दबाएँ।`;
+  }
+  return isReturn
+    ? `শেঠি জুয়েলার্স অর্ডার ${orderCode}: আপনার ফেরত দেওয়া ${grams} গ্রাম ${karat} সোনা নথিভুক্ত হয়েছে। ঠিক থাকলে হ্যাঁ চাপুন।`
+    : `শেঠি জুয়েলার্স অর্ডার ${orderCode}: আপনাকে ${grams} গ্রাম ${karat} সোনা দেওয়া হচ্ছে। ঠিক থাকলে হ্যাঁ চাপুন।`;
+}
 
 const PHONE_QUERY = "(max-width: 639px)";
 const subscribe = (cb: () => void) => {
@@ -47,6 +141,7 @@ interface WorkspaceData {
     id: string;
     name: string;
     native_name: string;
+    lang?: string;
     vishwakarma_id: string | null;
     pm_vishwakarma_digital_txns: number;
   };
@@ -61,6 +156,7 @@ interface WorkspaceData {
   pending_events: Array<{
     id: string;
     event_type: string;
+    order_id?: string | null;
     timestamp: string;
     payload: Record<string, unknown>;
   }>;
@@ -75,12 +171,37 @@ interface ConsentRow {
   notice_sha256: string;
 }
 
-const CONSENT_LABELS: Record<string, { bn: string; en: string }> = {
-  C1_VOICE_LEDGER: { bn: "ভয়েস রিড-ব্যাক ও লেজার সই", en: "Voice read-back & ledger co-signing" },
-  C2_SCALE_PHOTO: { bn: "দাঁড়িপাল্লার ছবি সংরক্ষণ", en: "Scale display photo archive" },
-  C3_WORK_PASSPORT: { bn: "ওয়ার্ক পাসপোর্ট শেয়ারিং", en: "Work Passport lender sharing" },
-  C4_WHATSAPP_IVR: { bn: "হোয়াটসঅ্যাপ ও আইভিআর বার্তা", en: "WhatsApp / IVR notifications" },
+const CONSENT_LABELS: Record<string, { bn: string; kn: string; hi: string; en: string }> = {
+  C1_VOICE_LEDGER: {
+    bn: "ভয়েস রিড-ব্যাক ও লেজার সই",
+    kn: "ಧ್ವನಿ ಓದುವಿಕೆ ಮತ್ತು ಲೆಡ್ಜರ್ ಸಹಿ",
+    hi: "वॉइस रीड-बैक और लेजर हस्ताक्षर",
+    en: "Voice read-back & ledger co-signing",
+  },
+  C2_SCALE_PHOTO: {
+    bn: "দাঁড়িপাল্লার ছবি সংরক্ষণ",
+    kn: "ತಕ್ಕಡಿ ಡಿಸ್‌ಪ್ಲೇ ಫೋಟೋ ಸಂಗ್ರಹ",
+    hi: "कांटे के डिस्प्ले की फ़ोटो संग्रह",
+    en: "Scale display photo archive",
+  },
+  C3_WORK_PASSPORT: {
+    bn: "ওয়ার্ক পাসপোর্ট শেয়ারিং",
+    kn: "ವರ್ಕ್ ಪಾಸ್‌ಪೋರ್ಟ್ ಹಂಚಿಕೆ",
+    hi: "वर्क पासपोर्ट साझाकरण",
+    en: "Work Passport lender sharing",
+  },
+  C4_WHATSAPP_IVR: {
+    bn: "হোয়াটসঅ্যাপ ও আইভিআর বার্তা",
+    kn: "ವಾಟ್ಸಾಪ್ ಮತ್ತು ಐವಿಆರ್ ಸಂದೇಶಗಳು",
+    hi: "व्हाट्सएप और आईवीआर सूचनाएं",
+    en: "WhatsApp / IVR notifications",
+  },
 };
+
+const MOBILE_SURFACE_OPTIONS = [
+  { value: "vault", label: "Live Vault", ariaLabel: "Live Karigar Vault" },
+  { value: "story", label: "Stage Phone", ariaLabel: "Stage Story Phone Mirror" },
+] as const;
 
 const KARIGAR_OPTIONS = [
   { value: "p-rafiq", label: "Rafiq", ariaLabel: "Rafiq Sheikh" },
@@ -99,11 +220,22 @@ export function KarigarMirror() {
     () => false,
   );
   const step = getStepByIndex(Math.min(data?.done.length ?? 0, 12));
+  const localePinned = useSessionStore((s) => s.localePinned);
   const [karigarId, setKarigarId] = useState<string>("p-rafiq");
+  const [activeLang, setActiveLang] = useState<KarigarLang>("bn");
+  const [mobileSurface, setMobileSurface] = useState<"vault" | "story">("vault");
   const [ws, setWs] = useState<WorkspaceData | null>(null);
   const [consents, setConsents] = useState<ConsentRow[]>([]);
-  const [munimAnswer, setMunimAnswer] = useState<{ en: string; bn: string; tts_verbalized?: string } | null>(null);
+  const [munimAnswer, setMunimAnswer] = useState<{
+    en: string;
+    native: string;
+    lang: KarigarLang;
+    tts_verbalized?: string;
+  } | null>(null);
   const [munimSpeaking, setMunimSpeaking] = useState(false);
+  const [speakingEventId, setSpeakingEventId] = useState<string | null>(null);
+  const [parcelCaptions, setParcelCaptions] = useState<Record<string, { text: string; lang: KarigarLang }>>({});
+  const [playedReadbackIds, setPlayedReadbackIds] = useState<Record<string, boolean>>({});
   const [munimAudioNote, setMunimAudioNote] = useState<string | null>(null);
   const [outboxPending, setOutboxPending] = useState(0);
   const [outboxFeedback, setOutboxFeedback] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
@@ -118,6 +250,14 @@ export function KarigarMirror() {
   const munimLock = useRef(false);
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
 
+  useEffect(() => {
+    if (localePinned === "bn" || localePinned === "kn" || localePinned === "hi") {
+      setActiveLang(localePinned);
+    } else {
+      setActiveLang(inferKarigarNativeLang(karigarId, ws?.karigar.lang));
+    }
+  }, [localePinned, karigarId, ws?.karigar.lang]);
+
   const stopReadbackAudio = useCallback(() => {
     if (activeAudioRef.current) {
       activeAudioRef.current.pause();
@@ -131,6 +271,7 @@ export function KarigarMirror() {
       }
     }
     setMunimSpeaking(false);
+    setSpeakingEventId(null);
   }, []);
 
   useEffect(() => stopReadbackAudio, [stopReadbackAudio]);
@@ -242,6 +383,7 @@ export function KarigarMirror() {
           signer_id: karigarId,
           decision,
           auto_demo_sign: decision === "approve",
+          readback_played: Boolean(playedReadbackIds[evId]),
           reason: decision === "reject" ? "Karigar rejected on standalone mobile inbox" : undefined,
         }),
       });
@@ -267,7 +409,7 @@ export function KarigarMirror() {
       const res = await fetch(`/v1/shops/karigar/${karigarId}/consents`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purpose_code: c.purpose_code, granted: !c.granted, lang: c.lang }),
+        body: JSON.stringify({ purpose_code: c.purpose_code, granted: !c.granted, lang: activeLang }),
       });
       if (!res.ok) {
         setWorkspaceError(`Failed to update consent ${c.purpose_code} (HTTP ${res.status}).`);
@@ -283,11 +425,21 @@ export function KarigarMirror() {
   };
 
   const speakMunimReadback = useCallback(
-    async (spokenText: string) => {
+    async (
+      spokenText: string,
+      options?: { lang?: KarigarLang; eventId?: string; vars?: Record<string, unknown> },
+    ) => {
       stopReadbackAudio();
       if (!spokenText) return;
+      const targetLang = options?.lang ?? activeLang;
       setMunimSpeaking(true);
+      setSpeakingEventId(options?.eventId ?? null);
       setMunimAudioNote(null);
+
+      const clearSpeaking = () => {
+        setMunimSpeaking(false);
+        setSpeakingEventId(null);
+      };
 
       const speakWithBrowserSynthesis = () => {
         if (
@@ -296,11 +448,17 @@ export function KarigarMirror() {
           typeof SpeechSynthesisUtterance !== "undefined"
         ) {
           const utterance = new SpeechSynthesisUtterance(spokenText);
-          utterance.lang = /[\u0980-\u09FF]/.test(spokenText) ? "bn-IN" : "en-IN";
-          utterance.onend = () => setMunimSpeaking(false);
-          utterance.onerror = () => setMunimSpeaking(false);
+          utterance.lang = /[\u0C80-\u0CFF]/.test(spokenText)
+            ? "kn-IN"
+            : /[\u0900-\u097F]/.test(spokenText)
+              ? "hi-IN"
+              : /[\u0980-\u09FF]/.test(spokenText)
+                ? "bn-IN"
+                : KARIGAR_LANG_META[targetLang].bcp47;
+          utterance.onend = clearSpeaking;
+          utterance.onerror = clearSpeaking;
           window.speechSynthesis.speak(utterance);
-          setMunimAudioNote("Speaking via browser SpeechSynthesis");
+          setMunimAudioNote(`Speaking in ${KARIGAR_LANG_META[targetLang].englishName} via SpeechSynthesis`);
           return true;
         }
         return false;
@@ -311,8 +469,9 @@ export function KarigarMirror() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            lang: "bn",
-            vars: { text: spokenText, karigar_id: karigarId },
+            ...(options?.eventId ? { event_id: options.eventId } : {}),
+            lang: targetLang,
+            vars: { ...(options?.vars ?? {}), text: spokenText, karigar_id: karigarId },
           }),
         });
         if (rbRes.ok) {
@@ -325,12 +484,12 @@ export function KarigarMirror() {
           if (rb.audio_b64 && (!rb.cached || rb.source === "live")) {
             const audio = new Audio(`data:audio/wav;base64,${rb.audio_b64}`);
             activeAudioRef.current = audio;
-            audio.onended = () => setMunimSpeaking(false);
+            audio.onended = clearSpeaking;
             audio.onerror = () => {
-              if (!speakWithBrowserSynthesis()) setMunimSpeaking(false);
+              if (!speakWithBrowserSynthesis()) clearSpeaking();
             };
             await audio.play();
-            setMunimAudioNote("Playing synthesized voice read-back");
+            setMunimAudioNote(`Playing synthesized ${KARIGAR_LANG_META[targetLang].englishName} voice read-back`);
             return;
           }
           if (speakWithBrowserSynthesis()) {
@@ -339,8 +498,8 @@ export function KarigarMirror() {
           if (rb.audio_url) {
             const audio = new Audio(rb.audio_url);
             activeAudioRef.current = audio;
-            audio.onended = () => setMunimSpeaking(false);
-            audio.onerror = () => setMunimSpeaking(false);
+            audio.onended = clearSpeaking;
+            audio.onerror = clearSpeaking;
             await audio.play();
             setMunimAudioNote("Playing cached voice read-back");
             return;
@@ -351,11 +510,25 @@ export function KarigarMirror() {
       }
 
       if (!speakWithBrowserSynthesis()) {
-        setMunimSpeaking(false);
+        clearSpeaking();
         setMunimAudioNote("Read-back text displayed (audio playback unavailable in this environment).");
       }
     },
-    [karigarId, stopReadbackAudio],
+    [activeLang, karigarId, stopReadbackAudio],
+  );
+
+  const speakParcelReadback = useCallback(
+    async (ev: WorkspaceData["pending_events"][number]) => {
+      const text = buildParcelReadbackText(ev, activeLang);
+      setParcelCaptions((prev) => ({ ...prev, [ev.id]: { text, lang: activeLang } }));
+      setPlayedReadbackIds((prev) => ({ ...prev, [ev.id]: true }));
+      await speakMunimReadback(text, {
+        lang: activeLang,
+        eventId: ev.id,
+        vars: { ...ev.payload, order: resolvePendingOrderCode(ev) },
+      });
+    },
+    [activeLang, speakMunimReadback],
   );
 
   const askMunim = async (options?: { speak?: boolean }) => {
@@ -367,16 +540,27 @@ export function KarigarMirror() {
       const res = await fetch("/v1/agents/karigar-munim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ karigar_id: karigarId, question: "How much gold and kharchi do I hold?" }),
+        body: JSON.stringify({
+          karigar_id: karigarId,
+          question: "How much gold and kharchi do I hold?",
+          lang: activeLang,
+        }),
       });
       if (!res.ok) {
         setWorkspaceError(`Karigar Munim request failed (HTTP ${res.status}).`);
         return;
       }
       const d = (await res.json()) as { answer_en: string; answer_bn: string; tts_verbalized?: string };
-      setMunimAnswer({ en: d.answer_en, bn: d.answer_bn, tts_verbalized: d.tts_verbalized });
+      const nativeAnswer =
+        activeLang === "bn" ? d.answer_bn : d.tts_verbalized || d.answer_en;
+      setMunimAnswer({
+        en: d.answer_en,
+        native: nativeAnswer,
+        lang: activeLang,
+        tts_verbalized: d.tts_verbalized,
+      });
       if (options?.speak) {
-        await speakMunimReadback(d.tts_verbalized || d.answer_bn || d.answer_en);
+        await speakMunimReadback(d.tts_verbalized || nativeAnswer || d.answer_en, { lang: activeLang });
       }
     } catch (err) {
       setWorkspaceError(err instanceof Error ? err.message : "Network error reaching Karigar Munim.");
@@ -474,8 +658,117 @@ export function KarigarMirror() {
     </VelvetCard>
   );
 
+  const copy = KARIGAR_LANG_META[activeLang];
+
+  // Pending Co-Signatures Inbox hoisted to the top so P-02 sees pending parcels above the fold at 360x800
+  const pendingCoSignInbox =
+    ws && ws.pending_events.length > 0 ? (
+      <VelvetCard
+        id="karigar-pending-section"
+        variant="gold"
+        padding="md"
+        data-testid="karigar-pending-inbox"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="eyebrow text-[var(--tola-gold-ink)]">
+              PENDING CO-SIGNATURES ({ws.pending_events.length})
+            </p>
+            <p lang={activeLang} className="mt-0.5 text-xs font-semibold text-[var(--fg-2)]">
+              {copy.pendingBadge}
+            </p>
+          </div>
+          <StatusPill tone="gold">DUAL-SIGN REQUIRED</StatusPill>
+        </div>
+        <div className="mt-4 flex flex-col gap-3">
+          {ws.pending_events.map((ev) => {
+            const parcelMg = resolvePendingWeightMg(ev.payload);
+            const orderCode = resolvePendingOrderCode(ev);
+            const isParcelSpeaking = speakingEventId === ev.id;
+            const caption = parcelCaptions[ev.id];
+            return (
+              <div
+                key={ev.id}
+                data-testid={`pending-parcel-${ev.id}`}
+                className="flex flex-col gap-3 rounded-[18px] border border-[var(--hairline-strong)] bg-[var(--card-2)] p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-[var(--fg)]">
+                      {ev.id} · {ev.event_type} · {orderCode}
+                    </p>
+                    <p className="num mt-0.5 font-mono text-sm font-semibold text-[var(--tola-gold-ink)]">
+                      {parcelMg !== null ? formatGrams(parcelMg) : "Weighed parcel"}{" "}
+                      <span className="text-xs font-normal text-[var(--ink-3)]">
+                        · {ev.timestamp.slice(0, 16)}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                {/* >= 56px Grease-Proof Per-Parcel Spoken Read-Back CTA */}
+                <NeoButton
+                  size="md"
+                  variant={isParcelSpeaking ? "paccha" : "gold"}
+                  className="min-h-[56px] w-full justify-center whitespace-normal text-center"
+                  aria-label={`Play voice read-back in ${copy.englishName} for ${ev.event_type} ${orderCode}${parcelMg !== null ? ` (${formatGrams(parcelMg)})` : ""}`}
+                  data-testid={`pending-readback-${ev.id}`}
+                  onClick={() => void speakParcelReadback(ev)}
+                >
+                  <span aria-hidden="true">🔊</span>{" "}
+                  <span lang={activeLang}>{isParcelSpeaking ? copy.speaking : copy.listen}</span> ·{" "}
+                  {isParcelSpeaking ? "Speaking…" : "Play Read-Back"}
+                </NeoButton>
+
+                {caption && (
+                  <p
+                    lang={caption.lang}
+                    data-testid={`pending-readback-text-${ev.id}`}
+                    className="rounded-[10px] border border-[var(--gold-hairline)] bg-[var(--card)] px-3 py-2 text-xs font-medium leading-relaxed text-[var(--fg)]"
+                  >
+                    {caption.text}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <NeoButton
+                    size="md"
+                    variant="paccha"
+                    disabled={signingEventId !== null}
+                    className="min-h-[56px]"
+                    aria-label={`Approve ${ev.id} (${copy.yes})`}
+                    onClick={() => void signPending(ev.id, "approve")}
+                  >
+                    <span lang={activeLang}>{copy.yes}</span> · Approve
+                  </NeoButton>
+                  <NeoButton
+                    size="md"
+                    variant="ghost"
+                    disabled={signingEventId !== null}
+                    className="min-h-[56px]"
+                    aria-label={`Reject ${ev.id} (${copy.no})`}
+                    onClick={() => void signPending(ev.id, "reject")}
+                  >
+                    <span lang={activeLang}>{copy.no}</span> · Reject
+                  </NeoButton>
+                </div>
+
+                <SlideToSign
+                  label={`slide to co-sign ${ev.id} · ${copy.yes}`}
+                  onSign={() => void signPending(ev.id, "approve")}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </VelvetCard>
+    ) : null;
+
   const workspaceCards = (
     <div className="flex flex-col gap-5">
+      {/* Hoisted Pending Co-Signatures Inbox — immediately above the fold on 360x800 */}
+      {pendingCoSignInbox}
+
       {/* Dark Vault Karigar Hero Card */}
       <VelvetCard variant="gold" padding="lg">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -488,7 +781,9 @@ export function KarigarMirror() {
               size="md"
             />
             <div className="min-w-0">
-              <p className="eyebrow">KARIGAR SOVEREIGN VAULT</p>
+              <p className="eyebrow">
+                KARIGAR SOVEREIGN VAULT · <span lang={activeLang}>{copy.vaultTagline}</span>
+              </p>
               <h1 className="t-section mt-1 text-[var(--fg)]">My gold across shops</h1>
               <p className="mt-0.5 truncate text-xs text-[var(--ink-3)]">
                 {ws ? `${ws.karigar.name} · ${ws.karigar.native_name}` : "Loading karigar ledger…"}
@@ -505,6 +800,9 @@ export function KarigarMirror() {
               setMunimAudioNote(null);
               setWorkspaceError(null);
               setKarigarId(v);
+              setActiveLang(
+                localePinned === "hi" ? "hi" : inferKarigarNativeLang(v, null),
+              );
             }}
             size="sm"
           />
@@ -531,7 +829,7 @@ export function KarigarMirror() {
         </div>
 
         {/* 4 Circular 64px Tactile Quick Actions */}
-        <div className="mt-6 grid grid-cols-2 justify-items-center gap-3 border-t border-[var(--hairline)] pt-5 min-[380px]:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 justify-items-center gap-2.5 border-t border-[var(--hairline)] pt-5 min-[350px]:grid-cols-4 sm:gap-3">
           <IconTile
             icon={<ShieldCheck size={22} strokeWidth={1.5} />}
             label="co-sign"
@@ -595,67 +893,6 @@ export function KarigarMirror() {
         </div>
       )}
 
-      {/* Pending Co-Signatures Inbox with SlideToSign + 56px NeoButton Controls */}
-      {ws && ws.pending_events.length > 0 && (
-        <VelvetCard
-          id="karigar-pending-section"
-          variant="gold"
-          padding="md"
-          data-testid="karigar-pending-inbox"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="eyebrow text-[var(--tola-gold-ink)]">
-              PENDING CO-SIGNATURES ({ws.pending_events.length})
-            </p>
-            <StatusPill tone="gold">DUAL-SIGN REQUIRED</StatusPill>
-          </div>
-          <div className="mt-4 flex flex-col gap-3">
-            {ws.pending_events.map((ev) => (
-              <div
-                key={ev.id}
-                className="flex flex-col gap-3 rounded-[18px] border border-[var(--hairline-strong)] bg-[var(--card-2)] p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-[var(--fg)]">
-                      {ev.id} · {ev.event_type}
-                    </p>
-                    <p className="num mt-0.5 font-mono text-xs text-[var(--ink-3)]">
-                      {typeof ev.payload.gold_mg === "number" ? formatGrams(ev.payload.gold_mg) : ""} ·{" "}
-                      {ev.timestamp.slice(0, 16)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <NeoButton
-                      size="md"
-                      variant="paccha"
-                      disabled={signingEventId !== null}
-                      className="min-h-[56px]"
-                      onClick={() => void signPending(ev.id, "approve")}
-                    >
-                      <span lang="bn">হ্যাঁ</span> · Approve
-                    </NeoButton>
-                    <NeoButton
-                      size="md"
-                      variant="ghost"
-                      disabled={signingEventId !== null}
-                      className="min-h-[56px]"
-                      onClick={() => void signPending(ev.id, "reject")}
-                    >
-                      <span lang="bn">না</span> · Reject
-                    </NeoButton>
-                  </div>
-                </div>
-                <SlideToSign
-                  label={`slide to co-sign ${ev.id} · হ্যাঁ`}
-                  onSign={() => void signPending(ev.id, "approve")}
-                />
-              </div>
-            ))}
-          </div>
-        </VelvetCard>
-      )}
-
       {/* ADK Karigar Munim & Work Passport Bar */}
       {ws && (
         <VelvetCard variant="default" padding="md" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -715,7 +952,11 @@ export function KarigarMirror() {
                 size="sm"
                 variant={munimSpeaking ? "paccha" : "ghost"}
                 iconLeft={<Volume2 size={14} strokeWidth={1.75} />}
-                onClick={() => void speakMunimReadback(munimAnswer.tts_verbalized || munimAnswer.bn || munimAnswer.en)}
+                onClick={() =>
+                  void speakMunimReadback(munimAnswer.tts_verbalized || munimAnswer.native || munimAnswer.en, {
+                    lang: munimAnswer.lang,
+                  })
+                }
                 data-testid="karigar-munim-listen"
               >
                 {munimSpeaking ? "Speaking…" : "Play read-back"}
@@ -725,12 +966,12 @@ export function KarigarMirror() {
               </span>
             </div>
           </div>
-          <p lang="bn" className="mt-2 text-base font-semibold leading-relaxed text-[var(--fg)]">
-            {munimAnswer.bn}
+          <p lang={munimAnswer.lang} className="mt-2 text-base font-semibold leading-relaxed text-[var(--fg)]">
+            {munimAnswer.native}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-[var(--ink-3)]">{munimAnswer.en}</p>
           {munimAnswer.tts_verbalized && (
-            <p lang="bn" className="mt-2 rounded-[10px] border border-[var(--gold-hairline)] bg-[var(--card-2)] px-3 py-1.5 font-mono text-xs text-[var(--tola-gold-ink)]">
+            <p lang={munimAnswer.lang} className="mt-2 rounded-[10px] border border-[var(--gold-hairline)] bg-[var(--card-2)] px-3 py-1.5 font-mono text-xs text-[var(--tola-gold-ink)]">
               TTS: {munimAnswer.tts_verbalized}
             </p>
           )}
@@ -755,15 +996,20 @@ export function KarigarMirror() {
           </div>
           <ListGroup className="mt-4">
             {consents.map((c) => {
-              const lbl = CONSENT_LABELS[c.purpose_code] ?? { bn: c.purpose_code, en: c.purpose_code };
+              const lbl = CONSENT_LABELS[c.purpose_code] ?? {
+                bn: c.purpose_code,
+                kn: c.purpose_code,
+                hi: c.purpose_code,
+                en: c.purpose_code,
+              };
               return (
                 <div
                   key={c.id}
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
                 >
                   <div className="min-w-0 flex-1">
-                    <p lang="bn" className="text-sm font-semibold text-[var(--fg)]">
-                      {lbl.bn}
+                    <p lang={activeLang} className="text-sm font-semibold text-[var(--fg)]">
+                      {lbl[activeLang]}
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--ink-3)]">{lbl.en}</p>
                   </div>
@@ -788,13 +1034,38 @@ export function KarigarMirror() {
 
   if (onPhone) {
     return (
-      <div className="safe-bottom flex flex-col gap-6 px-4 pt-3 pb-6">
+      <div className="safe-bottom flex flex-col gap-5 px-4 pt-3 pb-6">
+        {mobileSurface === "vault" ? (
+          workspaceCards
+        ) : data ? (
+          <div className="flex flex-col gap-5">
+            <div className="overflow-clip rounded-[28px] border border-[var(--hairline-strong)] shadow-[var(--shadow-card)]">
+              <KarigarPhone followServer />
+            </div>
+            {offlineOutboxPanel}
+          </div>
+        ) : (
+          workspaceCards
+        )}
+
         {data ? (
-          <div className="overflow-clip rounded-[28px] border border-[var(--hairline-strong)] shadow-[var(--shadow-card)]">
-            <KarigarPhone followServer />
+          <div
+            data-testid="karigar-mobile-surface-toggle"
+            className="flex flex-col gap-2.5 rounded-[20px] border border-[var(--hairline)] bg-[var(--card)] p-3.5"
+          >
+            <p className="font-mono text-[11px] text-[var(--ink-3)]">
+              Mobile view · Stage beat <span className="font-bold text-[var(--fg)]">{step.id}</span>
+            </p>
+            <SegmentedControl
+              ariaLabel="Switch mobile karigar surface"
+              options={MOBILE_SURFACE_OPTIONS}
+              value={mobileSurface}
+              onChange={(v) => setMobileSurface(v as "vault" | "story")}
+              size="sm"
+              fullWidth
+            />
           </div>
         ) : null}
-        {workspaceCards}
       </div>
     );
   }

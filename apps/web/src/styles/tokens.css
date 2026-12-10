@@ -539,6 +539,14 @@ html[lang="ta"] {
   letter-spacing: 0;
 }
 
+:lang(bn),
+:lang(hi),
+:lang(kn),
+:lang(mr),
+:lang(ta) {
+  letter-spacing: 0 !important;
+}
+
 /* Tabular slashed-zero numerals on every gram/rupee/hash figure */
 .tabular-gram,
 [data-tabular="true"] {

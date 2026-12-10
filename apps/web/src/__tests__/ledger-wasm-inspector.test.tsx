@@ -2,15 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import React from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   canonicalJcsNfc,
   LedgerPage,
+  LenderPage,
   verifyLedgerWithWasm,
   type LedgerChainEvent,
 } from "@/features/explore/ExplorePages";
 import { SiteNav } from "@/components/tola/SiteNav";
+import { useSessionStore } from "@/stores/session";
 import { StoryRail } from "@/features/story/StoryRail";
 import { Stage } from "@/features/story/Stage";
 import { KarigarPhone } from "@/features/karigar/KarigarPhone";
@@ -485,5 +487,152 @@ describe("TASK-6: Unified Rust WASM Chain Inspector & Accessibility Polish", () 
 
     fireEvent.click(screen.getByTestId("phone-listen-summary-close"));
     expect(screen.queryByTestId("phone-listen-summary")).not.toBeInTheDocument();
+  });
+
+  it("P0-2 & P0-4: SiteNav switches Indic locales cleanly and LenderPage verifies dynamic Manjunath tokens + 410/404 states", async () => {
+    act(() => {
+      useSessionStore.setState({ localePinned: null, locale: "en" });
+    });
+    const navView = render(<SiteNav />);
+    const knBtn = screen.getByTestId("lang-btn-kn");
+    expect(knBtn.className).toContain("min-h-[44px]");
+    fireEvent.click(knBtn);
+    expect(useSessionStore.getState().locale).toBe("kn");
+    expect(document.documentElement.lang).toBe("kn");
+    expect(document.cookie).toContain("tola-locale=kn");
+    act(() => {
+      useSessionStore.getState().setLocalePinned("en");
+    });
+    navView.unmount();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/v1/demo/state")) {
+          return new Response(
+            JSON.stringify({
+              last_done: "S01",
+              audio_source: "cached",
+              karigars: [],
+              done: [],
+              scale_readings: {},
+              orders: [],
+              events: [],
+              chain: { valid: true, length: 0, head_hash: "0".repeat(64), broken_at: null },
+              voice_notes: {},
+              reconcile: null,
+              dispute: null,
+              settlement: null,
+              payment: null,
+              passport_preview: {
+                window: "2026-04-20/2026-10-18",
+                orders: 14,
+                grams_handled_mg: 194000,
+                grams_handled_fine_mg: 177704,
+                returned: 14,
+                on_time: 13,
+                on_time_pct_str: "93%",
+                allowed_wastage_mg: 4850,
+                actual_wastage_mg: 4060,
+                approved_adjustment_mg: 0,
+                net_variance_mg: -790,
+                allowance_used_bps: 8370,
+                allowance_used_pct_str: "83.7%",
+                disputes_opened: 0,
+                disputes_resolved: 0,
+                dispute_resolution_minutes: 0,
+                jewellers_on_tola: 2,
+                jewellers_total_declared: 3,
+              },
+              passport: null,
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("/v1/passport/ps-manju-5243eb4d")) {
+          return new Response(
+            JSON.stringify({
+              token: "ps-manju-5243eb4d",
+              url_path: "/lender/passport/ps-manju-5243eb4d",
+              karigar: {
+                id: "p-manju",
+                name: "Manjunath Achar",
+                native_name: "ಮಂಜುನಾಥ್ ಆಚಾರ್",
+                city: "Bengaluru",
+                origin: null,
+                craft: "chains, kada",
+                experience_years: 9,
+                vishwakarma_id: null,
+                pm_vishwakarma_digital_txns: 8,
+                pubkey_hex: "a".repeat(64),
+              },
+              recipient: {
+                id: "p-meera",
+                name: "Meera Rao",
+                org: "Sahyadri Co-operative Credit Society",
+              },
+              scope: ["grams_handled", "on_time", "variance_vs_norm", "disputes"],
+              summary: {
+                window: "2026-04-20/2026-10-18",
+                orders: 6,
+                grams_handled_mg: 142000,
+                grams_handled_fine_mg: 130072,
+                returned: 6,
+                on_time: 6,
+                on_time_bps: 10000,
+                on_time_pct_str: "100.0%",
+                allowed_wastage_mg: 3550,
+                actual_wastage_mg: 2980,
+                approved_adjustment_mg: 0,
+                net_variance_mg: -570,
+                allowance_used_bps: 8394,
+                allowance_used_pct_str: "83.9%",
+                disputes_opened: 0,
+                disputes_resolved: 0,
+                dispute_resolution_minutes: 0,
+                jewellers_on_tola: 1,
+                jewellers_total_declared: 2,
+              },
+              verification: {
+                summary_hash: "c".repeat(64),
+                server_pubkey_hex: "d".repeat(64),
+                server_sig_hex: "e".repeat(128),
+                verified: true,
+              },
+              created_at: "2026-12-05T10:00:00+05:30",
+              expires_at: "2026-12-12T10:00:00+05:30",
+              revoked: false,
+              views: 1,
+              lender_banner: "Mocked lender view",
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("/v1/passport/ps-revoked-410")) {
+          return new Response(JSON.stringify({ detail: "Revoked" }), { status: 410 });
+        }
+        if (url.includes("/v1/passport/ps-missing-404")) {
+          return new Response(JSON.stringify({ detail: "Not found" }), { status: 404 });
+        }
+        return new Response("{}", { status: 200 });
+      }),
+    );
+
+    const dynView = renderWithQuery(<LenderPage token="ps-manju-5243eb4d" />);
+    expect(await screen.findByTestId("lender-karigar-identity")).toHaveTextContent("Manjunath Achar");
+    expect(screen.getByTestId("lender-karigar-identity")).toHaveTextContent("ಮಂಜುನಾಥ್ ಆಚಾರ್");
+    expect(screen.getAllByTestId("lender-mocked").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ZERO CREDIT SCORE/i).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("passport-figures")).toHaveTextContent("142.000");
+    dynView.unmount();
+
+    const revView = renderWithQuery(<LenderPage token="ps-revoked-410" />);
+    expect(await screen.findByTestId("lender-revoked")).toBeInTheDocument();
+    revView.unmount();
+
+    const missView = renderWithQuery(<LenderPage token="ps-missing-404" />);
+    expect(await screen.findByTestId("lender-not-found")).toBeInTheDocument();
+    missView.unmount();
   });
 });

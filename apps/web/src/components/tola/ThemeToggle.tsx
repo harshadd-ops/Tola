@@ -31,7 +31,7 @@ export function ThemeToggle() {
       onClick={() => toggle()}
       aria-label={label}
       title={`${label} (D)`}
-      className="neopop-press inline-flex size-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-none border border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg)] transition-[border-color,background-color,color,scale] duration-150 hover:border-[var(--tola-gold-border)] hover:bg-[var(--card-3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] sm:size-10 sm:min-h-[40px] sm:min-w-[40px]"
+      className="neopop-press inline-flex size-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-none border border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg)] transition-[border-color,background-color,color,scale] duration-150 hover:border-[var(--tola-gold-border)] hover:bg-[var(--card-3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
     >
       {dark ? (
         <Sun className="size-4 text-[var(--tola-gold-ink)]" strokeWidth={1.5} aria-hidden="true" />

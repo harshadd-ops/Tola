@@ -17,6 +17,7 @@ import { Gram } from "@/components/tola/Gram";
 import { Ticks } from "@/components/tola/Ticks";
 import { ListGroup, NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { verifyEventSignature, verifyLedgerChain } from "@/lib/crypto";
+import type { PassportShareData } from "@/lib/api";
 import { storyApi, type PassportSummary } from "@/lib/story";
 import { formatGrams } from "@/lib/units";
 import { RevealAnchor, Scene, useBeat } from "./Scene";
@@ -106,15 +107,73 @@ export function PassportScene() {
   );
 }
 
-/** S11: Meera's mocked lender view, opened from Rafiq's link. Signed by Tola's server key; she can verify it. */
-export function LenderScene({ standalone = false }: { standalone?: boolean }) {
+function detectIndicScriptLang(text: string, fallbackId?: string): "bn" | "kn" | "hi" {
+  if (/[\u0C80-\u0CFF]/.test(text) || fallbackId === "p-manju") return "kn";
+  if (/[\u0900-\u097F]/.test(text)) return "hi";
+  return "bn";
+}
+
+function toPassportSummary(s: PassportShareData["summary"]): PassportSummary {
+  const usedBps = s.allowance_used_bps ?? 0;
+  return {
+    window: s.window,
+    orders: s.orders,
+    grams_handled_mg: s.grams_handled_mg,
+    grams_handled_fine_mg: s.grams_handled_fine_mg,
+    returned: s.returned,
+    on_time: s.on_time,
+    on_time_pct_str: s.on_time_pct_str ?? "100.0%",
+    allowed_wastage_mg: s.allowed_wastage_mg,
+    actual_wastage_mg: s.actual_wastage_mg,
+    approved_adjustment_mg: s.approved_adjustment_mg,
+    net_variance_mg: s.net_variance_mg,
+    allowance_used_bps: usedBps,
+    allowance_used_pct_str: s.allowance_used_pct_str ?? `${(usedBps / 100).toFixed(1)}%`,
+    disputes_opened: s.disputes_opened,
+    disputes_resolved: s.disputes_resolved,
+    dispute_resolution_minutes: s.dispute_resolution_minutes,
+    jewellers_on_tola: s.jewellers_on_tola,
+    jewellers_total_declared: s.jewellers_total_declared,
+  };
+}
+
+/** S11: Meera's mocked lender view, opened from a karigar's link. Signed by Tola's server key; she can verify it. */
+export function LenderScene({
+  standalone = false,
+  dynamicPassport = null,
+}: {
+  standalone?: boolean;
+  dynamicPassport?: PassportShareData | null;
+}) {
   const { state, cue, perform, pending } = useBeat(standalone);
-  const p = state?.passport;
+  const storyPassport = state?.passport;
+  const activeToken = dynamicPassport?.token ?? storyPassport?.token ?? null;
+  const activeSummary = dynamicPassport ? toPassportSummary(dynamicPassport.summary) : storyPassport?.summary ?? null;
+  const recipientOrg =
+    dynamicPassport?.recipient.org ??
+    storyPassport?.recipient_org ??
+    "Sahyadri Co-operative Credit Society (fictional)";
+  const karigarName = dynamicPassport?.karigar.name ?? "Rafiq Sheikh";
+  const karigarNative = dynamicPassport?.karigar.native_name ?? "রফিক শেখ";
+  const nativeLang = detectIndicScriptLang(karigarNative, dynamicPassport?.karigar.id);
+  const expiryLabel = dynamicPassport
+    ? dynamicPassport.expires_at.slice(0, 10)
+    : "25 Oct";
+
   const [verified, setVerified] = useState<boolean | null>(null);
 
   const verify = async () => {
-    if (!p) return;
-    const r = await storyApi.passport(p.token);
+    if (!activeToken) return;
+    if (dynamicPassport) {
+      const ok = verifyEventSignature(
+        dynamicPassport.verification.server_pubkey_hex,
+        dynamicPassport.verification.summary_hash,
+        dynamicPassport.verification.server_sig_hex,
+      );
+      setVerified(ok);
+      return;
+    }
+    const r = await storyApi.passport(activeToken);
     const ok = verifyEventSignature(r.verification.server_pubkey_hex, r.verification.summary_hash, r.verification.server_sig_hex);
     setVerified(ok);
     if (ok && !standalone) await perform("S11");
@@ -122,29 +181,34 @@ export function LenderScene({ standalone = false }: { standalone?: boolean }) {
 
   return (
     <Scene
-      eyebrow="Sun 18 Oct · Meera Rao, credit officer"
+      eyebrow={`Consented craft pull · ${dynamicPassport?.recipient.name ?? "Meera Rao"}, credit officer`}
       title="What the lender sees"
       aside={<SimChip testId="lender-mocked">Mocked lender view</SimChip>}
       testId="scene-lender"
     >
-      {!p ? (
+      {!activeToken || !activeSummary ? (
         <VelvetCard variant="raised" padding="md" className="border-dashed text-sm text-[var(--ink-3)]">
           Rafiq has not shared his passport yet.
         </VelvetCard>
       ) : (
-        <BrowserFrame url={`verify.sahyadri-credit.demo/passport/${p.token}`}>
+        <BrowserFrame url={`verify.sahyadri-credit.demo/passport/${activeToken}`}>
           <div className="p-5 sm:p-6">
-            <div className="rounded-[14px] border border-[var(--hairline)] bg-[var(--card-2)] px-4 py-2.5 text-sm text-[var(--fg-2)]">
-              Mocked lender view. Tola does not score or lend.
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[var(--hairline)] bg-[var(--card-2)] px-4 py-2.5 text-sm text-[var(--fg-2)]">
+              <span>Mocked lender view. Tola does not score or lend (CICRA 2005 safe).</span>
+              <StatusPill tone="sealed">TIER-A · DUAL-SIGNED PROVENANCE</StatusPill>
             </div>
             <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="eyebrow">{p.recipient_org ?? "Sahyadri Co-operative Credit Society (fictional)"}</p>
-                <p className="mt-1.5 text-xl font-bold text-[var(--fg)]">
-                  Rafiq Sheikh <span lang="bn" className="font-normal text-[var(--ink-3)]">· রফিক শেখ</span>
+                <p className="eyebrow">{recipientOrg}</p>
+                <p className="mt-1.5 text-xl font-bold text-[var(--fg)]" data-testid="lender-karigar-identity">
+                  {karigarName}{" "}
+                  <span lang={nativeLang} className="font-normal text-[var(--ink-3)]">
+                    · {karigarNative}
+                  </span>
                 </p>
                 <p className="mt-0.5 text-sm text-[var(--ink-3)]">
-                  Shared by the karigar · window {p.summary.window.replace("/", " to ")} · expires 25 Oct
+                  Shared by the karigar · window {activeSummary.window.replace("/", " to ")} · expires {expiryLabel}
+                  {dynamicPassport?.karigar.craft ? ` · craft: ${dynamicPassport.karigar.craft}` : ""}
                 </p>
               </div>
               {verified === null ? (
@@ -172,9 +236,9 @@ export function LenderScene({ standalone = false }: { standalone?: boolean }) {
               )}
             </div>
             <Separator className="my-5" />
-            <PassportFigures s={p.summary} />
+            <PassportFigures s={activeSummary} />
             <p className="mt-4 text-xs text-[var(--ink-3)]">
-              Raw figures from a dual-signed ledger, signed with Tola&apos;s server key (Ed25519). Seeded history before 12 Oct.
+              Raw Tier-A figures from a stamped-balance, Ed25519 dual-signed ledger, signed with Tola&apos;s server key. Zero credit score computed.
             </p>
           </div>
         </BrowserFrame>

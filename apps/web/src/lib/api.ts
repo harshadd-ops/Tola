@@ -282,10 +282,11 @@ export const PassportShareSchema = z.object({
     name: z.string(),
     native_name: z.string(),
     city: z.string(),
-    origin: z.string(),
+    origin: z.string().nullable().optional(),
     craft: z.string(),
     experience_years: z.number().int(),
-    vishwakarma_id: z.string(),
+    vishwakarma_id: z.string().nullable().optional(),
+    pm_vishwakarma_digital_txns: z.number().int().optional(),
     pubkey_hex: z.string(),
   }),
   recipient: z.object({
@@ -305,7 +306,7 @@ export const PassportShareSchema = z.object({
   expires_at: z.string(),
   revoked: z.boolean(),
   views: z.number().int(),
-  lender_banner: z.string(),
+  lender_banner: z.string().optional(),
 });
 export type PassportShareData = z.infer<typeof PassportShareSchema>;
 
@@ -314,7 +315,8 @@ async function apiFetch<T>(
   init?: RequestInit,
   schema?: z.ZodType<T>,
 ): Promise<T> {
-  const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
+  const base = typeof window === "undefined" ? API_BASE : "";
+  const url = path.startsWith("http") ? path : `${base}${path}`;
   const res = await fetch(url, {
     ...init,
     signal:

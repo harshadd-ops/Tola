@@ -188,8 +188,11 @@ describe("CounterOps", () => {
     await waitFor(() => {
       expect(screen.getByLabelText(/Select order/i)).toHaveValue("order-14");
     });
-    act(() => {
+    await act(async () => {
       useScaleStore.getState().setStableReading(38120, "simulated");
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("scale-capture")).not.toBeDisabled();
     });
     fireEvent.click(screen.getByTestId("scale-capture"));
     fireEvent.click(screen.getByTestId("live-return-submit"));
@@ -197,5 +200,69 @@ describe("CounterOps", () => {
     const retErr = await screen.findByTestId("live-return-error");
     expect(retErr).toHaveTextContent("Return rejected by ledger policy");
     expect(screen.queryByTestId("live-return-recorded")).not.toBeInTheDocument();
+  });
+
+  it("P0-1: LiveReturnsCounter sends auto_sign_karigar=false and renders tick ① awaiting karigar co-signature", async () => {
+    const returnEventBodies: Array<Record<string, unknown>> = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/v1/orders")) {
+        return new Response(
+          JSON.stringify({
+            orders: [
+              {
+                id: "order-09",
+                code: "#09",
+                title: "Plain 22K chain",
+                karigar_id: "p-rafiq",
+                karigar_name: "Rafiq Sheikh",
+                order_type: "plain",
+                fineness: 916,
+                norm_bp: 250,
+                issued_gold_mg: 18000,
+                stone_mg: 0,
+                labour_paise: 240000,
+                status: "IN_PROGRESS",
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/v1/events") && init?.method === "POST") {
+        const parsed = JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>;
+        returnEventBodies.push(parsed);
+        return new Response(
+          JSON.stringify({
+            id: "EV-RET09",
+            hash: "b".repeat(64),
+            sealed: false,
+            payload: { net_gold_mg: 17400 },
+          }),
+          { status: 201 },
+        );
+      }
+      return new Response("{}", { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<LiveReturnsCounter />);
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Select order/i)).toHaveValue("order-09");
+    });
+
+    act(() => {
+      useScaleStore.getState().setStableReading(17400, "simulated");
+    });
+    fireEvent.click(screen.getByTestId("scale-capture"));
+    fireEvent.click(screen.getByTestId("live-return-submit"));
+
+    const recordedCard = await screen.findByTestId("live-return-recorded");
+    expect(returnEventBodies).toHaveLength(1);
+    expect(returnEventBodies[0]?.auto_sign_karigar).toBe(false);
+    expect(recordedCard).toHaveTextContent(/Awaiting karigar co-signature/i);
+    expect(recordedCard).toHaveTextContent(/tick ① of 2/i);
+    expect(screen.getByTestId("sig-ticks")).toHaveAttribute("data-count", "1");
+    expect(screen.getByRole("link", { name: /Co-sign on Karigar phone/i })).toHaveAttribute("href", "/karigar");
   });
 });

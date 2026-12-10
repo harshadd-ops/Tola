@@ -109,6 +109,30 @@ export const PERSONAS: readonly PersonaDef[] = [
 
 const LOCALE_ORDER: readonly Locale[] = ["en", "bn", "kn", "hi"];
 
+export function isSupportedLocale(raw: string | null | undefined): raw is Locale {
+  return Boolean(raw && (LOCALE_ORDER as readonly string[]).includes(raw));
+}
+
+function readCookieLocale(): Locale | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(/(?:^|;\s*)tola-locale=([^;]+)/);
+  const val = match?.[1] ? decodeURIComponent(match[1].trim()) : null;
+  return isSupportedLocale(val) ? val : null;
+}
+
+function persistPinnedLocale(locale: Locale | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (locale) {
+      window.localStorage.setItem("tola-locale-pinned", locale);
+    } else {
+      window.localStorage.removeItem("tola-locale-pinned");
+    }
+  } catch {
+    // Ignore storage error
+  }
+}
+
 export function getPersonaDef(id: PersonaId): PersonaDef {
   return PERSONAS.find((p) => p.id === id) ?? PERSONAS[0]!;
 }
@@ -215,6 +239,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   setLocalePinned: (localePinned) => {
     const def = getPersonaDef(get().persona);
     const nextLocale = localePinned ?? def.uiLang;
+    persistPinnedLocale(localePinned);
     writeCookieLocale(nextLocale);
     set({ localePinned, locale: nextLocale });
   },
@@ -223,6 +248,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const current = get().locale;
     const idx = LOCALE_ORDER.indexOf(current);
     const next = LOCALE_ORDER[(idx + 1) % LOCALE_ORDER.length] ?? "en";
+    persistPinnedLocale(next);
     writeCookieLocale(next);
     set({ localePinned: next, locale: next });
     return next;
@@ -256,16 +282,29 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     try {
       const storedPersona = window.localStorage.getItem("tola-demo-persona");
       const storedTheme = window.localStorage.getItem("tola-theme") as ThemeMode | null;
+      const storedPinnedRaw = window.localStorage.getItem("tola-locale-pinned");
+      const storedPinned = isSupportedLocale(storedPinnedRaw) ? storedPinnedRaw : null;
+      const cookieLocale = readCookieLocale();
       const persona = storedPersona ? resolvePersonaFromQuery(storedPersona) : get().persona;
       const theme: ThemeMode =
         storedTheme === "dark" || storedTheme === "light" || storedTheme === "system"
           ? storedTheme
           : "dark";
       const def = getPersonaDef(persona);
-      const nextLocale = get().localePinned ?? def.uiLang;
+      const effectivePinned =
+        get().localePinned ??
+        storedPinned ??
+        (!storedPersona && cookieLocale && cookieLocale !== "en" ? cookieLocale : null);
+      const nextLocale = effectivePinned ?? def.uiLang;
       applyThemeToDom(theme);
       writeCookieLocale(nextLocale);
-      set({ persona, theme, locale: nextLocale });
+      set({
+        persona,
+        personaId: persona,
+        theme,
+        localePinned: effectivePinned,
+        locale: nextLocale,
+      });
     } catch {
       // Ignore storage failure
     }
