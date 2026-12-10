@@ -1,5 +1,6 @@
 "use client";
 
+import { PovSwitcher } from "./PovSwitcher";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CircleCheckFill, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
 import { AdkForensicInspector, type AdkMediateResponse } from "@/components/tola/AdkForensicInspector";
@@ -155,6 +156,7 @@ function CounterShell({ title, subtitle, children }: { title: string; subtitle: 
           Back to counter
         </NeoButton>
       </div>
+      <PovSwitcher current="shop" />
       <p className="eyebrow">Shetty Jewellers · Live unscripted counter</p>
       <h1 className="t-section mt-2 text-[var(--fg)]">{title}</h1>
       <p className="mt-2 max-w-2xl text-sm text-[var(--ink-3)]">{subtitle}</p>
