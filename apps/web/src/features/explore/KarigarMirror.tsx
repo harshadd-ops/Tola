@@ -782,11 +782,11 @@ export function KarigarMirror() {
             />
             <div className="min-w-0">
               <p className="eyebrow">
-                KARIGAR SOVEREIGN VAULT · <span lang={activeLang}>{copy.vaultTagline}</span>
+                MY FREE GOLD PASSBOOK · <span lang={activeLang}>{copy.vaultTagline}</span>
               </p>
               <h1 className="t-section mt-1 text-[var(--fg)]">My gold across shops</h1>
               <p className="mt-0.5 truncate text-xs text-[var(--ink-3)]">
-                {ws ? `${ws.karigar.name} · ${ws.karigar.native_name}` : "Loading karigar ledger…"}
+                {ws ? `${ws.karigar.name} · ${ws.karigar.native_name} · Free forever` : "Loading karigar passbook…"}
               </p>
             </div>
           </div>
@@ -1076,15 +1076,22 @@ export function KarigarMirror() {
         {workspaceCards}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--hairline)] bg-[var(--card)] px-4 py-3">
           <p className="font-mono text-xs text-[var(--ink-3)]">
-            Stage live mirror: <span className="font-bold text-[var(--fg)]">{step.id}</span> · {step.title}
+            Synced with Dual-Screen Demo: <span className="font-bold text-[var(--fg)]">{step.id}</span> · {step.title}
           </p>
-          <NeoButton href="/stage" size="sm" variant="gold">
-            Play the week
-          </NeoButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <NeoButton href="/jeweller" size="sm" variant="ghost">
+              Shop owner view
+            </NeoButton>
+            <NeoButton href="/stage" size="sm" variant="gold">
+              Dual-screen demo
+            </NeoButton>
+          </div>
         </div>
       </div>
       <div className="lg:sticky lg:top-20">
-        <PhoneFrame time={step.timeLabel}>{data ? <KarigarPhone followServer /> : null}</PhoneFrame>
+        <PhoneFrame time={step.timeLabel} caption="Karigar's Phone · Free Bengali Passbook (Simulated)">
+          {data ? <KarigarPhone followServer /> : null}
+        </PhoneFrame>
       </div>
     </div>
   );

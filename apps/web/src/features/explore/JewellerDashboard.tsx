@@ -134,12 +134,12 @@ export function JewellerDashboard() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
           <div className="min-w-0 lg:flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="eyebrow">Shetty Jewellers · Avenue Road · Week 42</span>
-              <StatusPill tone="gold">{s.done.length} / 13 beats signed</StatusPill>
+              <span className="eyebrow">SHOP OWNER VIEW · Shetty Jewellers · Avenue Road</span>
+              <StatusPill tone="gold">ONLINE GOLD KHATA</StatusPill>
             </div>
             <h1 className="t-section mt-3 text-[var(--fg)]">Week 42 at the counter</h1>
             <p className="mt-1.5 text-sm text-[var(--ink-3)]">
-              Suresh Shetty · Dual-signed integer-milligram bullion vault
+              Suresh Shetty · Live karigar gold balances, GST Rule 55 transit slips &amp; 5-minute weekly hisab
             </p>
             {primaryScale && (
               <div className="mt-3">
@@ -179,15 +179,27 @@ export function JewellerDashboard() {
           <NeoButton href="/jeweller/reconcile" variant="ghost" size="md" data-testid="dash-reconcile">
             Reconcile week
           </NeoButton>
-          <NeoButton
-            href="/ledger"
-            variant="ghost"
-            size="sm"
-            className="sm:ml-auto"
-            iconRight={<ArrowRight width={14} height={14} />}
-          >
-            Verify chain
+          <NeoButton href="/transit/TP-SHETTY-ORD14-DEMO" variant="ghost" size="md">
+            Rule 55 QR pass
           </NeoButton>
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <NeoButton
+              href="/karigar"
+              variant="ghost"
+              size="sm"
+              iconRight={<ArrowRight width={14} height={14} />}
+            >
+              Karigar phone view
+            </NeoButton>
+            <NeoButton
+              href="/stage"
+              variant="ghost"
+              size="sm"
+              iconRight={<ArrowRight width={14} height={14} />}
+            >
+              Dual-screen demo
+            </NeoButton>
+          </div>
         </div>
       </VelvetCard>
 

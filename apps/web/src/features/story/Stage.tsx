@@ -5,6 +5,7 @@ import NextLink from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Spinner } from "@heroui/react";
 import { ArrowUpRightFromSquare, CircleInfo, Xmark } from "@gravity-ui/icons";
+import { ArrowRight, Building2, Smartphone, Store } from "lucide-react";
 import { PhoneFrame } from "@/components/tola/Devices";
 import { ThemeToggle } from "@/components/tola/ThemeToggle";
 import { TolaWordmark } from "@/components/tola/TolaMark";
@@ -50,9 +51,33 @@ function sceneFor(step: StoryStepDef) {
   }
 }
 
+function leftPovMeta(step: StoryStepDef) {
+  if (step.id === "S11") {
+    return {
+      role: "CO-OP BANK VIEW",
+      person: "Meera Rao · Credit Officer",
+      Icon: Building2,
+    };
+  }
+  if (step.id === "S04") {
+    return {
+      role: "SHOP OWNER VIEW",
+      person: "Lakshmi · Shetty Jewellers Counter",
+      Icon: Store,
+    };
+  }
+  return {
+    role: "SHOP OWNER VIEW",
+    person: "Suresh Shetty · Online Gold Khata",
+    Icon: Store,
+  };
+}
+
 /**
- * /stage: the 3-minute story (DEMO_SPEC §3, §10). Console on the left, Rafiq's phone on the right,
- * the story rail at the bottom. Zero login; every number comes from ledger-core via the API.
+ * /stage: Dual-POV 3-minute interactive walkthrough (DEMO_SPEC §3, §10).
+ * Left: Shop Owner's Counter (or Co-op Bank verifier on S11).
+ * Right: Rafiq's Karigar Phone (Free Bengali Passbook, synced live).
+ * Bottom: Story Rail with presenter lines & step controls.
  */
 export function Stage() {
   const stepIndex = useStoryStore((s) => s.stepIndex);
@@ -67,6 +92,8 @@ export function Stage() {
   const synced = useRef(false);
   const ready = useStoryStore((s) => s.ready);
   const setReady = useStoryStore((s) => s.setReady);
+  const consoleRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
   useStoryKeys();
   useAutoAdvance(state);
 
@@ -95,6 +122,15 @@ export function Stage() {
 
   useEffect(() => () => setReady(false), [setReady]);
 
+  const leftPov = leftPovMeta(step);
+  const LeftIcon = leftPov.Icon;
+  const isPhoneTurn = step.focus === "phone";
+
+  const scrollToPov = (target: "console" | "phone") => {
+    const el = target === "phone" ? phoneRef.current : consoleRef.current;
+    el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  };
+
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-[var(--bg)] pb-56">
       <div className="arc-light arc-light--stage" aria-hidden="true" />
@@ -105,7 +141,7 @@ export function Stage() {
             <TolaWordmark compact />
           </NextLink>
           <StatusPill tone="gold" className="hidden xl:inline-flex">
-            SANDBOX
+            DUAL-POV DEMO
           </StatusPill>
           <span className="hidden h-5 w-px shrink-0 bg-[var(--hairline-strong)] md:block" aria-hidden="true" />
           <div className="hidden min-w-0 flex-1 md:block">
@@ -186,12 +222,92 @@ export function Stage() {
             </NeoButton>
           </VelvetCard>
         )}
+
+        {/* Quick POV Jump Bar for narrower screens (< 1180px) where Shop & Phone stack vertically */}
+        <div
+          className="mb-4 grid grid-cols-2 gap-2 min-[1180px]:hidden"
+          role="region"
+          aria-label="Switch perspective view"
+          data-testid="stage-pov-jump"
+        >
+          <button
+            type="button"
+            onClick={() => scrollToPov("console")}
+            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[14px] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+              !isPhoneTurn
+                ? "border-[var(--tola-gold-border)] bg-[var(--gold-bg)] text-[var(--tola-gold-ink)]"
+                : "border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg-2)]"
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-1.5 truncate">
+              <LeftIcon className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="truncate">{step.id === "S11" ? "Bank View" : "Shop Owner"}</span>
+            </span>
+            {!isPhoneTurn ? <span className="shrink-0 font-mono text-[10px] uppercase">ACTIVE</span> : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToPov("phone")}
+            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[14px] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+              isPhoneTurn
+                ? "border-[var(--paccha-border)] bg-[var(--vault-bg)] text-[var(--paccha-text)]"
+                : "border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg-2)]"
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-1.5 truncate">
+              <Smartphone className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="truncate">Karigar Phone</span>
+            </span>
+            {isPhoneTurn ? <span className="shrink-0 font-mono text-[10px] uppercase">TURN</span> : null}
+          </button>
+        </div>
+
         <div className="grid items-start gap-7 min-[1180px]:grid-cols-[minmax(0,1fr)_auto]">
+          {/* LEFT SURFACE: Shop Owner Counter (or Co-op Bank Verifier on S11) */}
           <div
-            className="min-w-0 transition-opacity duration-300"
-            style={{ opacity: step.focus === "phone" ? 0.72 : 1 }}
+            ref={consoleRef}
+            className="min-w-0 scroll-mt-20 transition-opacity duration-300"
+            style={{ opacity: isPhoneTurn ? 0.84 : 1 }}
             data-testid="stage-console"
           >
+            {/* Unmistakable Shop Owner Perspective Banner */}
+            <div
+              data-testid="stage-console-pov"
+              className={`mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[16px] border px-3.5 py-2.5 transition-colors ${
+                !isPhoneTurn
+                  ? "border-[var(--tola-gold-border)] bg-[var(--gold-bg)]"
+                  : "border-[var(--hairline-strong)] bg-[var(--card-2)]"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${
+                    !isPhoneTurn
+                      ? "border-[var(--tola-gold-border)] bg-[var(--card)] text-[var(--tola-gold-ink)]"
+                      : "border-[var(--hairline)] bg-[var(--card)] text-[var(--ink-3)]"
+                  }`}
+                >
+                  <LeftIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10.5px] font-bold tracking-[0.12em] text-[var(--fg)] uppercase">
+                    {leftPov.role}
+                  </p>
+                  <p className="truncate text-xs text-[var(--fg-2)]">{leftPov.person}</p>
+                </div>
+              </div>
+              {!isPhoneTurn ? (
+                <StatusPill tone="gold">ACTIVE NOW</StatusPill>
+              ) : (
+                <StatusPill tone="neutral">
+                  <span className="inline-flex items-center gap-1">
+                    <span>LOOK AT RAFIQ&apos;S PHONE</span>
+                    <ArrowRight className="size-3" strokeWidth={2} aria-hidden="true" />
+                  </span>
+                </StatusPill>
+              )}
+            </div>
+
             {!state || !ready ? (
               <VelvetCard variant="default" padding="lg" className="flex h-80 items-center justify-center">
                 <Spinner />
@@ -210,8 +326,56 @@ export function Stage() {
               </AnimatePresence>
             )}
           </div>
-          <div className="flex justify-center min-[1180px]:sticky min-[1180px]:top-[72px]" data-testid="stage-phone">
-            <PhoneFrame time={step.timeLabel}>{state && ready ? <KarigarPhone /> : null}</PhoneFrame>
+
+          {/* RIGHT SURFACE: Karigar's Phone (Rafiq · Free Bengali Passbook) */}
+          <div
+            ref={phoneRef}
+            className="flex scroll-mt-20 flex-col items-center gap-3 min-[1180px]:sticky min-[1180px]:top-[72px]"
+            data-testid="stage-phone"
+          >
+            {/* Unmistakable Karigar Phone Perspective Banner */}
+            <div
+              data-testid="stage-phone-pov"
+              className={`flex w-full max-w-[390px] flex-wrap items-center justify-between gap-2 rounded-[16px] border px-3.5 py-2.5 transition-colors ${
+                isPhoneTurn
+                  ? "border-[var(--paccha-border)] bg-[var(--vault-bg)]"
+                  : "border-[var(--hairline-strong)] bg-[var(--card-2)]"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${
+                    isPhoneTurn
+                      ? "border-[var(--paccha-border)] bg-[var(--card)] text-[var(--paccha-text)]"
+                      : "border-[var(--hairline)] bg-[var(--card)] text-[var(--ink-3)]"
+                  }`}
+                >
+                  <Smartphone className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10.5px] font-bold tracking-[0.12em] text-[var(--fg)] uppercase">
+                    KARIGAR&apos;S PHONE
+                  </p>
+                  <p className="truncate text-xs text-[var(--fg-2)]">Rafiq · Free Passbook (Bengali)</p>
+                </div>
+              </div>
+              <StatusPill tone={isPhoneTurn ? "sealed" : "neutral"}>
+                {isPhoneTurn ? "RAFIQ'S TURN" : "LIVE SYNCED"}
+              </StatusPill>
+            </div>
+
+            <div
+              className={`w-full max-w-[390px] rounded-[56px] transition-shadow duration-300 ${
+                isPhoneTurn ? "ring-2 ring-[var(--paccha-border)] ring-offset-2 ring-offset-[var(--bg)]" : ""
+              }`}
+            >
+              <PhoneFrame
+                time={step.timeLabel}
+                caption="Rafiq's Phone · Free Bengali Gold Passbook (Simulated)"
+              >
+                {state && ready ? <KarigarPhone /> : null}
+              </PhoneFrame>
+            </div>
           </div>
         </div>
       </main>

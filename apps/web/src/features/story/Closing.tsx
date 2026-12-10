@@ -25,11 +25,14 @@ export function Closing() {
               <StatusPill tone="sealed">13 OF 13 BEATS SEALED</StatusPill>
             </div>
             <Modal.Heading className="t-section max-w-md text-[var(--fg)]">
-              Dispute insurance for the jeweller. A credit file for the karigar.
+              Effortless daily gold khata for the shop. A free credit file for the karigar.
             </Modal.Heading>
+            <p className="max-w-md text-sm leading-relaxed text-[var(--fg-2)]">
+              Built for the 99% normal days (10-sec scale entries, QR GST Rule 55 transit slips, 5-min settlement) with a calm 15-second safety net on the rare 1% exception.
+            </p>
             <VelvetCard variant="raised" padding="sm" className="w-full max-w-md">
               <p className="num font-mono text-xs leading-relaxed text-[var(--fg-2)]">
-                40.000 g out · 38.620 g back · 0.380 g flagged · 0.130 g agreed · ₹5,040 paid. Every line signed by both.
+                40.000 g out · 38.620 g back · +0.380 g rework checked · 0.130 g credited · ₹5,040 paid · Work Passport shared.
               </p>
             </VelvetCard>
             <p className="text-2xl font-bold text-[var(--tola-gold-ink)]" style={{ fontFamily: "var(--font-display)" }}>

@@ -263,7 +263,7 @@ export function SiteNav() {
               className="hidden min-h-[44px] sm:inline-flex"
               iconRight={<ArrowRight className="size-3.5" strokeWidth={2} />}
             >
-              open stage
+              live demo
             </NeoButton>
             <button
               ref={toggleBtnRef}
@@ -433,11 +433,11 @@ export function SiteFooter() {
             </NextLink>
 
             <div className="mt-5 flex flex-wrap items-center gap-y-2 font-mono text-[12px] text-[var(--ink-3)]">
-              <span>ZPLP-1 integer mg</span>
+              <span>online gold khata</span>
               <span className="mx-3 h-3 w-px bg-[var(--hairline-strong)]" aria-hidden="true" />
-              <span>Ed25519 strict</span>
+              <span>10-sec scale entry</span>
               <span className="mx-3 h-3 w-px bg-[var(--hairline-strong)]" aria-hidden="true" />
-              <span>Rule 55 offline QR</span>
+              <span>instant rule 55 QR</span>
             </div>
           </div>
 

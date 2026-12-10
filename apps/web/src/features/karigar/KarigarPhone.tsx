@@ -349,7 +349,7 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
             <p lang="bn" className="truncate text-[14px] leading-tight font-bold text-[var(--fg)]">
               রফিক শেখ
             </p>
-            <p className="truncate text-[11px] text-[var(--ink-3)]">Tola · Shetty Jewellers</p>
+            <p className="truncate text-[11px] text-[var(--ink-3)]">Free Passbook · Shetty Jewellers</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -576,8 +576,8 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
                   <div className="flex items-center gap-2.5 text-[var(--paccha-text)]">
                     <Ticks count={2} showLabel={false} />
                     <T
-                      bn="দুজনেই সই করেছেন"
-                      en="Both signed. It can't be changed now."
+                      bn="দুজনেই নিশ্চিত করেছেন · ট্রানজিট পাস সেভ"
+                      en="Confirmed by both · QR Rule 55 Transit Pass saved offline"
                       className="text-sm font-semibold text-[var(--fg)]"
                     />
                   </div>
@@ -608,12 +608,15 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
                 </VaultActionCard>
               ) : local.returnVoiceSent ? (
                 <VaultActionCard tone="gold">
-                  <p className="eyebrow">YOUR VOICE NOTE</p>
+                  <p className="eyebrow">YOUR VOICE NOTE · BENGALI</p>
                   <p lang="bn" className="mt-1.5 leading-relaxed text-[var(--fg)]">
                     {S04_VOICE_NOTE.transcript}
                   </p>
+                  <p className="mt-1 text-xs leading-snug text-[var(--ink-3)]">
+                    “{S04_VOICE_NOTE.en}”
+                  </p>
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--ink-3)]">
-                    <Clock size={12} strokeWidth={1.75} aria-hidden="true" /> Lakshmi is weighing it now
+                    <Clock size={12} strokeWidth={1.75} aria-hidden="true" /> Sent to Lakshmi&apos;s counter — weighing now
                   </p>
                 </VaultActionCard>
               ) : (
@@ -685,9 +688,12 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
               {state?.dispute && state.dispute.status !== "RESOLVED" && (
                 <>
                   <VaultActionCard>
-                    <p className="eyebrow">YOU SAID</p>
+                    <p className="eyebrow">YOUR REWORK NOTE · BENGALI</p>
                     <p lang="bn" className="mt-1.5 leading-relaxed text-[var(--fg)]">
                       {S06_VOICE_NOTE.transcript}
+                    </p>
+                    <p className="mt-1 text-xs leading-snug text-[var(--ink-3)]">
+                      “{S06_VOICE_NOTE.en}”
                     </p>
                   </VaultActionCard>
                   {local.proposalSent ? (

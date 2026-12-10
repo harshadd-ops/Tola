@@ -29,34 +29,38 @@ export interface PipelineStepCard {
 const DEFAULT_STEPS: readonly PipelineStepCard[] = [
   {
     index: "01",
-    step: "scale lock",
-    title: "weighed in integer milligrams, never typed",
-    metric: "40.000 g ST,GS",
-    detail: "Stamped Class II (d = 1 mg) RS-232, USB-OTG, BLE, or 5-frame LiteRT 7-segment optical lock.",
+    step: "issue · 10 sec",
+    title: "weigh on the scale, never type a gram",
+    metric: "40.000 g + QR",
+    detail:
+      "Put gold on your existing shop balance. Tola auto-fills the weight, prints a QR GST Rule 55 transit slip, and sends a voice receipt to your karigar.",
     tone: "gold",
   },
   {
     index: "02",
-    step: "voice and co-sign",
-    title: "spoken in bengali, signed by both hands",
-    metric: "2 / 2 ED25519",
-    detail: "Sarvam Bulbul reads every gram aloud; an instant QR Rule 55 Safe-Transit Pass shields outbound gold.",
+    step: "work & return · 10 sec",
+    title: "spoken in his language, auto-calculated back",
+    metric: "VOICE + SCALE",
+    detail:
+      "Rafiq hears the receipt in Bengali, Hindi, or Kannada and taps Haan. On return, weighing the piece and scrap calculates fine gold and wastage instantly.",
     tone: "sealed",
   },
   {
     index: "03",
-    step: "hash chain and audit",
-    title: "append-only proof, neutral variance review",
-    metric: "SHA-256 JCS",
-    detail: "Unicode NFC and RFC 8785 canonical chain verified in 39.6 KB browser WASM; AI never touches math.",
+    step: "weekly check · 99% / 1%",
+    title: "normal orders auto-clear; rare rework stays calm",
+    metric: "ZERO AI MATH",
+    detail:
+      "99% of orders within norm clear in one tap. On the rare 1% rework exception, a neutral voice note lets both sides agree in 15 seconds — no month-end fights.",
     tone: "gold",
   },
   {
     index: "04",
-    step: "settlement and passport",
-    title: "dispute shield for shop, work proof for bench",
-    metric: "CONSENTED PROOF",
-    detail: "Dual-approved SAC 9988 or unregistered job-work voucher plus a revocable Work Passport with zero credit score.",
+    step: "settle, ca & passport",
+    title: "1-click upi pay, ca gst draft, and a free credit file",
+    metric: "FREE PASSPORT",
+    detail:
+      "Both approve one weekly statement for instant UPI labour pay and CA-ready ITC-04 drafts, while daily history builds the karigar's Work Passport for 5% bank loans.",
     tone: "sealed",
   },
 ];
