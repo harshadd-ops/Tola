@@ -19,6 +19,7 @@ import { KarigarPhone } from "@/features/karigar/KarigarPhone";
 import { reducedFade, spring } from "@/lib/springs";
 import { useStoryStore } from "@/stores/story";
 import { Closing } from "./Closing";
+import { PhoneCaption } from "./PhoneCaption";
 import { RealVsMocked } from "./RealVsMocked";
 import { CHAPTERS, STORY_STEPS, getStepByIndex, type StoryStepDef } from "./steps";
 import { StoryRail } from "./StoryRail";
@@ -376,6 +377,7 @@ export function Stage() {
                 {state && ready ? <KarigarPhone /> : null}
               </PhoneFrame>
             </div>
+            <PhoneCaption step={step} />
           </div>
         </div>
       </main>
