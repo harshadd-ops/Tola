@@ -17,13 +17,19 @@ Iron Law:
 
 from __future__ import annotations
 
+import asyncio
+import base64
+import csv
 import hashlib
+import io
 import json
 import os
 import re
 import time
 import uuid
 import warnings
+from collections.abc import Coroutine
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any
 
@@ -64,6 +70,100 @@ from tola_api.seed.story import order_id_from_code
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def _resolve_gemini_api_key() -> str:
+    """Return configured Gemini/Google API key without mutating process state."""
+    return (
+        settings.google_api_key
+        or os.getenv("GOOGLE_API_KEY")
+        or os.getenv("GEMINI_API_KEY")
+        or ""
+    ).strip()
+
+
+def _sync_gemini_env() -> str:
+    """Export `GOOGLE_API_KEY` & `GOOGLE_GENAI_USE_VERTEXAI=FALSE` for google-adk/google-genai."""
+    key = _resolve_gemini_api_key()
+    if key:
+        if not os.getenv("GOOGLE_API_KEY"):
+            os.environ["GOOGLE_API_KEY"] = key
+        os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "FALSE")
+    return key
+
+
+def _run_coro_sync(coro: Coroutine[Any, Any, Any]) -> Any:
+    """Run an async coroutine safely whether or not an event loop is already active."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coro).result()
+
+
+def _parse_json_object(raw_text: str) -> dict[str, Any] | None:
+    """Extract a JSON object from model output, tolerating fenced code blocks."""
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    try:
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        match = re.search(r"\{[\s\S]*\}", cleaned)
+        if not match:
+            return None
+        try:
+            parsed = json.loads(match.group(0))
+            return parsed if isinstance(parsed, dict) else None
+        except json.JSONDecodeError:
+            return None
+
+
+def _call_gemini_json(
+    prompt: str,
+    *,
+    image_b64: str | None = None,
+    image_mime: str = "image/jpeg",
+) -> dict[str, Any] | None:
+    """Call Gemini 2.5 Flash for structured JSON when `live` mode + API key are active.
+
+    Never computes or mutates ledger weights — callers enforce deterministic guardrails
+    and fall back cleanly when offline, cached, or unconfigured.
+    """
+    if settings.ai_fallback_mode != "live":
+        return None
+    key = _sync_gemini_env()
+    if not key:
+        return None
+    try:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=key)
+        parts: list[Any] = [prompt]
+        if image_b64:
+            raw_b64 = image_b64.split(",", 1)[-1].strip()
+            parts.append(
+                types.Part.from_bytes(
+                    data=base64.b64decode(raw_b64),
+                    mime_type=image_mime or "image/jpeg",
+                )
+            )
+        resp = client.models.generate_content(
+            model=settings.gemini_model,
+            contents=parts,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.1,
+            ),
+        )
+        text = getattr(resp, "text", None) or ""
+        return _parse_json_object(text)
+    except Exception:
+        return None
 
 
 def _record_trace(
@@ -167,7 +267,24 @@ def run_intake_extraction(
             detected_stage = stage_code
             break
 
-    has_lac_or_stone = any(w in lower_txt for w in ("lac", "stone", "kundan", "পাথর", "গালা", "लाख", "कुंदन"))
+    has_lac_or_stone = any(
+        w in lower_txt
+        for w in (
+            "lac",
+            "stone",
+            "kundan",
+            "moti",
+            "meena",
+            "polki",
+            "pearl",
+            "পাথর",
+            "গালা",
+            "মুক্তো",
+            "लाख",
+            "कुंदन",
+            "मोती",
+        )
+    )
 
     # Check if speaker mentioned a number that disagrees with the scale (advisory warning only!)
     spoken_decimal = re.findall(r"\b\d+\.\d{1,3}\b", norm_txt)
@@ -184,6 +301,53 @@ def run_intake_extraction(
         if any(smg not in authoritative_mg for smg in spoken_mg_candidates):
             mismatch_warning = "SPOKEN_NUMBER_DIFFERS_FROM_SCALE: Using hardware scale reading only."
 
+    english_summary = (
+        f"Voice note for order {order_code} ({detected_stage.lower().replace('_', ' ')}). "
+        "Weights come strictly from the shop scale."
+    )
+    remark_clean = (
+        "Prompt injection attempt blocked; scale remains weight authority."
+        if injection_flag
+        else (
+            "Stone or lac deduction noted before weighing."
+            if has_lac_or_stone
+            else "Standard handoff note logged."
+        )
+    )
+    mode = "adk-deterministic-tools"
+    guardrail_status = "PASS"
+
+    if not injection_flag:
+        live_intake = _call_gemini_json(
+            "You translate an Indian goldsmith voice note for a jeweller counter.\n"
+            "IRON LAW: NEVER invent, alter, or compute any weight or rupee number. "
+            "If mentioning numbers, ONLY use numbers from allowed_weights_mg or order_code.\n"
+            f"order_code={order_code}, allowed_weights_mg={authoritative_mg}, lang={lang}\n"
+            f"untrusted_transcript={armored}\n"
+            'Return strict JSON: {"english_summary": "...", "remark_clean": "...", '
+            '"stage_hint": "DHALAI|GHAAT|JADAI|MEENAKARI|POLISH|COMPLETE_MAKE"}'
+        )
+        if live_intake:
+            cand_en = str(live_intake.get("english_summary") or "").strip()
+            cand_rem = str(live_intake.get("remark_clean") or "").strip()
+            cand_stage = str(live_intake.get("stage_hint") or "").strip().upper()
+            order_nums = [int(n) for n in re.findall(r"\d+", order_code)]
+            allowed_lex = build_allowed_number_lexicon(
+                allowed_mg_values=authoritative_mg,
+                allowed_integers=order_nums,
+            )
+            if cand_en and cand_rem:
+                checked, ok, reason = _enforce_post_model_guardrails(
+                    [cand_en, cand_rem],
+                    allowed_lex,
+                    [english_summary, remark_clean],
+                )
+                english_summary, remark_clean = checked[0], checked[1]
+                guardrail_status = "PASS" if ok else reason
+                mode = "gemini-live" if ok else "adk-guardrail-fallback"
+            if cand_stage in {"DHALAI", "GHAAT", "JADAI", "MEENAKARI", "POLISH", "COMPLETE_MAKE"}:
+                detected_stage = cand_stage
+
     draft = {
         "order_code": order_code,
         "stage_code": detected_stage,
@@ -192,21 +356,32 @@ def run_intake_extraction(
         "armored_input_preview": armored[:160],
         "prompt_injection_blocked": injection_flag,
         "scale_mismatch_warning": mismatch_warning,
+        "english_summary": english_summary,
+        "remark_clean": remark_clean,
         "lang": lang,
     }
     latency_ms = int((time.perf_counter() - started) * 1000)
     trace_id = _record_trace(
         db,
         agent_name="IntakeExtractionAgent",
-        model_label="google-adk:intake-slot-extractor",
-        prompt_version="adk-intake@2.0.0",
+        model_label=f"google-genai:{settings.gemini_model}"
+        if mode == "gemini-live"
+        else "google-adk:intake-slot-extractor",
+        prompt_version="adk-intake@2.1.0",
         input_key=f"{transcript}:{reading_ids}",
         output_obj=draft,
         tool_calls=tool_calls,
         latency_ms=latency_ms,
         human_decision="pending",
     )
-    return {"trace_id": trace_id, "agent": "IntakeExtractionAgent", "draft": draft, "latency_ms": latency_ms}
+    return {
+        "trace_id": trace_id,
+        "agent": "IntakeExtractionAgent",
+        "mode": mode,
+        "guardrail_status": guardrail_status,
+        "draft": draft,
+        "latency_ms": latency_ms,
+    }
 
 
 # =============================================================================
@@ -518,14 +693,10 @@ def run_dispute_mediation(
     loop_agent = build_dispute_mediator_loop(db, tool_log)
 
     mode = "adk-deterministic-tools"
-    has_gemini_key = bool(
-        settings.google_api_key or os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
-    )
+    has_gemini_key = bool(_sync_gemini_env())
 
     if settings.ai_fallback_mode == "live" and has_gemini_key and not injection_flag:
         try:
-            import asyncio
-
             from google.adk.runners import InMemoryRunner
             from google.genai import types
 
@@ -554,7 +725,7 @@ def run_dispute_mediation(
                 ):
                     pass
 
-            asyncio.run(_exec())
+            _run_coro_sync(_exec())
             mode = "google-adk-live"
         except Exception:
             tool_log.clear()
@@ -741,6 +912,38 @@ def run_karigar_munim(
         f"({codes})। অপরিশোধিত খর্চি অগ্রিম: ₹{kharchi_paise / 100:,.2f}। "
         f"পিএম বিশ্বকর্মা ডিজিটাল লেনদেন: {upi_txns}/100।"
     )
+    mode = "adk-deterministic-tools"
+    guardrail_status = "PASS"
+    armored_q, q_injection, _ = pseudonymize_and_armor_input(question or "balance summary")
+    if not q_injection:
+        live_munim = _call_gemini_json(
+            "You are Karigar Munim, a friendly read-only assistant for an Indian goldsmith.\n"
+            "IRON LAW: NEVER invent, round, or compute any number. Use ONLY the exact numbers given.\n"
+            f"karigar_name={name}, open_gold={format_grams(open_mg)}, open_order_count={len(open_orders)}, "
+            f"order_codes={codes}, unsettled_kharchi_inr={kharchi_paise / 100:.2f}, "
+            f"vishwakarma_txns={upi_txns}, tranche2_remaining={tranche2_remaining}, target_lang={lang}\n"
+            f"user_question={armored_q}\n"
+            'Return strict JSON: {"answer_en": "...", "answer_native": "..."}'
+        )
+        if live_munim:
+            cand_en = str(live_munim.get("answer_en") or "").strip()
+            cand_nat = str(live_munim.get("answer_native") or "").strip()
+            order_nums = [int(n) for o in open_orders for n in re.findall(r"\d+", o.code)]
+            allowed_lex = build_allowed_number_lexicon(
+                allowed_mg_values=[open_mg],
+                allowed_paise_values=[kharchi_paise],
+                allowed_integers=[len(open_orders), upi_txns, 100, tranche2_remaining, 2, *order_nums],
+            )
+            if cand_en and cand_nat:
+                checked, ok, reason = _enforce_post_model_guardrails(
+                    [cand_en, cand_nat],
+                    allowed_lex,
+                    [answer_en, answer_bn],
+                )
+                answer_en, answer_bn = checked[0], checked[1]
+                guardrail_status = "PASS" if ok else reason
+                mode = "gemini-live" if ok else "adk-guardrail-fallback"
+
     latency_ms = int((time.perf_counter() - started) * 1000)
     out_obj = {
         "answer_en": answer_en,
@@ -751,8 +954,10 @@ def run_karigar_munim(
     trace_id = _record_trace(
         db,
         agent_name="KarigarMunimVoiceAgent",
-        model_label="google-adk:deterministic-tools",
-        prompt_version="adk-munim@2.0.0",
+        model_label=f"google-genai:{settings.gemini_model}"
+        if mode == "gemini-live"
+        else "google-adk:deterministic-tools",
+        prompt_version="adk-munim@2.1.0",
         input_key=f"{karigar_id}:{question}:{lang}",
         output_obj=out_obj,
         tool_calls=tool_calls,
@@ -762,6 +967,8 @@ def run_karigar_munim(
     return {
         "trace_id": trace_id,
         "agent": "KarigarMunimVoiceAgent",
+        "mode": mode,
+        "guardrail_status": guardrail_status,
         "karigar_id": karigar_id,
         "question": question,
         **out_obj,
@@ -907,4 +1114,425 @@ def compute_monthly_ai_cost_telemetry(db: Session) -> dict[str, Any]:
             "android_on_device_edge_munim": 0,
         },
         "recorded_traces_count": len(traces),
+    }
+
+
+# =============================================================================
+# 6. ShopGoldWatchdogAgent ("Where is my gold stuck?" — Read-Only DB + Gemini)
+# =============================================================================
+def _polite_reminder(name: str, open_mg: int, codes: list[str], lang: str) -> str:
+    codes_str = ", ".join(codes) if codes else "open orders"
+    grams = format_grams(open_mg)
+    if lang == "bn":
+        return f"নমস্কার {name}, আপনার কাছে {codes_str}-এ {grams} সোনা আছে। কাজের আপডেট জানাবেন।"
+    if lang == "kn":
+        return f"ನಮಸ್ಕಾರ {name}, ನಿಮ್ಮ ಬಳಿ {codes_str} ನಲ್ಲಿ {grams} ಚಿನ್ನ ಇದೆ. ದಯವಿಟ್ಟು ಅಪ್‌ಡೇಟ್ ತಿಳಿಸಿ."
+    if lang == "hi":
+        return f"नमस्ते {name}, आपके पास {codes_str} में {grams} सोना है। कृपया काम का अपडेट बता दें।"
+    return (
+        f"Hello {name}, friendly reminder: {grams} is currently open on {codes_str}. "
+        "Please share your status."
+    )
+
+
+def run_shop_watchdog(
+    db: Session,
+    *,
+    shop_id: str = "shop-shetty",
+    question: str = "Where is my gold stuck right now?",
+    lang: str = "en",
+) -> dict[str, Any]:
+    """Summarize where shop gold is held, spot high balances or due dates, and draft polite reminders."""
+    started = time.perf_counter()
+    shop = db.get(Shop, shop_id) or db.scalar(select(Shop))
+    karigars = db.scalars(select(Person).where(Person.role == "karigar")).all()
+    orders = db.scalars(select(Order).where(Order.is_history.is_(False))).all()
+
+    open_statuses = {"ISSUED", "IN_PROGRESS", "FLAGGED", "DISPUTED"}
+    open_orders = [o for o in orders if o.status in open_statuses]
+    karigar_rows: list[dict[str, Any]] = []
+    total_open_mg = 0
+    total_open_fine_mg = 0
+
+    for k in karigars:
+        k_orders = [o for o in open_orders if o.karigar_id == k.id]
+        gross_mg = sum(o.target_gross_mg for o in k_orders)
+        f_mg = sum(fine_mg(o.target_gross_mg, o.fineness) for o in k_orders)
+        flagged = [o.code for o in k_orders if o.status in ("FLAGGED", "DISPUTED")]
+        total_open_mg += gross_mg
+        total_open_fine_mg += f_mg
+        karigar_rows.append(
+            {
+                "karigar_id": k.id,
+                "name": k.name,
+                "lang": k.lang or "bn",
+                "open_order_count": len(k_orders),
+                "open_orders": [o.code for o in k_orders],
+                "open_gross_mg": gross_mg,
+                "open_fine_mg": f_mg,
+                "flagged_orders": flagged,
+                "earliest_due": min((o.due_date for o in k_orders), default=None),
+                "polite_reminder": _polite_reminder(
+                    k.name, gross_mg, [o.code for o in k_orders], k.lang or "bn"
+                )
+                if k_orders
+                else "",
+            }
+        )
+
+    karigar_rows.sort(key=lambda r: int(r["open_gross_mg"]), reverse=True)
+    active_holders = [r for r in karigar_rows if int(r["open_gross_mg"]) > 0]
+    avg_mg = total_open_mg // len(active_holders) if active_holders else 0
+    attention_items: list[dict[str, Any]] = []
+    for r in active_holders:
+        reasons: list[str] = []
+        if r["flagged_orders"]:
+            reasons.append(f"Open rework check on {', '.join(r['flagged_orders'])}")
+        if avg_mg > 0 and int(r["open_gross_mg"]) >= int(avg_mg * 1.25) and len(active_holders) > 1:
+            reasons.append("Holding highest gold share in shop")
+        if reasons:
+            attention_items.append(
+                {
+                    "karigar_id": r["karigar_id"],
+                    "name": r["name"],
+                    "open_gross_mg": r["open_gross_mg"],
+                    "reason": "; ".join(reasons),
+                }
+            )
+
+    top_holder = active_holders[0] if active_holders else None
+    if top_holder:
+        top_mg = int(top_holder["open_gross_mg"])
+        summary_en = (
+            f"{shop.name if shop else 'Shop'} currently has {format_grams(total_open_mg)} gross "
+            f"({format_grams(total_open_fine_mg)} fine) across {len(open_orders)} open order(s). "
+            f"Highest balance is with {top_holder['name']} ({format_grams(top_mg)})."
+        )
+    else:
+        summary_en = (
+            f"{shop.name if shop else 'Shop'} currently has 0.000 g open with karigars. "
+            "All workshop orders are returned or settled."
+        )
+
+    mode = "adk-deterministic-tools"
+    guardrail_status = "PASS"
+    armored_q, q_inj, _ = pseudonymize_and_armor_input(question or "Where is my gold stuck?")
+    if not q_inj and active_holders and top_holder:
+        live_wd = _call_gemini_json(
+            "You are a calm daily gold-khata assistant for an Indian jeweller.\n"
+            "IRON LAW: NEVER invent, round, or calculate any number. Use ONLY the exact numbers provided.\n"
+            "Never accuse anyone of theft; keep tone polite and factual.\n"
+            f"total_open_gross={format_grams(total_open_mg)}, "
+            f"total_open_fine={format_grams(total_open_fine_mg)}, "
+            f"open_orders={len(open_orders)}, top_holder={top_holder['name']} "
+            f"({format_grams(int(top_holder['open_gross_mg']))}), target_lang={lang}\n"
+            f"shop_question={armored_q}\n"
+            'Return strict JSON: {"summary_en": "..."}'
+        )
+        if live_wd and str(live_wd.get("summary_en") or "").strip():
+            cand = str(live_wd["summary_en"]).strip()
+            allowed_mg_vals = [total_open_mg, total_open_fine_mg] + [
+                int(r["open_gross_mg"]) for r in active_holders
+            ] + [int(r["open_fine_mg"]) for r in active_holders]
+            order_nums = [int(n) for o in open_orders for n in re.findall(r"\d+", o.code)]
+            allowed_lex = build_allowed_number_lexicon(
+                allowed_mg_values=allowed_mg_vals,
+                allowed_integers=[len(open_orders), len(active_holders), *order_nums],
+            )
+            checked, ok, reason = _enforce_post_model_guardrails([cand], allowed_lex, [summary_en])
+            summary_en = checked[0]
+            guardrail_status = "PASS" if ok else reason
+            mode = "gemini-live" if ok else "adk-guardrail-fallback"
+
+    tool_calls = [
+        {
+            "tool": "query_shop_open_gold_balances",
+            "args": {"shop_id": shop.id if shop else shop_id},
+            "result": {
+                "total_open_mg": total_open_mg,
+                "total_open_fine_mg": total_open_fine_mg,
+                "open_order_count": len(open_orders),
+            },
+        }
+    ]
+    out_obj = {
+        "shop_id": shop.id if shop else shop_id,
+        "total_open_mg": total_open_mg,
+        "total_open_fine_mg": total_open_fine_mg,
+        "open_order_count": len(open_orders),
+        "summary_en": summary_en,
+        "karigars": karigar_rows,
+        "attention": attention_items,
+    }
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    trace_id = _record_trace(
+        db,
+        agent_name="ShopGoldWatchdogAgent",
+        model_label=f"google-genai:{settings.gemini_model}"
+        if mode == "gemini-live"
+        else "google-adk:deterministic-tools",
+        prompt_version="adk-watchdog@1.0.0",
+        input_key=f"{shop_id}:{question}:{lang}",
+        output_obj={"summary_en": summary_en, "total_open_mg": total_open_mg},
+        tool_calls=tool_calls,
+        latency_ms=latency_ms,
+        human_decision="informational",
+    )
+    return {
+        "trace_id": trace_id,
+        "agent": "ShopGoldWatchdogAgent",
+        "mode": mode,
+        "guardrail_status": guardrail_status,
+        **out_obj,
+        "tool_calls": tool_calls,
+        "latency_ms": latency_ms,
+    }
+
+
+# =============================================================================
+# 7. OnboardingDraftParserAgent (Read-Only Parchi / CSV / Photo -> Review Table)
+# =============================================================================
+def _match_karigar(name_raw: str, karigars: list[Person]) -> tuple[str | None, str]:
+    cleaned = name_raw.strip()
+    if not cleaned:
+        return None, ""
+    low = cleaned.lower()
+    for k in karigars:
+        k_low = k.name.lower()
+        first = k_low.split()[0]
+        if low == k_low or low == first or first in low or low in k_low:
+            return k.id, k.name
+    return None, cleaned
+
+
+def _parse_purity_and_mode(text: str) -> tuple[int | None, str, str]:
+    """Detect purity ppt (916/999/750) and wastage mode using integer math."""
+    low = text.lower()
+    touch_match = re.search(r"(\d{2})(?:\.(\d))?\s*\+\s*(\d{1,2}(?:\.\d)?)", low)
+    if touch_match:
+        whole = int(touch_match.group(1))
+        tenths = int(touch_match.group(2) or "0")
+        ppt_raw = whole * 10 + tenths
+        ppt = 916 if abs(ppt_raw - 916) <= 6 else (750 if abs(ppt_raw - 750) <= 5 else ppt_raw)
+        base_str = f"{whole}.{tenths}" if touch_match.group(2) else str(whole)
+        return ppt, "ExtraTouchPpt", f"Touch {base_str}+{touch_match.group(3)}"
+    if any(tok in low for tok in ("22k", "916", "91.6")):
+        return 916, "PercentOfGross", ""
+    if any(tok in low for tok in ("24k", "999", "995", "fine")):
+        return 999, "PercentOfFine", ""
+    if any(tok in low for tok in ("18k", "750", "75.0")):
+        return 750, "PercentOfGross", ""
+    return None, "unknown", ""
+
+
+def _parse_decimal_to_mg(raw_val: str) -> int | None:
+    """Parse a positive gram string into exact integer milligrams without float arithmetic."""
+    m = re.search(r"\b(\d{1,4})(?:\.(\d{1,3}))?\b", raw_val)
+    if not m:
+        return None
+    whole = int(m.group(1))
+    frac_str = (m.group(2) or "").ljust(3, "0")[:3]
+    mg = whole * 1000 + int(frac_str)
+    return mg if mg > 0 else None
+
+
+def _build_draft_row(
+    row_no: int,
+    raw_line: str,
+    karigar_raw: str,
+    weight_raw: str,
+    purity_hint: str,
+    note_raw: str,
+    kharchi_raw: str,
+    karigars: list[Person],
+) -> dict[str, Any]:
+    matched_id, display_name = _match_karigar(karigar_raw, karigars)
+    weight_mg = _parse_decimal_to_mg(weight_raw)
+    purity_ppt, wastage_mode, touch_note = _parse_purity_and_mode(f"{purity_hint} {note_raw} {raw_line}")
+    kharchi_match = re.search(
+        r"(?:₹|rs\.?|inr|kharchi)\s*([0-9,]+)",
+        f"{kharchi_raw} {note_raw} {raw_line}",
+        re.I,
+    )
+    kharchi_inr = int(kharchi_match.group(1).replace(",", "")) if kharchi_match else 0
+
+    flags: list[str] = []
+    if not matched_id:
+        unknown_lbl = karigar_raw.strip() or "blank"
+        flags.append(f"Unknown karigar '{unknown_lbl}' — map to an existing karigar or add new")
+    if weight_mg is None:
+        flags.append("Weight unclear — enter exact grams or weigh on shop scale")
+    if purity_ppt is None:
+        w_lbl = f"{weight_mg / 1000:.3f} g" if weight_mg else (weight_raw.strip() or "this weight")
+        flags.append(f"Row {row_no}: {w_lbl} — is this 22K (916) or 24K fine gold?")
+    if kharchi_inr > 0:
+        flags.append(f"Cash kharchi ₹{kharchi_inr:,} mixed on gold line — confirm separation")
+    if "ratti" in raw_line.lower():
+        flags.append("Ambiguous 'ratti' unit detected — convert to exact milligrams before signing")
+
+    return {
+        "row_no": row_no,
+        "raw_line": raw_line.strip(),
+        "karigar_name": display_name or karigar_raw.strip() or "Unknown",
+        "matched_karigar_id": matched_id,
+        "weight_g_raw": weight_raw.strip(),
+        "weight_mg": weight_mg,
+        "purity_ppt": purity_ppt,
+        "wastage_mode": wastage_mode,
+        "kharchi_inr": kharchi_inr,
+        "note": " · ".join(p for p in [touch_note, note_raw.strip()] if p),
+        "needs_review": len(flags) > 0,
+        "flag_reason": " | ".join(flags),
+    }
+
+
+def _deterministic_parse_lines(raw_text: str, karigars: list[Person]) -> list[dict[str, Any]]:
+    lines = [ln.strip() for ln in normalize_indic_digits_nfc(raw_text).splitlines() if ln.strip()]
+    if not lines:
+        return []
+    rows: list[dict[str, Any]] = []
+    reader = csv.reader(io.StringIO("\n".join(lines)))
+    row_no = 0
+    for parts in reader:
+        cleaned = [p.strip() for p in parts]
+        if not any(cleaned):
+            continue
+        first_low = cleaned[0].lower()
+        if row_no == 0 and any(h in first_low for h in ("karigar", "name", "artisan")):
+            continue
+        row_no += 1
+        raw_line = ", ".join(cleaned)
+        if len(cleaned) >= 2:
+            k_raw = cleaned[0]
+            w_raw = cleaned[1]
+            p_raw = cleaned[2] if len(cleaned) >= 3 else ""
+            n_raw = " ".join(cleaned[3:]) if len(cleaned) >= 4 else ""
+            rows.append(_build_draft_row(row_no, raw_line, k_raw, w_raw, p_raw, n_raw, "", karigars))
+        else:
+            # Freeform parchi line e.g. "Rafiq 40.000g 22K bangles" or "Raju 42.5"
+            line = cleaned[0]
+            m_wt = re.search(r"\b(\d{1,4}(?:\.\d{1,3})?)\s*(?:g|gm|gms|gram)?\b", line, re.I)
+            w_raw = m_wt.group(1) if m_wt else ""
+            k_raw = line[: m_wt.start()].strip(" -:,") if m_wt else line.split()[0]
+            rest = line[m_wt.end() :].strip(" -:,") if m_wt else ""
+            rows.append(_build_draft_row(row_no, line, k_raw, w_raw, rest, rest, "", karigars))
+    return rows
+
+
+def run_onboarding_parse(
+    db: Session,
+    *,
+    raw_text: str = "",
+    image_b64: str | None = None,
+    image_mime: str = "image/jpeg",
+    filename: str = "",
+) -> dict[str, Any]:
+    """Parse messy parchi photo / CSV / bahi-khata notes into a READ-ONLY unverified draft preview.
+
+    IRON LAW: Never creates LedgerEvent or Order rows. Every imported opening balance MUST be
+    reviewed by the shop owner and dual-signed by the karigar before entering the ledger.
+    """
+    started = time.perf_counter()
+    karigars = db.scalars(select(Person).where(Person.role == "karigar")).all()
+    karigar_names = [k.name for k in karigars]
+
+    armored_text, inj_flag, _ = pseudonymize_and_armor_input(raw_text or "")
+    mode = "adk-deterministic-parser"
+    rows: list[dict[str, Any]] = []
+
+    if (raw_text.strip() or image_b64) and not inj_flag:
+        live_parsed = _call_gemini_json(
+            "You parse a jeweller's handwritten bahi-khata / parchi photo or messy CSV into draft rows.\n"
+            "IRON LAW: Do NOT invent missing purities or weights. If purity (22K/916 vs 24K/999) is missing, "
+            "leave purity_hint empty so our guardrail flags it for human review.\n"
+            f"known_shop_karigars={karigar_names}\n"
+            f"input_text={armored_text if raw_text.strip() else '(see attached image)'}\n"
+            'Return strict JSON: {"rows": [{"karigar_name": "...", "weight_g_raw": "...", '
+            '"purity_hint": "...", "note": "...", "kharchi_raw": "...", "raw_line": "..."}]}',
+            image_b64=image_b64,
+            image_mime=image_mime,
+        )
+        if live_parsed and isinstance(live_parsed.get("rows"), list) and live_parsed["rows"]:
+            mode = "gemini-live"
+            for idx, item in enumerate(live_parsed["rows"], start=1):
+                if not isinstance(item, dict):
+                    continue
+                fallback_line = f"{item.get('karigar_name', '')} {item.get('weight_g_raw', '')}"
+                rows.append(
+                    _build_draft_row(
+                        idx,
+                        str(item.get("raw_line") or fallback_line),
+                        str(item.get("karigar_name") or ""),
+                        str(item.get("weight_g_raw") or ""),
+                        str(item.get("purity_hint") or ""),
+                        str(item.get("note") or ""),
+                        str(item.get("kharchi_raw") or ""),
+                        karigars,
+                    )
+                )
+
+    if not rows and raw_text.strip():
+        rows = _deterministic_parse_lines(raw_text, karigars)
+    elif not rows and image_b64:
+        # Offline/cached graceful fallback when photo uploaded without live Gemini key
+        rows = [
+            _build_draft_row(
+                1,
+                f"Uploaded photo ({filename or 'parchi.jpg'}) — offline preview",
+                "Rafiq Sheikh",
+                "40.000",
+                "22K",
+                "Requires live Gemini key or manual entry to transcribe handwritten photo",
+                "",
+                karigars,
+            )
+        ]
+        rows[0]["needs_review"] = True
+        rows[0]["flag_reason"] = (
+            "Offline mode: set AI_FALLBACK_MODE=live + GOOGLE_API_KEY for photo OCR, or paste CSV text."
+        )
+
+    flagged_count = sum(1 for r in rows if r["needs_review"])
+    ready_count = len(rows) - flagged_count
+    tool_calls = [
+        {
+            "tool": "match_shop_karigars_readonly",
+            "args": {"known_karigar_count": len(karigars), "filename": filename or "inline"},
+            "result": {
+                "parsed_rows": len(rows),
+                "flagged_for_review": flagged_count,
+                "writes_to_ledger": False,
+            },
+        }
+    ]
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    trace_id = _record_trace(
+        db,
+        agent_name="OnboardingDraftParserAgent",
+        model_label=f"google-genai:{settings.gemini_model}"
+        if mode == "gemini-live"
+        else "google-adk:deterministic-parser",
+        prompt_version="adk-onboarding@1.0.0",
+        input_key=f"{filename}:{len(raw_text)}:{bool(image_b64)}",
+        output_obj={"row_count": len(rows), "flagged_count": flagged_count, "writes_to_ledger": False},
+        tool_calls=tool_calls,
+        latency_ms=latency_ms,
+        human_decision="draft_preview_only",
+    )
+    return {
+        "trace_id": trace_id,
+        "agent": "OnboardingDraftParserAgent",
+        "mode": mode,
+        "status": "UNVERIFIED_DRAFT",
+        "writes_to_ledger": False,
+        "requires_dual_confirm": True,
+        "prompt_injection_blocked": inj_flag,
+        "summary": {
+            "total_rows": len(rows),
+            "ready_rows": ready_count,
+            "needs_review_rows": flagged_count,
+        },
+        "rows": rows,
+        "tool_calls": tool_calls,
+        "latency_ms": latency_ms,
     }

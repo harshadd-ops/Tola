@@ -16,6 +16,7 @@ import {
 } from "@/features/jeweller/JewellerPhone";
 import { useStoryState } from "@/features/story/useStory";
 import { fineMg, formatGrams, formatInr } from "@/lib/units";
+import { SmartKhataTools } from "./SmartKhataTools";
 
 const STATUS: Record<string, { label: string; tone: StatusPillTone }> = {
   ISSUED: { label: "Awaiting yes", tone: "live" },
@@ -344,6 +345,8 @@ export function JewellerDashboard() {
           </NeoButton>
         </VelvetCard>
       )}
+
+      <SmartKhataTools />
         </div>
 
         {/* Dedicated Jeweller Mobile Companion (under /jeweller only) */}

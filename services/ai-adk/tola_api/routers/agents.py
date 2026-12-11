@@ -16,6 +16,8 @@ from tola_api.ai.adk_agents import (
     run_dispute_mediation,
     run_intake_extraction,
     run_karigar_munim,
+    run_onboarding_parse,
+    run_shop_watchdog,
 )
 from tola_api.config import settings
 from tola_api.db import get_db
@@ -51,7 +53,21 @@ class KarigarMunimRequest(BaseModel):
     lang: str = "bn"
 
 
+class ShopWatchdogRequest(BaseModel):
+    shop_id: str = "shop-shetty"
+    question: str = "Where is my gold stuck right now?"
+    lang: str = "en"
+
+
+class OnboardingParseRequest(BaseModel):
+    raw_text: str = ""
+    image_b64: str | None = None
+    image_mime: str = "image/jpeg"
+    filename: str = ""
+
+
 @router.post("/v1/agents/intake-extract")
+@router.post("/v1/agents/intake")
 def intake_extract(body: IntakeExtractRequest, db: Session = Depends(get_db)) -> dict[str, object]:
     return run_intake_extraction(
         db,
@@ -92,6 +108,24 @@ def confirm_mediation(
 @router.post("/v1/agents/karigar-munim")
 def ask_karigar_munim(body: KarigarMunimRequest, db: Session = Depends(get_db)) -> dict[str, object]:
     return run_karigar_munim(db, karigar_id=body.karigar_id, question=body.question, lang=body.lang)
+
+
+@router.post("/v1/agents/shop-watchdog")
+def shop_watchdog(body: ShopWatchdogRequest, db: Session = Depends(get_db)) -> dict[str, object]:
+    return run_shop_watchdog(db, shop_id=body.shop_id, question=body.question, lang=body.lang)
+
+
+@router.post("/v1/agents/onboarding-parse")
+def onboarding_parse(body: OnboardingParseRequest, db: Session = Depends(get_db)) -> dict[str, object]:
+    if not body.raw_text.strip() and not body.image_b64:
+        raise HTTPException(status_code=400, detail="Provide raw_text (CSV/parchi lines) or image_b64")
+    return run_onboarding_parse(
+        db,
+        raw_text=body.raw_text,
+        image_b64=body.image_b64,
+        image_mime=body.image_mime,
+        filename=body.filename,
+    )
 
 
 @router.get("/v1/agents/compliance-scan")

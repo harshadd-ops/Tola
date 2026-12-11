@@ -92,6 +92,18 @@ test.describe("Online Gold Khata repositioning & Dual-POV live demo", () => {
     await expect(page.getByRole("link", { name: /Karigar phone view/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /Dual-screen demo/i })).toBeVisible();
 
+    // Practical AI Smart Khata Tools: Gold Watchdog & Read-Only Parchi/CSV Importer
+    await page.getByTestId("watchdog-run").click();
+    await expect(page.getByTestId("watchdog-result")).toBeVisible();
+    await expect(page.getByTestId("watchdog-result")).toContainText("GUARDRAIL PASS");
+
+    await page.getByRole("radio", { name: /Import old parchi or CSV draft parser/i }).click();
+    await page.getByTestId("onboarding-load-sample").click();
+    await page.getByTestId("onboarding-parse-btn").click();
+    await expect(page.getByTestId("onboarding-draft-table")).toBeVisible();
+    await expect(page.getByTestId("onboarding-draft-table")).toContainText("UNVERIFIED_DRAFT");
+    await expect(page.getByTestId("onboarding-draft-table")).toContainText("NEEDS REVIEW");
+
     await page.goto("/karigar", { waitUntil: "networkidle" });
     await expect(page.getByText(/MY FREE GOLD PASSBOOK/i)).toBeVisible();
     await expect(page.getByRole("link", { name: /Shop owner view/i })).toBeVisible();

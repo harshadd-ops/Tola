@@ -99,8 +99,16 @@ def get_demo_audio(filename: str) -> FileResponse:
     safe_name = filename.replace("..", "").replace("/", "").replace("\\", "")
     path = settings.seed_dir / "audio" / safe_name
     if not path.exists():
+        # Fall back cleanly to the bundled _bn clip when a regional variant isn't pre-baked on disk
+        for suffix in ("_hi.", "_kn.", "_mr.", "_ta.", "_en."):
+            if suffix in safe_name:
+                fallback = settings.seed_dir / "audio" / safe_name.replace(suffix, "_bn.")
+                if fallback.exists():
+                    path = fallback
+                    break
+    if not path.exists():
         raise HTTPException(status_code=404, detail=f"Audio asset '{safe_name}' not found")
-    media_type = "audio/mpeg" if safe_name.endswith(".mp3") else "audio/webm"
+    media_type = "audio/mpeg" if path.name.endswith(".mp3") else "audio/webm"
     return FileResponse(path, media_type=media_type)
 
 
