@@ -1,5 +1,6 @@
 /* hallmark:v2.0.0 | product: Tola | theme: cred-neopop-dark | surfaces: dual(0px-neopop + 24px-velvet) | fonts: Fraunces + Outfit + JetBrains Mono + Indic | waivers: console-uppercase-tabs(design.md) */
 @import "tailwindcss";
+@source "../";
 @import "@heroui/styles";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

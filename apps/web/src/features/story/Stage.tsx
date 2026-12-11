@@ -17,7 +17,11 @@ import { SettleScene } from "@/features/console/SettleScene";
 import { WeekScene } from "@/features/console/WeekScene";
 import { KarigarPhone } from "@/features/karigar/KarigarPhone";
 import { reducedFade, spring } from "@/lib/springs";
-import { useStoryStore } from "@/stores/story";
+import {
+  PHONE_LANG_OPTIONS,
+  getPhoneLangOption,
+  useStoryStore,
+} from "@/stores/story";
 import { Closing } from "./Closing";
 import { PhoneCaption } from "./PhoneCaption";
 import { RealVsMocked } from "./RealVsMocked";
@@ -82,7 +86,10 @@ function leftPovMeta(step: StoryStepDef) {
  */
 export function Stage() {
   const stepIndex = useStoryStore((s) => s.stepIndex);
+  const phoneLang = useStoryStore((s) => s.phoneLang);
+  const setPhoneLang = useStoryStore((s) => s.setPhoneLang);
   const hydrate = useStoryStore((s) => s.hydrate);
+  const phoneLangMeta = getPhoneLangOption(phoneLang);
   const setShowRealVsMocked = useStoryStore((s) => s.setShowRealVsMocked);
   const { data: state, isError, refetch } = useStoryState(true);
   const reduced = useReducedMotion();
@@ -326,46 +333,84 @@ export function Stage() {
             )}
           </div>
 
-          {/* RIGHT SURFACE: Karigar's Phone (Rafiq · Free Bengali Passbook) */}
+          {/* RIGHT SURFACE: Karigar's Phone (Rafiq · Free Passbook) */}
           <div
             ref={phoneRef}
             className="flex scroll-mt-20 flex-col items-center gap-3 min-[1180px]:sticky min-[1180px]:top-[72px]"
             data-testid="stage-phone"
           >
-            {/* Karigar Phone Perspective Banner (Clean CRED neutral hairline, zero colored borders/fills) */}
+            {/* Karigar Phone Perspective Banner + Quick Phone Language Switcher */}
             <div
               data-testid="stage-phone-pov"
-              className={`flex w-full max-w-[330px] flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 transition-colors ${
+              className={`flex w-full max-w-[368px] flex-col gap-2.5 rounded-[12px] border px-3.5 py-2.5 transition-colors ${
                 isPhoneTurn
                   ? "border-[var(--hairline-strong)] bg-[var(--card-2)]"
                   : "border-[var(--hairline)] bg-[var(--card)]"
               }`}
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className={`flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--hairline)] bg-[var(--card)] ${
-                    isPhoneTurn ? "text-[var(--paccha-text)]" : "text-[var(--ink-3)]"
-                  }`}
-                >
-                  <Smartphone className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--hairline)] bg-[var(--card)] ${
+                      isPhoneTurn ? "text-[var(--paccha-text)]" : "text-[var(--ink-3)]"
+                    }`}
+                  >
+                    <Smartphone className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[var(--fg)] uppercase">
+                      KARIGAR&apos;S PHONE
+                    </p>
+                    <p className="truncate text-xs text-[var(--fg-2)]">
+                      Rafiq · Free Passbook ({phoneLangMeta.englishName})
+                    </p>
+                  </div>
+                </div>
+                <StatusPill tone={isPhoneTurn ? "sealed" : "neutral"}>
+                  {isPhoneTurn ? "RAFIQ'S TURN" : "LIVE SYNCED"}
+                </StatusPill>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Phone language selector"
+                data-testid="stage-phone-lang-switcher"
+                className="flex items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2"
+              >
+                <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
+                  Phone language
                 </span>
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[var(--fg)] uppercase">
-                    KARIGAR&apos;S PHONE
-                  </p>
-                  <p className="truncate text-xs text-[var(--fg-2)]">Rafiq · Free Passbook (Bengali)</p>
+                <div className="inline-flex items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--pop-black)]/70 p-0.5">
+                  {PHONE_LANG_OPTIONS.map((opt) => {
+                    const active = phoneLang === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        lang={opt.code}
+                        aria-pressed={active}
+                        aria-label={`Switch phone language to ${opt.englishName}`}
+                        data-testid={`stage-phone-lang-${opt.code}`}
+                        onClick={() => setPhoneLang(opt.code)}
+                        className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${
+                          active
+                            ? "bg-[var(--tola-gold)] text-[var(--text-on-gold)]"
+                            : "text-[var(--fg-2)] hover:text-[var(--fg)]"
+                        }`}
+                      >
+                        {opt.shortLabel}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <StatusPill tone={isPhoneTurn ? "sealed" : "neutral"}>
-                {isPhoneTurn ? "RAFIQ'S TURN" : "LIVE SYNCED"}
-              </StatusPill>
             </div>
 
-            <div className="flex w-fit max-w-full justify-center">
+            <div className="flex w-full max-w-[368px] justify-center">
               <PhoneFrame
                 time={step.timeLabel}
                 highlighted={isPhoneTurn}
-                caption="Rafiq's Phone · Free Bengali Gold Passbook (Simulated)"
+                caption={`Rafiq's Phone · Free ${phoneLangMeta.englishName} Gold Passbook (Simulated)`}
               >
                 {state && ready ? <KarigarPhone /> : null}
               </PhoneFrame>

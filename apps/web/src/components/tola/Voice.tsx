@@ -28,14 +28,51 @@ function Wave({ active, tone = "gold" }: { active: boolean; tone?: "gold" | "pac
   );
 }
 
+import type { PhoneLang } from "@/stores/story";
+
+const READBACK_LABELS: Record<
+  PhoneLang,
+  { listen: string; listening: string; replay: string; bcp47: string; voiceLabel: string }
+> = {
+  hi: {
+    listen: "सुनें",
+    listening: "बोल रहा है",
+    replay: "फिर से",
+    bcp47: "hi-IN",
+    voiceLabel: "Hindi voice read-back",
+  },
+  en: {
+    listen: "Listen",
+    listening: "Listening…",
+    replay: "Replay",
+    bcp47: "en-IN",
+    voiceLabel: "English voice read-back",
+  },
+  kn: {
+    listen: "ಕೇಳಿ",
+    listening: "ಹೇಳುತ್ತಿದೆ",
+    replay: "ಮತ್ತೆ",
+    bcp47: "kn-IN",
+    voiceLabel: "Kannada voice read-back",
+  },
+};
+
 /**
- * Plays the cached clip if the seed has it; otherwise the captions carry the meaning (DEMO_SPEC §9:
- * "Audio output fails → captions on the phone frame carry the meaning"). Words light up as they are "spoken".
+ * Plays speech in the active phone language (or cached clip if available) while lighting up words
+ * in sync so captions always carry the meaning (DEMO_SPEC §9).
  */
-function usePlayback(audioFile: string, words: number, audioReady: boolean, onEnded?: () => void) {
+function usePlayback(
+  audioFile: string,
+  text: string,
+  lang: PhoneLang,
+  words: number,
+  audioReady: boolean,
+  onEnded?: () => void,
+) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [spoken, setSpoken] = useState(0);
   const [captionsOnly, setCaptionsOnly] = useState(false);
+  const [usingSynth, setUsingSynth] = useState(false);
   const timer = useRef<number | null>(null);
   const fallbackTimer = useRef<number | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -50,8 +87,23 @@ function usePlayback(audioFile: string, words: number, audioReady: boolean, onEn
       fallbackTimer.current = null;
     }
     audio.current?.pause();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser speech synthesis cancellation errors
+      }
+    }
   }, []);
   useEffect(() => stop, [stop]);
+
+  // Reset cleanly when language changes while idle/done/playing
+  useEffect(() => {
+    stop();
+    setPhase("idle");
+    setSpoken(0);
+    setUsingSynth(false);
+  }, [lang, text, stop]);
 
   const finish = useCallback(() => {
     stop();
@@ -72,13 +124,35 @@ function usePlayback(audioFile: string, words: number, audioReady: boolean, onEn
     [finish, words],
   );
 
+  const playWithSpeechSynth = useCallback(() => {
+    let spoke = false;
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof SpeechSynthesisUtterance !== "undefined"
+    ) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = READBACK_LABELS[lang].bcp47;
+        utter.rate = 0.96;
+        window.speechSynthesis.speak(utter);
+        spoke = true;
+      } catch {
+        spoke = false;
+      }
+    }
+    setUsingSynth(spoke);
+    setCaptionsOnly(!spoke);
+    runCaptions(260);
+  }, [lang, runCaptions, text]);
+
   const play = useCallback(() => {
     stop();
     setSpoken(0);
     setPhase("playing");
-    if (!audioReady) {
-      setCaptionsOnly(true);
-      runCaptions(300);
+    if (!audioReady || !audioFile) {
+      playWithSpeechSynth();
       return;
     }
     let started = false;
@@ -87,8 +161,7 @@ function usePlayback(audioFile: string, words: number, audioReady: boolean, onEn
       if (started || fellBack) return;
       fellBack = true;
       audio.current?.pause();
-      setCaptionsOnly(true);
-      runCaptions(300);
+      playWithSpeechSynth();
     };
     const el = new Audio(storyApi.audioUrl(audioFile));
     audio.current = el;
@@ -98,18 +171,18 @@ function usePlayback(audioFile: string, words: number, audioReady: boolean, onEn
         window.clearTimeout(fallbackTimer.current);
         fallbackTimer.current = null;
       }
+      setUsingSynth(false);
       setCaptionsOnly(false);
-      const ms = Number.isFinite(el.duration) && el.duration > 0 ? (el.duration * 1000) / words : 300;
+      const ms = Number.isFinite(el.duration) && el.duration > 0 ? (el.duration * 1000) / words : 260;
       runCaptions(ms);
     };
     el.onended = finish;
     el.onerror = fallBack;
     el.play().catch(fallBack);
-    // An empty or unreachable clip never reaches "playing": captions carry the meaning (DEMO_SPEC §9).
-    fallbackTimer.current = window.setTimeout(fallBack, 1200);
-  }, [audioFile, audioReady, finish, runCaptions, stop, words]);
+    fallbackTimer.current = window.setTimeout(fallBack, 900);
+  }, [audioFile, audioReady, finish, playWithSpeechSynth, runCaptions, stop, words]);
 
-  return { phase, spoken, captionsOnly, play };
+  return { phase, spoken, captionsOnly, usingSynth, play };
 }
 
 export function ReadbackPlayer({
@@ -118,32 +191,43 @@ export function ReadbackPlayer({
   audioFile,
   audioReady,
   audioLabel = "Cached audio",
+  lang = "hi",
   onEnded,
   cue = false,
 }: {
   text: string;
   en: string;
   audioFile: string;
-  /** False while the seed only has placeholder clips: captions only, never a beep pretending to speak. */
+  /** False while the seed only has placeholder clips: captions/speech synthesis carry the meaning. */
   audioReady: boolean;
   /** Where the clip came from, said plainly (see `audioSourceLabel`). */
   audioLabel?: string;
+  lang?: PhoneLang;
   onEnded?: () => void;
   cue?: boolean;
 }) {
-  const words = text.split(" ");
-  const { phase, spoken, captionsOnly, play } = usePlayback(audioFile, words.length, audioReady, onEnded);
+  const displayText = lang === "en" ? en : text;
+  const words = displayText.split(" ");
+  const { phase, spoken, captionsOnly, usingSynth, play } = usePlayback(
+    audioFile,
+    displayText,
+    lang,
+    words.length,
+    audioReady,
+    onEnded,
+  );
   const isIdle = phase === "idle";
   const isPlaying = phase === "playing";
+  const lbl = READBACK_LABELS[lang];
 
   return (
     <VelvetCard
       variant="raised"
       padding="sm"
-      className="rounded-[20px] border-[var(--gold-hairline)]"
+      className="rounded-[14px] border-[var(--gold-hairline)]"
       data-testid="readback"
     >
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex items-center justify-between gap-3">
         <NeoButton
           size="sm"
           variant={isIdle ? "gold" : "ghost"}
@@ -163,28 +247,28 @@ export function ReadbackPlayer({
               className={`col-start-1 row-start-1 inline-flex items-center ${isIdle ? "visible" : "invisible"}`}
               aria-hidden={!isIdle || undefined}
             >
-              <span lang="bn">শুনুন</span>
-              <span className="ml-1 font-normal opacity-80">· Listen</span>
+              <span lang={lang}>{lbl.listen}</span>
+              {lang !== "en" && <span className="ml-1 font-normal opacity-80">· Listen</span>}
             </span>
             <span
               className={`col-start-1 row-start-1 inline-flex items-center ${isPlaying ? "visible" : "invisible"}`}
               aria-hidden={!isPlaying || undefined}
             >
-              <span lang="bn">শুনছে</span>
-              <span className="ml-1 font-normal opacity-80">· Listening…</span>
+              <span lang={lang}>{lbl.listening}</span>
+              {lang !== "en" && <span className="ml-1 font-normal opacity-80">· Listening…</span>}
             </span>
             <span
               className={`col-start-1 row-start-1 inline-flex items-center ${phase === "done" ? "visible" : "invisible"}`}
               aria-hidden={phase !== "done" || undefined}
             >
-              <span lang="bn">আবার</span>
-              <span className="ml-1 font-normal opacity-80">· Replay</span>
+              <span lang={lang}>{lbl.replay}</span>
+              {lang !== "en" && <span className="ml-1 font-normal opacity-80">· Replay</span>}
             </span>
           </span>
         </NeoButton>
         <Wave active={isPlaying} tone={isPlaying ? "paccha" : "gold"} />
       </div>
-      <p lang="bn" className="mt-3 text-[1rem] leading-relaxed font-medium text-[var(--fg)]">
+      <p lang={lang} className="mt-3 text-[0.9375rem] leading-relaxed font-medium text-[var(--fg)]">
         {words.map((w, i) => (
           <span
             key={i}
@@ -198,9 +282,15 @@ export function ReadbackPlayer({
           </span>
         ))}
       </p>
-      <p className="mt-2 text-xs leading-snug text-[var(--ink-3)]">{en}</p>
-      <p className="mt-2 font-mono text-[10px] tracking-[0.08em] text-[var(--tola-gold-ink)] uppercase">
-        {captionsOnly || !audioReady ? "Read-back recording pending · captions shown" : audioLabel}
+      {lang !== "en" && (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--ink-3)]">{en}</p>
+      )}
+      <p className="mt-2.5 font-mono text-[10px] tracking-[0.08em] text-[var(--tola-gold-ink)] uppercase">
+        {usingSynth
+          ? `${lbl.voiceLabel} · live captions`
+          : captionsOnly || !audioReady
+            ? `${lbl.voiceLabel} · captions shown`
+            : audioLabel}
       </p>
     </VelvetCard>
   );
@@ -208,9 +298,9 @@ export function ReadbackPlayer({
 
 /** Plain-language label for seed/audio/SOURCE, shown under every read-back. */
 export function audioSourceLabel(source: string | undefined): string {
-  if (source === "sarvam-bulbul") return "Sarvam Bulbul · cached audio";
-  if (source === "gemini-tts") return "Synthetic Bengali voice · cached audio";
-  return "Cached audio";
+  if (source === "sarvam-bulbul") return "Sarvam Bulbul · voice read-back";
+  if (source === "gemini-tts") return "Synthetic voice · cached audio";
+  return "Voice read-back · captions";
 }
 
 /**

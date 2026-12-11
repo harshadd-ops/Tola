@@ -9,6 +9,7 @@ import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { S04_VOICE_NOTE } from "@/features/story/steps";
 import { eventById } from "@/lib/story";
 import { useStageLocal } from "@/stores/stage";
+import { getPhoneLangOption, useStoryStore } from "@/stores/story";
 import { Line, Scene, useBeat } from "./Scene";
 import { ScalePanel } from "./ScalePanel";
 
@@ -19,6 +20,8 @@ import { ScalePanel } from "./ScalePanel";
 export function ReturnScene() {
   const { state, done, cue, perform, pending } = useBeat();
   const local = useStageLocal();
+  const phoneLang = useStoryStore((s) => s.phoneLang);
+  const phoneLangMeta = getPhoneLangOption(phoneLang);
   const sealed = done("S04");
   const voiceIn = sealed || local.returnVoiceSent;
   const pieceMg = sealed ? 38120 : local.pieceMg;
@@ -79,12 +82,14 @@ export function ReturnScene() {
             <>
               <VelvetCard variant="raised" padding="md">
                 <p className="eyebrow flex items-center gap-2">
-                  <Microphone width={13} height={13} aria-hidden="true" /> Rafiq&apos;s voice note · Bengali
+                  <Microphone width={13} height={13} aria-hidden="true" /> Rafiq&apos;s voice note · {phoneLangMeta.englishName}
                 </p>
-                <p lang="bn" className="mt-3 text-[1.0625rem] leading-relaxed text-[var(--fg)]">
-                  {S04_VOICE_NOTE.transcript}
+                <p lang={phoneLang} className="mt-3 text-[1.0625rem] leading-relaxed text-[var(--fg)]">
+                  {S04_VOICE_NOTE[phoneLang]}
                 </p>
-                <p className="mt-2 text-sm text-[var(--ink-3)]">{S04_VOICE_NOTE.en}</p>
+                {phoneLang !== "en" && (
+                  <p className="mt-2 text-sm text-[var(--ink-3)]">{S04_VOICE_NOTE.en}</p>
+                )}
               </VelvetCard>
               <AgentNote agent="Intake">
                 Order <b>#14</b>, note <b>“solder joint cracked, redone”</b>, tag <span className="font-mono">REWORK_SOLDER</span>. Weights are

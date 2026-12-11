@@ -16,6 +16,7 @@ import { useSessionStore } from "@/stores/session";
 import { StoryRail } from "@/features/story/StoryRail";
 import { Stage } from "@/features/story/Stage";
 import { KarigarPhone } from "@/features/karigar/KarigarPhone";
+import { JewellerPhone, type JewellerPhoneLang } from "@/features/jeweller/JewellerPhone";
 import { signEventHashForPersona } from "@/lib/crypto";
 import type { WasmLedgerRuntime } from "@/lib/wasmVerifier";
 import { useStoryStore } from "@/stores/story";
@@ -487,6 +488,125 @@ describe("TASK-6: Unified Rust WASM Chain Inspector & Accessibility Polish", () 
 
     fireEvent.click(screen.getByTestId("phone-listen-summary-close"));
     expect(screen.queryByTestId("phone-listen-summary")).not.toBeInTheDocument();
+  });
+
+  it("KarigarPhone defaults to Hindi (no Bangla), switches languages interactively, and pins bottom nav statically", () => {
+    act(() => {
+      useSessionStore.setState({ localePinned: null, locale: "en" });
+      useStoryStore.setState({ stepIndex: 2, ready: true, phoneLang: "hi" });
+    });
+
+    renderWithQuery(<KarigarPhone />);
+    const phone = screen.getByTestId("karigar-phone");
+    expect(phone).toHaveTextContent("रफ़ीक़ शेख");
+    expect(phone).toHaveTextContent("हिंदी");
+    expect(phone).not.toHaveTextContent("বাংলা");
+    expect(phone).not.toHaveTextContent("রফিক");
+
+    // Static bottom nav is a direct non-scrolling child of karigar-phone
+    const bottomNav = screen.getByTestId("phone-bottom-nav");
+    expect(bottomNav.parentElement).toBe(phone);
+    expect(bottomNav.className).toContain("shrink-0");
+    expect(screen.getByTestId("phone-tab-issue")).toBeInTheDocument();
+    expect(screen.getByTestId("phone-tab-return")).toBeInTheDocument();
+    expect(screen.getByTestId("phone-tab-week")).toBeInTheDocument();
+    expect(screen.getByTestId("phone-tab-settle")).toBeInTheDocument();
+    expect(screen.getByTestId("phone-tab-passport")).toBeInTheDocument();
+
+    // Switch to English via the phone header language switcher
+    fireEvent.click(screen.getByTestId("phone-lang-trigger"));
+    expect(screen.getByTestId("phone-lang-menu")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("phone-lang-en"));
+    expect(useStoryStore.getState().phoneLang).toBe("en");
+    expect(phone).toHaveTextContent("Rafiq Sheikh");
+    expect(phone).toHaveTextContent("EN");
+
+    // Switch to Kannada via the phone header language switcher
+    fireEvent.click(screen.getByTestId("phone-lang-trigger"));
+    fireEvent.click(screen.getByTestId("phone-lang-kn"));
+    expect(useStoryStore.getState().phoneLang).toBe("kn");
+    expect(phone).toHaveTextContent("ರಫೀಕ್ ಶೇಖ್");
+    expect(phone).toHaveTextContent("ಕನ್ನಡ");
+
+    // Restore Hindi default
+    act(() => {
+      useStoryStore.getState().setPhoneLang("hi");
+    });
+  });
+
+  it("JewellerPhone renders static bottom nav, switches tabs and languages, and toggles Rule 55 QR preview", () => {
+    function Harness() {
+      const [lang, setLang] = React.useState<JewellerPhoneLang>("en");
+      return (
+        <JewellerPhone
+          lang={lang}
+          onLangChange={setLang}
+          karigars={[
+            {
+              id: "p-rafiq",
+              name: "Rafiq Sheikh",
+              native_name: "रफ़ीक़ शेख",
+              orders_this_week: 2,
+              open_mg: 57_400,
+              carried_mg: 250,
+              open_orders: ["#09", "#14"],
+              flagged: ["#14"],
+            },
+          ]}
+          orders={[
+            {
+              id: "ord-14",
+              code: "#14",
+              title: "Plain 22K bangles",
+              karigar_id: "p-rafiq",
+              karigar_name: "Rafiq Sheikh",
+              issued_gold_mg: 40_000,
+              returned_total_mg: null,
+              norm_bp: 250,
+              status: "ISSUED",
+              due_date: "2026-10-15",
+            },
+          ]}
+          settlement={null}
+          primaryScale={{
+            id: "dev-1",
+            make_model: "Essae DS-252",
+            accuracy_class: "Class II",
+            verification_cert_ref: "LM-KA-2026-001",
+            verified_until: "2027-03-31",
+            for_trade: true,
+          }}
+        />
+      );
+    }
+
+    render(<Harness />);
+    const phone = screen.getByTestId("jeweller-phone");
+    const bottomNav = screen.getByTestId("jeweller-phone-bottom-nav");
+    expect(bottomNav.parentElement).toBe(phone);
+    expect(bottomNav.className).toContain("shrink-0");
+    expect(phone).toHaveTextContent("Suresh Shetty");
+    expect(phone).toHaveTextContent("57.400");
+
+    // Toggle Rule 55 QR drawer
+    fireEvent.click(screen.getByTestId("jeweller-phone-quick-qr"));
+    expect(screen.getByTestId("jeweller-phone-qr-drawer")).toHaveTextContent("R55-0014-SHETTY");
+
+    // Switch through tabs (Karigars -> Orders -> Hisab -> Scale)
+    fireEvent.click(screen.getByTestId("jeweller-phone-tab-karigars"));
+    expect(screen.getByTestId("jeweller-phone-karigars")).toHaveTextContent("Rafiq Sheikh");
+    fireEvent.click(screen.getByTestId("jeweller-phone-tab-orders"));
+    expect(screen.getByTestId("jeweller-phone-orders")).toHaveTextContent("#14 · Plain 22K bangles");
+    fireEvent.click(screen.getByTestId("jeweller-phone-tab-hisab"));
+    expect(screen.getByTestId("jeweller-phone-hisab")).toHaveTextContent("0.250");
+    fireEvent.click(screen.getByTestId("jeweller-phone-tab-scale"));
+    expect(screen.getByTestId("jeweller-phone-scale")).toHaveTextContent("Essae DS-252");
+
+    // Switch language to Hindi
+    fireEvent.click(screen.getByTestId("jeweller-phone-lang-trigger"));
+    fireEvent.click(screen.getByTestId("jeweller-phone-lang-hi"));
+    expect(phone).toHaveTextContent("सुरेश शेट्टी");
+    expect(phone).toHaveTextContent("हिंदी");
   });
 
   it("P0-2 & P0-4: SiteNav switches Indic locales cleanly and LenderPage verifies dynamic Manjunath tokens + 410/404 states", async () => {

@@ -8,6 +8,7 @@ import { Ticks } from "@/components/tola/Ticks";
 import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { eventById, order14 } from "@/lib/story";
 import { useStageLocal } from "@/stores/stage";
+import { getPhoneLangOption, useStoryStore } from "@/stores/story";
 import { Line, Scene, useBeat } from "./Scene";
 import { ScalePanel } from "./ScalePanel";
 
@@ -15,6 +16,8 @@ import { ScalePanel } from "./ScalePanel";
 export function IssueScene() {
   const { state, done, cue, perform, pending } = useBeat();
   const local = useStageLocal();
+  const phoneLang = useStoryStore((s) => s.phoneLang);
+  const phoneLangMeta = getPhoneLangOption(phoneLang);
   const order = order14(state);
   const r5 = eventById(state, "R5");
   const sigs = (r5 ? Number(r5.jeweller_signed) + Number(r5.karigar_signed) : 0) as 0 | 1 | 2;
@@ -42,9 +45,16 @@ export function IssueScene() {
             <PersonaAvatar archetype="karigar" name="Rafiq Sheikh" size="sm" haloState={done("S03") ? "signed" : "idle"} />
             <div className="min-w-0">
               <p className="text-sm font-bold text-[var(--fg)]">
-                Rafiq Sheikh <span lang="bn" className="font-normal text-[var(--ink-3)]">· রফিক শেখ</span>
+                Rafiq Sheikh
+                {phoneLang !== "en" && (
+                  <span lang={phoneLang} className="font-normal text-[var(--ink-3)]">
+                    {" "}· {phoneLangMeta.karigarName}
+                  </span>
+                )}
               </p>
-              <p className="text-xs text-[var(--ink-3)]">Karigar · receives Bengali voice receipt &amp; free passbook copy</p>
+              <p className="text-xs text-[var(--ink-3)]">
+                Karigar · receives {phoneLangMeta.englishName} voice receipt &amp; free passbook copy
+              </p>
             </div>
           </div>
 

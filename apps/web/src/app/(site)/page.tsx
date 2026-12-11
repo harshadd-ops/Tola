@@ -32,7 +32,7 @@ export default function Home() {
     <>
       {/* Screen 1: CRED Editorial Hero — full monumental scale with proper spacious horizontal balance */}
       <section className="relative overflow-x-clip bg-[var(--bg)]">
-        <div className="relative z-10 mx-auto grid max-w-[1320px] items-center gap-12 px-5 pt-10 pb-16 md:px-10 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-12 lg:pt-14 lg:pb-20">
+        <div className="relative z-10 mx-auto grid max-w-[1320px] items-center gap-12 px-5 pt-10 pb-16 md:px-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-12 xl:pt-14 xl:pb-20">
           <div className="min-w-0">
             <p className="text-[13px] font-medium text-[var(--ink-3)]">
               Online gold khata built for the 99% normal days

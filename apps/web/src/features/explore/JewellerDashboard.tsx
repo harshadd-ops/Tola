@@ -3,9 +3,17 @@
 import { useEffect, useState } from "react";
 import { Spinner } from "@heroui/react";
 import { ArrowRight, CircleCheckFill, Clock, ScalesBalanced, ShieldCheck, TriangleExclamationFill } from "@gravity-ui/icons";
+import { Smartphone } from "lucide-react";
 import { PersonaAvatar } from "@/components/tola/Avatars";
+import { PhoneFrame } from "@/components/tola/Devices";
 import { Gram } from "@/components/tola/Gram";
 import { ListGroup, ListRow, NeoButton, SlantedTabs, StatusPill, VelvetCard, type StatusPillTone } from "@/components/ui";
+import {
+  JEWELLER_LANG_OPTIONS,
+  JewellerPhone,
+  getJewellerLangOption,
+  type JewellerPhoneLang,
+} from "@/features/jeweller/JewellerPhone";
 import { useStoryState } from "@/features/story/useStory";
 import { fineMg, formatGrams, formatInr } from "@/lib/units";
 
@@ -77,6 +85,7 @@ export function JewellerDashboard() {
   const [liveOrders, setLiveOrders] = useState<ApiOrder[] | null>(null);
   const [devices, setDevices] = useState<ScaleDeviceDto[]>([]);
   const [activeTab, setActiveTab] = useState<OrderTab>("all");
+  const [phoneLang, setPhoneLang] = useState<JewellerPhoneLang>("en");
 
   useEffect(() => {
     fetch("/v1/orders")
@@ -126,10 +135,13 @@ export function JewellerDashboard() {
     activeTab === "awaiting" ? awaitingOrders : activeTab === "sealed" ? sealedOrders : orders;
 
   const primaryScale = devices.find((d) => d.for_trade);
+  const phoneLangMeta = getJewellerLangOption(phoneLang);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10">
-      {/* Hero Bullion Vault Summary */}
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="min-w-0">
+          {/* Hero Bullion Vault Summary */}
       <VelvetCard variant="gold" padding="md" className="overflow-clip sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
           <div className="min-w-0 lg:flex-1">
@@ -332,6 +344,85 @@ export function JewellerDashboard() {
           </NeoButton>
         </VelvetCard>
       )}
+        </div>
+
+        {/* Dedicated Jeweller Mobile Companion (under /jeweller only) */}
+        <aside
+          aria-label="Jeweller mobile companion preview"
+          data-testid="jeweller-phone-panel"
+          className="flex w-full flex-col items-center gap-3 xl:sticky xl:top-20 xl:w-[368px]"
+        >
+          <div className="flex w-full max-w-[368px] flex-col gap-2.5 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--card-2)] px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--hairline)] bg-[var(--card)] text-[var(--tola-gold-ink)]">
+                  <Smartphone className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[var(--fg)] uppercase">
+                    JEWELLER&apos;S PHONE
+                  </p>
+                  <p className="truncate text-xs text-[var(--fg-2)]">
+                    Suresh · Owner Mobile ({phoneLangMeta.englishName})
+                  </p>
+                </div>
+              </div>
+              <StatusPill tone="gold">LIVE SYNCED</StatusPill>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Jeweller phone language selector"
+              data-testid="jeweller-phone-lang-bar"
+              className="flex items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2"
+            >
+              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
+                Phone language
+              </span>
+              <div className="inline-flex items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--pop-black)]/70 p-0.5">
+                {JEWELLER_LANG_OPTIONS.map((opt) => {
+                  const active = phoneLang === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      lang={opt.code}
+                      aria-pressed={active}
+                      aria-label={`Switch jeweller phone language to ${opt.englishName}`}
+                      data-testid={`jeweller-phone-bar-lang-${opt.code}`}
+                      onClick={() => setPhoneLang(opt.code)}
+                      className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${
+                        active
+                          ? "bg-[var(--tola-gold)] text-[var(--text-on-gold)]"
+                          : "text-[var(--fg-2)] hover:text-[var(--fg)]"
+                      }`}
+                    >
+                      {opt.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex w-full max-w-[368px] justify-center">
+            <PhoneFrame
+              time="10:03"
+              highlighted
+              caption={`Suresh's Phone · Jeweller Mobile (${phoneLangMeta.englishName})`}
+            >
+              <JewellerPhone
+                karigars={s.karigars}
+                orders={orders}
+                settlement={s.settlement}
+                primaryScale={primaryScale}
+                lang={phoneLang}
+                onLangChange={setPhoneLang}
+              />
+            </PhoneFrame>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

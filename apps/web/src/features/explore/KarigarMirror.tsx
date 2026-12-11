@@ -35,6 +35,7 @@ import {
 } from "@/lib/offlineOutbox";
 import { formatGrams, formatInr } from "@/lib/units";
 import { useSessionStore } from "@/stores/session";
+import { getPhoneLangOption, useStoryStore } from "@/stores/story";
 
 export type KarigarLang = "bn" | "kn" | "hi";
 
@@ -220,6 +221,8 @@ export function KarigarMirror() {
     () => false,
   );
   const step = getStepByIndex(Math.min(data?.done.length ?? 0, 12));
+  const phoneLang = useStoryStore((s) => s.phoneLang);
+  const phoneLangMeta = getPhoneLangOption(phoneLang);
   const localePinned = useSessionStore((s) => s.localePinned);
   const [karigarId, setKarigarId] = useState<string>("p-rafiq");
   const [activeLang, setActiveLang] = useState<KarigarLang>("bn");
@@ -1039,7 +1042,7 @@ export function KarigarMirror() {
           workspaceCards
         ) : data ? (
           <div className="flex flex-col gap-5">
-            <div className="overflow-clip rounded-[28px] border border-[var(--hairline-strong)] shadow-[var(--shadow-card)]">
+            <div className="h-[min(700px,calc(100dvh-160px))] overflow-clip rounded-[28px] border border-[var(--hairline-strong)] shadow-[var(--shadow-card)]">
               <KarigarPhone followServer />
             </div>
             {offlineOutboxPanel}
@@ -1089,7 +1092,10 @@ export function KarigarMirror() {
         </div>
       </div>
       <div className="lg:sticky lg:top-20">
-        <PhoneFrame time={step.timeLabel} caption="Karigar's Phone · Free Bengali Passbook (Simulated)">
+        <PhoneFrame
+          time={step.timeLabel}
+          caption={`Karigar's Phone · Free ${phoneLangMeta.englishName} Passbook (Simulated)`}
+        >
           {data ? <KarigarPhone followServer /> : null}
         </PhoneFrame>
       </div>

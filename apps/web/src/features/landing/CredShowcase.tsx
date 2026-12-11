@@ -136,9 +136,9 @@ export function CredShowcase() {
           return (
             <section
               key={plate.index}
-              className="mx-auto grid max-w-[1320px] items-center gap-10 px-5 py-20 md:px-10 md:py-24 lg:grid-cols-12 lg:gap-14"
+              className="mx-auto grid max-w-[1320px] items-center gap-10 px-5 py-16 md:grid-cols-12 md:gap-10 md:px-10 md:py-24 lg:gap-14"
             >
-              <div className={`min-w-0 lg:col-span-5 ${textFirst ? "lg:order-1" : "lg:order-2"}`}>
+              <div className={`min-w-0 md:col-span-5 ${textFirst ? "md:order-1" : "md:order-2"}`}>
                 <p className="font-mono text-[12px] font-medium text-[var(--tola-gold-ink)]">
                   {plate.index} / {plate.kicker}
                 </p>
@@ -162,15 +162,17 @@ export function CredShowcase() {
                 </Link>
               </div>
 
-              <div className={`min-w-0 lg:col-span-7 ${textFirst ? "lg:order-2" : "lg:order-1"}`}>
-                <div className="cred-plate-media flex items-center justify-center bg-transparent">
+              <div className={`min-w-0 md:col-span-7 ${textFirst ? "md:order-2" : "md:order-1"}`}>
+                <div
+                  className={`cred-plate-media flex items-center justify-center bg-transparent ${textFirst ? "md:justify-end" : "md:justify-start"}`}
+                >
                   <img
                     src={plate.image}
                     alt={plate.alt}
                     width={1600}
                     height={1000}
                     loading="lazy"
-                    className="block h-auto w-full max-w-[680px] object-contain drop-shadow-[0_24px_38px_rgba(0,0,0,0.14)] dark:drop-shadow-[0_28px_46px_rgba(0,0,0,0.68)]"
+                    className="block h-auto w-full max-w-[640px] object-contain drop-shadow-[0_24px_38px_rgba(0,0,0,0.14)] dark:drop-shadow-[0_28px_46px_rgba(0,0,0,0.68)]"
                   />
                 </div>
               </div>

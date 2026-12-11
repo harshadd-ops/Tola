@@ -14,6 +14,8 @@ import { spring } from "@/lib/springs";
 import type { ReconcileRowData } from "@/lib/story";
 import { formatGrams } from "@/lib/units";
 import { useStageLocal } from "@/stores/stage";
+import { getPhoneLangOption, useStoryStore } from "@/stores/story";
+import { S06_VOICE_NOTE } from "@/features/story/steps";
 import { RevealAnchor, Scene, useBeat } from "./Scene";
 
 const KARIGAR: Record<string, string> = {
@@ -51,6 +53,8 @@ function VarianceRow({ row, disputed, resolved }: { row: ReconcileRowData; dispu
 export function WeekScene() {
   const { state, cue, perform, pending } = useBeat();
   const local = useStageLocal();
+  const phoneLang = useStoryStore((s) => s.phoneLang);
+  const phoneLangMeta = getPhoneLangOption(phoneLang);
   const [adkTrace, setAdkTrace] = useState<AdkMediateResponse | null>(null);
   const [adkError, setAdkError] = useState<string | null>(null);
   const [adkBusy, setAdkBusy] = useState(false);
@@ -275,7 +279,7 @@ export function WeekScene() {
       return (
         <VelvetCard variant="raised" padding="md" className="flex items-center gap-3 border-dashed text-sm text-[var(--fg-2)]">
           <Flag width={16} height={16} className="shrink-0 text-[var(--variance-flag)]" aria-hidden="true" />
-          A calm Bengali summary has gone to Rafiq&apos;s phone (Right). He can tap the mic to share his rework context.
+          A calm {phoneLangMeta.englishName} summary has gone to Rafiq&apos;s phone (Right). He can tap the mic to share his rework context.
         </VelvetCard>
       );
     }
@@ -316,12 +320,14 @@ export function WeekScene() {
         {voice && (
           <div className="mt-4 rounded-[18px] border border-[var(--hairline)] bg-[var(--card)] p-4">
             <p className="flex items-center gap-2 font-mono text-xs font-medium text-[var(--ink-3)]">
-              <Microphone width={12} height={12} aria-hidden="true" /> Rafiq · Sat 18:20 · voice, Bengali
+              <Microphone width={12} height={12} aria-hidden="true" /> Rafiq · Sat 18:20 · voice, {phoneLangMeta.englishName}
             </p>
-            <p lang="bn" className="mt-2 leading-relaxed text-[var(--fg)]">
-              {voice.transcript}
+            <p lang={phoneLang} className="mt-2 leading-relaxed text-[var(--fg)]">
+              {S06_VOICE_NOTE[phoneLang]}
             </p>
-            <p className="mt-1.5 text-sm text-[var(--ink-3)]">{voice.text}</p>
+            {phoneLang !== "en" && (
+              <p className="mt-1.5 text-sm text-[var(--ink-3)]">{voice.text}</p>
+            )}
           </div>
         )}
 

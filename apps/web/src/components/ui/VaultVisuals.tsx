@@ -140,7 +140,7 @@ export function BullionAssayCardStack({
       footerRight: confirmed ? "Jeweller + Karigar" : "Awaiting Karigar",
       accentDot: confirmed ? "#d7ee5c" : "#e8c776",
       surfaceClass:
-        "bg-[linear-gradient(148deg,#1c1a15_0%,#0c0c0f_52%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
+        "bg-[#0c0c0f] bg-[linear-gradient(148deg,#1c1a15_0%,#0c0c0f_52%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
       chipTone: "gold",
     },
     {
@@ -153,7 +153,7 @@ export function BullionAssayCardStack({
       footerRight: confirmed ? "Ready for road" : "Issues on co-sign",
       accentDot: confirmed ? "#d7ee5c" : "#e8c776",
       surfaceClass:
-        "bg-[linear-gradient(148deg,#191b22_0%,#0b0c10_54%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
+        "bg-[#0b0c10] bg-[linear-gradient(148deg,#191b22_0%,#0b0c10_54%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
       chipTone: "platinum",
     },
     {
@@ -166,7 +166,7 @@ export function BullionAssayCardStack({
       footerRight: "Bank verifiable",
       accentDot: "#d7ee5c",
       surfaceClass:
-        "bg-[linear-gradient(148deg,#141a15_0%,#0a0c0b_54%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
+        "bg-[#0a0c0b] bg-[linear-gradient(148deg,#141a15_0%,#0a0c0b_54%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
       chipTone: "titanium",
     },
   ];
@@ -177,7 +177,7 @@ export function BullionAssayCardStack({
         ref={frontWrapperRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative h-[214px] w-full transition-transform duration-200 ease-out"
+        className="relative h-[216px] w-full transition-transform duration-200 ease-out"
         style={{ transformStyle: "preserve-3d" }}
       >
         {cards.map((card, idx) => {
@@ -270,7 +270,7 @@ export function BullionAssayCardStack({
           );
 
           const sharedClassName = cn(
-            "group absolute inset-x-0 top-0 flex aspect-[1.586/1] w-full flex-col justify-between overflow-hidden rounded-[10px] border border-white/[0.12] p-4 text-left text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+            "group absolute inset-x-0 top-0 flex aspect-[1.586/1] min-h-[196px] w-full flex-col justify-between overflow-hidden rounded-[10px] border border-white/[0.12] p-3.5 text-left text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
             card.surfaceClass,
           );
 
@@ -331,7 +331,7 @@ export function BullionAssayCardStack({
               aria-selected={isSelected}
               onClick={() => select(tab.idx)}
               className={cn(
-                "neopop-press min-h-[44px] rounded-[7px] px-2 font-mono text-[11.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                "neopop-press min-h-[44px] whitespace-nowrap rounded-[7px] px-1.5 font-mono text-[11.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
                 isSelected
                   ? "bg-[var(--card-3)] text-[var(--fg)]"
                   : "bg-transparent text-[var(--ink-3)] hover:text-[var(--fg)]",

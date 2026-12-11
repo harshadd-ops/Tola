@@ -51,8 +51,8 @@ export const STORY_STEPS: readonly StoryStepDef[] = [
     id: "S03", index: 2, chapter: "issue", day: "Mon", timeLabel: "10:03",
     clock: "2026-10-12T10:03:00+05:30", persona: "p-rafiq", focus: "phone",
     title: "Rafiq hears voice receipt & taps Haan",
-    cue: "Karigar's Phone (Right): Play the Bengali voice receipt, then tap হ্যাঁ · Haan.",
-    line: "Just like a Khatabook SMS spoken aloud: Rafiq hears 40.000 g in Bengali and taps Haan. Instant QR GST Rule 55 transit slip is ready to protect him on the road.",
+    cue: "Karigar's Phone (Right): Play the Hindi voice receipt, then tap हाँ · Haan.",
+    line: "Just like a Khatabook SMS spoken aloud: Rafiq hears 40.000 g in Hindi and taps Haan. Instant QR GST Rule 55 transit slip is ready to protect him on the road.",
   },
   {
     id: "S04", index: 3, chapter: "return", day: "Thu", timeLabel: "16:10",
@@ -73,13 +73,13 @@ export const STORY_STEPS: readonly StoryStepDef[] = [
     clock: "2026-10-17T18:20:00+05:30", persona: "p-rafiq", focus: "phone",
     title: "Rafiq shares rework context by voice",
     cue: "Karigar's Phone (Right): Tap the mic so Rafiq explains the solder rework.",
-    line: "No blaming and no overwritten books: Rafiq replies in Bengali by voice explaining the cracked solder joint. Both see the exact same calm thread.",
+    line: "No blaming and no overwritten books: Rafiq replies in Hindi by voice explaining the cracked solder joint. Both see the exact same calm thread.",
   },
   {
     id: "S07", index: 6, chapter: "check", day: "Sat", timeLabel: "19:05",
     clock: "2026-10-17T19:05:00+05:30", persona: "p-suresh", focus: "console",
     title: "Calm 15-sec split: 0.130 g rework credit",
-    cue: "Counter (Left) → Phone (Right): Propose 0.130 g as Suresh, then tap হ্যাঁ on Rafiq's phone.",
+    cue: "Counter (Left) → Phone (Right): Propose 0.130 g as Suresh, then tap हाँ on Rafiq's phone.",
     line: "Instead of a 1-hour month-end argument, Suresh absorbs 0.130 g rework loss and 0.250 g carries cleanly to Rafiq's gold balance. Both tap OK.",
   },
   {
@@ -131,35 +131,45 @@ export const S01_JITTER_MG: readonly number[] = [
 ] as const;
 
 export const S03_READBACK = {
-  lang: "bn" as const,
-  text: "অর্ডার চোদ্দো। চল্লিশ দশমিক শূন্য শূন্য শূন্য গ্রাম সোনা, বাইশ ক্যারেট, জমা হলো। ঘাটতির সীমা দুই দশমিক পাঁচ শতাংশ, মানে এক গ্রাম।",
+  lang: "hi" as const,
+  text: "ऑर्डर चौदह। चालीस दशमलव शून्य शून्य शून्य ग्राम सोना, बाईस कैरेट, जारी हुआ। घटत सीमा दो दशमलव पाँच प्रतिशत, यानी एक ग्राम।",
+  hi: "ऑर्डर चौदह। चालीस दशमलव शून्य शून्य शून्य ग्राम सोना, बाईस कैरेट, जारी हुआ। घटत सीमा दो दशमलव पाँच प्रतिशत, यानी एक ग्राम।",
+  kn: "ಆರ್ಡರ್ 14. 40.000 ಗ್ರಾಂ 22 ಕ್ಯಾರೆಟ್ ಚಿನ್ನ ನೀಡಲಾಗಿದೆ. ವೇಸ್ಟೇಜ್ ಮಿತಿ 2.5 ಪ್ರತಿಶತ, ಅಂದರೆ 1.000 ಗ್ರಾಂ.",
   en: "Order 14. 40.000 grams of gold, 22 carat, received. Wastage limit 2.5 percent, that is 1 gram.",
-  audio: "S03_readback_bn.mp3",
+  audio: "S03_readback_hi.mp3",
 };
 
 export const S04_VOICE_NOTE = {
-  lang: "bn" as const,
+  lang: "hi" as const,
   transcript:
-    "চোদ্দো নম্বর অর্ডার জমা দিলাম। বালা আটত্রিশ দশমিক এক দুই শূন্য গ্রাম, স্ক্র্যাপ শূন্য দশমিক পাঁচ। ঝালাইয়ের জোড় ফেটে গেছিল, আবার করেছি।",
+    "चौदह नंबर ऑर्डर जमा कर दिया। चूड़ियाँ अड़तीस दशमलव एक दो शून्य ग्राम, स्क्रैप शून्य दशमलव पाँच। टांका चटक गया था, फिर से बनाया है।",
+  hi: "चौदह नंबर ऑर्डर जमा कर दिया। चूड़ियाँ अड़तीस दशमलव एक दो शून्य ग्राम, स्क्रैप शून्य दशमलव पाँच। टांका चटक गया था, फिर से बनाया है।",
+  kn: "ಆರ್ಡರ್ ನಂಬರ್ 14 ಮರಳಿಸಿದ್ದೇನೆ. ಬಳೆಗಳು 38.120 ಗ್ರಾಂ, ಸ್ಕ್ರ್ಯಾಪ್ 0.5 ಗ್ರಾಂ. ಬೆಸುಗೆ ಜಾಯಿಂಟ್ ಬಿರುಕು ಬಿಟ್ಟಿತ್ತು, ಮತ್ತೆ ಸರಿಪಡಿಸಿದ್ದೇನೆ.",
   en: "Handing in order number 14. Bangles 38.120 grams, scrap 0.5. The solder joint cracked, I redid it.",
-  audio: "S04_return_note_bn.webm",
+  audio: "S04_return_note_hi.webm",
 };
 
 export const S06_FLAG_READBACK = {
-  text: "অর্ডার চোদ্দো: ঠিক করা আড়াই শতাংশের চেয়ে শূন্য দশমিক তিন আট শূন্য গ্রাম বেশি ঘাটতি।",
+  text: "ऑर्डर चौदह: तय ढाई प्रतिशत सीमा से शून्य दशमलव तीन आठ शून्य ग्राम अधिक घटत है।",
+  hi: "ऑर्डर चौदह: तय ढाई प्रतिशत सीमा से शून्य दशमलव तीन आठ शून्य ग्राम अधिक घटत है।",
+  kn: "ಆರ್ಡರ್ 14: ಒಪ್ಪಿದ 2.5% ಮಿತಿಗಿಂತ 0.380 ಗ್ರಾಂ ಹೆಚ್ಚು ವೇಸ್ಟೇಜ್ ಆಗಿದೆ.",
   en: "Order 14: 0.380 g more wastage than the agreed 2.5%.",
 };
 
 export const S06_VOICE_NOTE = {
-  lang: "bn" as const,
+  lang: "hi" as const,
   transcript:
-    "ঝালাইয়ের জোড় ফেটে গেছিল, পুরো জোড় আবার করতে হয়েছে। ওতে সোনা গেছে, আমি পুরোটা দেব না।",
+    "टांका चटक गया था, पूरा जोड़ दोबारा करना पड़ा। उसमें सोना गया, मैं पूरा नहीं भरूँगा।",
+  hi: "टांका चटक गया था, पूरा जोड़ दोबारा करना पड़ा। उसमें सोना गया, मैं पूरा नहीं भरूँगा।",
+  kn: "ಬೆಸುಗೆ ಜಾಯಿಂಟ್ ಬಿರುಕು ಬಿಟ್ಟಿತ್ತು, ಪೂರ್ತಿ ಜಾಯಿಂಟ್ ಮತ್ತೆ ಮಾಡಬೇಕಾಯಿತು. ಅದರಲ್ಲಿ ಚಿನ್ನ ಹೋಗಿದೆ, ನಾನು ಪೂರ್ತಿ ಕೊಡುವುದಿಲ್ಲ.",
   en: "The solder joint cracked, I had to redo the whole joint. Gold went in that, I won't pay all of it.",
-  audio: "S06_dispute_bn.webm",
+  audio: "S06_dispute_hi.webm",
 };
 
 export const S07_PROPOSAL = {
-  text: "সুরেশ প্রস্তাব দিয়েছেন: শূন্য দশমিক এক তিন শূন্য গ্রাম মেরামতের ঘাটতি হিসেবে মানা হবে। বাকি শূন্য দশমিক দুই পাঁচ শূন্য গ্রাম আপনার খাতায় থাকবে।",
+  text: "सुरेश का प्रस्ताव: शून्य दशमलव एक तीन शून्य ग्राम मरम्मत घटत मानी जाएगी। बाकी शून्य दशमलव दो पाँच शून्य ग्राम आपके खाते में रहेगा।",
+  hi: "सुरेश का प्रस्ताव: शून्य दशमलव एक तीन शून्य ग्राम मरम्मत घटत मानी जाएगी। बाकी शून्य दशमलव दो पाँच शून्य ग्राम आपके खाते में रहेगा।",
+  kn: "ಸುರೇಶ್ ಅವರ ಪ್ರಸ್ತಾಪ: 0.130 ಗ್ರಾಂ ರಿವರ್ಕ್ ವೇಸ್ಟೇಜ್ ಎಂದು ಒಪ್ಪಲಾಗಿದೆ. ಉಳಿದ 0.250 ಗ್ರಾಂ ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.",
   en: "Suresh proposes: 0.130 g accepted as rework wastage. The remaining 0.250 g stays on your account.",
 };
 

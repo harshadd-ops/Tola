@@ -85,12 +85,12 @@ export function HeroDevices() {
   return (
     <div
       ref={hostRef}
-      className="mx-auto flex w-full max-w-[630px] flex-col items-center gap-8 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-7"
+      className="mx-auto flex w-full max-w-[630px] flex-col items-center gap-8 md:grid md:grid-cols-[minmax(296px,318px)_auto] md:items-center md:justify-center md:gap-7 xl:justify-end"
       data-testid="hero-interactive-showcase"
     >
       {/* Left: Clickable 3-card sovereign deck */}
       <m.div
-        className="flex w-full justify-center sm:justify-end"
+        className="flex w-full justify-center md:justify-end"
         initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={spring.gentle}

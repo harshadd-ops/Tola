@@ -2,23 +2,32 @@ import React from "react";
 import { VaultPhoneFrame } from "@/components/ui/VaultPhoneFrame";
 
 /**
- * Rafiq's phone on stage: true 390:844 Titanium Vault shell.
+ * Rafiq's phone on stage: roomy modern flagship OLED shell with fixed header & bottom nav viewport.
  */
 export function PhoneFrame({
   time,
   children,
   caption = "Simulated phone",
-  height = "min(660px, max(540px, calc(100dvh - 220px)))",
+  height = "min(740px, max(620px, calc(100dvh - 160px)))",
+  width = "min(100%, 368px)",
   highlighted = false,
 }: {
   time: string;
   children: React.ReactNode;
   caption?: string;
   height?: string;
+  width?: string;
   highlighted?: boolean;
 }) {
   return (
-    <VaultPhoneFrame time={time} caption={caption} height={height} highlighted={highlighted}>
+    <VaultPhoneFrame
+      time={time}
+      caption={caption}
+      height={height}
+      width={width}
+      scrollScreen={false}
+      highlighted={highlighted}
+    >
       {children}
     </VaultPhoneFrame>
   );
