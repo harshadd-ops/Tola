@@ -17,7 +17,7 @@ const VARIANT_CLASSES: Record<VelvetCardVariant, string> = {
   raised:
     "bg-[var(--card-2)] border border-[var(--hairline-strong)] shadow-[inset_0_1px_0_var(--top-edge-catch)]",
   glass: "velvet-glass",
-  gold: "bg-[var(--card)] border border-[var(--gold-hairline)] shadow-[inset_0_1px_0_rgba(232,192,90,0.16)]",
+  gold: "bg-[var(--card-2)] border border-[var(--hairline-strong)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
   grid: "bg-[var(--card)] vault-grid border border-[var(--hairline-strong)] shadow-[inset_0_1px_0_var(--top-edge-catch)]",
 };
 
@@ -29,7 +29,7 @@ const PADDING_CLASSES: Record<VelvetCardPadding, string> = {
 };
 
 /**
- * Soft 24px Velvet container surface paired against 0px NeoPOP action blocks.
+ * Clean 12px CRED-style architectural container with neutral 1px hairlines (zero colored box borders).
  */
 export function VelvetCard({
   variant = "default",
@@ -42,7 +42,7 @@ export function VelvetCard({
   return (
     <Tag
       className={cn(
-        "relative rounded-[24px] text-[var(--fg)] transition-[border-color,box-shadow] duration-200",
+        "relative rounded-[12px] text-[var(--fg)] transition-[border-color,background-color] duration-200",
         VARIANT_CLASSES[variant],
         PADDING_CLASSES[padding],
         className,

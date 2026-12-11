@@ -671,9 +671,9 @@ private fun KarigarPane(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF000000), RoundedCornerShape(16.dp))
-                        .border(1.dp, colors.tolaGoldBorder.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF000000), RoundedCornerShape(10.dp))
+                        .border(1.dp, colors.hairlineStrong, RoundedCornerShape(10.dp))
                         .padding(horizontal = 16.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -740,9 +740,9 @@ private fun KarigarPane(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(colors.card2, RoundedCornerShape(14.dp))
-                                .border(1.dp, colors.tolaGoldBorder.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.card2, RoundedCornerShape(10.dp))
+                                .border(1.dp, colors.hairlineStrong, RoundedCornerShape(10.dp))
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -959,9 +959,9 @@ private fun KarigarPane(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(colors.card2, RoundedCornerShape(14.dp))
-                                .border(1.dp, colors.tolaGoldBorder.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.card2, RoundedCornerShape(10.dp))
+                                .border(1.dp, colors.hairlineStrong, RoundedCornerShape(10.dp))
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {

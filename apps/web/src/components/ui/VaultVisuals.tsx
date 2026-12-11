@@ -1,4 +1,9 @@
-import React from "react";
+"use client";
+
+import React, { useRef, useState } from "react";
+import { CheckCheck, FileCheck2, QrCode } from "lucide-react";
+import { m, useReducedMotion } from "motion/react";
+import { spring } from "@/lib/springs";
 import { cn } from "@/lib/utils";
 
 export interface BullionAssayCardStackProps {
@@ -7,303 +12,336 @@ export interface BullionAssayCardStackProps {
   finenessLabel?: string;
   challanSerial?: string;
   passportTotal?: string;
+  confirmed?: boolean;
+  activeCard?: number;
+  onSelectCard?: (index: number) => void;
+}
+
+interface DeckCard {
+  id: string;
+  tag: string;
+  title: string;
+  subtitle: string;
+  serialLine: string;
+  footerLeft: string;
+  footerRight: string;
+  accentDot: string;
+  surfaceClass: string;
+  chipTone: "gold" | "platinum" | "titanium";
+}
+
+function EmvAssayChip({ tone }: { tone: "gold" | "platinum" | "titanium" }) {
+  const stroke = tone === "gold" ? "#e8c776" : tone === "platinum" ? "#d4d4dc" : "#b8bcc4";
+  const fill =
+    tone === "gold"
+      ? "rgba(232,199,118,0.16)"
+      : tone === "platinum"
+        ? "rgba(212,212,220,0.12)"
+        : "rgba(184,188,196,0.12)";
+
+  return (
+    <svg width="40" height="28" viewBox="0 0 44 32" fill="none" aria-hidden="true" className="shrink-0">
+      <rect x="0.75" y="0.75" width="42.5" height="30.5" rx="4.5" fill={fill} stroke={stroke} strokeOpacity="0.55" strokeWidth="1" />
+      <path d="M14 1v30M30 1v30M1 11h13M30 11h13M1 21h13M30 21h13M14 16h16" stroke={stroke} strokeOpacity="0.45" strokeWidth="0.9" />
+      <rect x="17" y="11" width="10" height="10" rx="2" stroke={stroke} strokeOpacity="0.65" strokeWidth="0.9" />
+    </svg>
+  );
+}
+
+function ContactlessWaveIcon({ color = "#b8b8c0" }: { color?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="shrink-0">
+      <path d="M5.5 13.5a5 5 0 0 0 0-7" stroke={color} strokeOpacity="0.45" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M8.8 15.2a8 8 0 0 0 0-10.4" stroke={color} strokeOpacity="0.68" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M12.2 17a11 11 0 0 0 0-14" stroke={color} strokeOpacity="0.92" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CardGuillochePattern({ id }: { id: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 340 214"
+      fill="none"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.14]"
+      preserveAspectRatio="none"
+    >
+      <path
+        d={
+          id === "assay"
+            ? "M-20 156 C 65 98, 175 198, 360 112 M-20 176 C 85 118, 195 212, 360 132 M-20 196 C 105 138, 215 224, 360 152"
+            : id === "rule55"
+              ? "M-10 42 Q 160 120 355 24 M-10 64 Q 165 142 355 46 M-10 86 Q 170 164 355 68"
+              : "M-20 130 Q 110 56 210 126 T 360 98 M-20 152 Q 110 78 210 148 T 360 120"
+        }
+        stroke="#ffffff"
+        strokeOpacity="0.55"
+        strokeWidth="0.75"
+      />
+    </svg>
+  );
 }
 
 /**
- * Bespoke pure-SVG 3-card fanned sovereign bullion stack:
- *   - Left fanned card: CGST Rule 55 Safe-Transit Pass (`R55-0014`)
- *   - Right fanned card: Karigar Work Passport (`194.000 g VERIFIED`)
- *   - Front hero card: Brushed Obsidian-Gold 24K Assay Card (`916 HALLMARK · 40.000 g · ED25519 SEALED`)
+ * Interactive 3-card CRED-style Obsidian & Titanium Deck (ISO 1.586:1 ratio, 10px architectural radius).
  */
 export function BullionAssayCardStack({
   className,
   weightLabel = "40.000 g",
-  finenessLabel = "916 HALLMARK",
+  finenessLabel = "916 Hallmark",
   challanSerial = "R55-0014",
-  passportTotal = "194.000 g VERIFIED",
+  passportTotal = "194.000 g",
+  confirmed = true,
+  activeCard: controlledActive,
+  onSelectCard,
 }: BullionAssayCardStackProps) {
+  const reduced = useReducedMotion();
+  const [internalActive, setInternalActive] = useState(0);
+  const active = controlledActive ?? internalActive;
+  const frontWrapperRef = useRef<HTMLDivElement>(null);
+  const sheenRef = useRef<HTMLSpanElement>(null);
+
+  const select = (idx: number) => {
+    setInternalActive(idx);
+    onSelectCard?.(idx);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType === "touch" || !frontWrapperRef.current) return;
+    const rect = frontWrapperRef.current.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    frontWrapperRef.current.style.transform = `perspective(900px) rotateX(${(-ny * 5).toFixed(2)}deg) rotateY(${(nx * 6).toFixed(2)}deg)`;
+    if (sheenRef.current) {
+      sheenRef.current.style.opacity = "1";
+      sheenRef.current.style.transform = `translate3d(${(nx * 28).toFixed(1)}px, ${(ny * 18).toFixed(1)}px, 0)`;
+    }
+  };
+
+  const handlePointerLeave = () => {
+    if (frontWrapperRef.current) {
+      frontWrapperRef.current.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg)";
+    }
+    if (sheenRef.current) {
+      sheenRef.current.style.opacity = "0";
+      sheenRef.current.style.transform = "translate3d(0, 0, 0)";
+    }
+  };
+
+  const cards: readonly DeckCard[] = [
+    {
+      id: "assay",
+      tag: finenessLabel,
+      title: weightLabel,
+      subtitle: "Scale-locked · 36.640 g fine",
+      serialLine: "ZPLP-1 · 2.5% WASTAGE · ED25519",
+      footerLeft: "Tola Counter Lock",
+      footerRight: confirmed ? "Jeweller + Karigar" : "Awaiting Karigar",
+      accentDot: confirmed ? "#d7ee5c" : "#e8c776",
+      surfaceClass:
+        "bg-[linear-gradient(148deg,#1c1a15_0%,#0c0c0f_52%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
+      chipTone: "gold",
+    },
+    {
+      id: "rule55",
+      tag: "Rule 55 Pass",
+      title: challanSerial,
+      subtitle: "Offline QR safe-transit slip",
+      serialLine: "R55 · 0014 · SHETTY · ₹4,67,876",
+      footerLeft: "Sec 132(1) WIP",
+      footerRight: confirmed ? "Ready for road" : "Issues on co-sign",
+      accentDot: confirmed ? "#d7ee5c" : "#e8c776",
+      surfaceClass:
+        "bg-[linear-gradient(148deg,#191b22_0%,#0b0c10_54%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
+      chipTone: "platinum",
+    },
+    {
+      id: "passport",
+      tag: "Work Passport",
+      title: passportTotal,
+      subtitle: "180-day consented karigar record",
+      serialLine: "WP · 13 / 14 ON-TIME · ZERO SCORE",
+      footerLeft: "Consented proof",
+      footerRight: "Bank verifiable",
+      accentDot: "#d7ee5c",
+      surfaceClass:
+        "bg-[linear-gradient(148deg,#141a15_0%,#0a0c0b_54%,#050507_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]",
+      chipTone: "titanium",
+    },
+  ];
+
   return (
-    <div className={cn("relative w-full max-w-[460px] select-none", className)}>
-      <svg
-        viewBox="0 0 460 310"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        role="img"
-        aria-label={`Tola sovereign assay stack showing ${finenessLabel}, ${weightLabel} sealed, transit pass ${challanSerial}, and work passport ${passportTotal}`}
-        className="h-auto w-full overflow-visible"
+    <div className={cn("flex w-full max-w-[318px] flex-col gap-3.5 select-none", className)}>
+      <div
+        ref={frontWrapperRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        className="relative h-[214px] w-full transition-transform duration-200 ease-out"
+        style={{ transformStyle: "preserve-3d" }}
       >
-        <defs>
-          <linearGradient id="tola-obsidian-card" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#1f1c14" />
-            <stop offset="48%" stopColor="#121212" />
-            <stop offset="100%" stopColor="#0a0a0a" />
-          </linearGradient>
-          <linearGradient id="tola-gold-sheen" x1="0" y1="0" x2="1" y2="0.6">
-            <stop offset="0%" stopColor="#f5d888" />
-            <stop offset="50%" stopColor="#e8c05a" />
-            <stop offset="100%" stopColor="#b58e2a" />
-          </linearGradient>
-          <linearGradient id="tola-card-left" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#1c1c1c" />
-            <stop offset="100%" stopColor="#0e0e0e" />
-          </linearGradient>
-          <linearGradient id="tola-card-right" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#171f10" />
-            <stop offset="100%" stopColor="#0d110a" />
-          </linearGradient>
-          <pattern id="tola-assay-grid" width="16" height="16" patternUnits="userSpaceOnUse">
-            <path
-              d="M 16 0 L 0 0 0 16"
-              fill="none"
-              stroke="#e8c05a"
-              strokeOpacity="0.08"
-              strokeWidth="0.75"
-            />
-          </pattern>
-        </defs>
+        {cards.map((card, idx) => {
+          const offset = (idx - active + cards.length) % cards.length;
+          const isFront = offset === 0;
+          const y = offset === 0 ? 14 : offset === 1 ? 7 : 0;
+          const scale = offset === 0 ? 1 : offset === 1 ? 0.96 : 0.92;
+          const rotate = offset === 0 ? 0 : offset === 1 ? -1.2 : 1.4;
+          const zIndex = offset === 0 ? 30 : offset === 1 ? 20 : 10;
+          const opacity = offset === 0 ? 1 : offset === 1 ? 0.85 : 0.65;
 
-        {/* Left Fanned Card — CGST Rule 55 Safe-Transit Pass */}
-        <g transform="translate(22 52) rotate(-8 130 90)">
-          <rect
-            x="0"
-            y="0"
-            width="248"
-            height="156"
-            rx="18"
-            fill="url(#tola-card-left)"
-            stroke="#3d3d3d"
-            strokeWidth="1.2"
-          />
-          <rect x="16" y="18" width="76" height="18" fill="rgba(232,192,90,0.14)" stroke="#b58e2a" strokeWidth="0.8" />
-          <text
-            x="24"
-            y="30"
-            fill="#e8c05a"
-            fontSize="8.5"
-            fontWeight="700"
-            letterSpacing="1.4"
-            fontFamily="var(--font-mono)"
-          >
-            RULE 55 PASS
-          </text>
-          <text
-            x="16"
-            y="64"
-            fill="#ffffff"
-            fontSize="16"
-            fontWeight="700"
-            fontFamily="var(--font-mono)"
-          >
-            {challanSerial}
-          </text>
-          <text
-            x="16"
-            y="84"
-            fill="#9e9e9e"
-            fontSize="9.5"
-            fontFamily="var(--font-sans)"
-          >
-            OFFLINE QR SAFE-TRANSIT
-          </text>
-          {/* Micro QR glyph */}
-          <g transform="translate(184 20)" fill="#e8c05a" fillOpacity="0.85">
-            <rect x="0" y="0" width="14" height="14" fill="none" stroke="#e8c05a" strokeWidth="2" />
-            <rect x="4" y="4" width="6" height="6" />
-            <rect x="26" y="0" width="14" height="14" fill="none" stroke="#e8c05a" strokeWidth="2" />
-            <rect x="30" y="4" width="6" height="6" />
-            <rect x="0" y="26" width="14" height="14" fill="none" stroke="#e8c05a" strokeWidth="2" />
-            <rect x="4" y="30" width="6" height="6" />
-            <rect x="19" y="19" width="5" height="5" />
-            <rect x="27" y="24" width="6" height="6" />
-            <rect x="35" y="32" width="5" height="8" />
-          </g>
-        </g>
+          const cardBody = (
+            <>
+              <CardGuillochePattern id={card.id} />
 
-        {/* Right Fanned Card — Karigar Work Passport */}
-        <g transform="translate(186 58) rotate(8 130 90)">
-          <rect
-            x="0"
-            y="0"
-            width="248"
-            height="156"
-            rx="18"
-            fill="url(#tola-card-right)"
-            stroke="rgba(229,254,64,0.34)"
-            strokeWidth="1.2"
-          />
-          <rect x="16" y="18" width="106" height="18" fill="rgba(229,254,64,0.12)" stroke="#9fb21f" strokeWidth="0.8" />
-          <text
-            x="24"
-            y="30"
-            fill="#e5fe40"
-            fontSize="8.5"
-            fontWeight="700"
-            letterSpacing="1.3"
-            fontFamily="var(--font-mono)"
-          >
-            WORK PASSPORT
-          </text>
-          <text
-            x="16"
-            y="66"
-            fill="#ffffff"
-            fontSize="14.5"
-            fontWeight="700"
-            fontFamily="var(--font-mono)"
-          >
-            {passportTotal}
-          </text>
-          <text
-            x="16"
-            y="86"
-            fill="#c7c7c7"
-            fontSize="9.5"
-            fontFamily="var(--font-sans)"
-          >
-            180-DAY CONSENTED LEDGER
-          </text>
-          <line x1="16" y1="118" x2="232" y2="118" stroke="rgba(229,254,64,0.18)" strokeWidth="1" />
-          <text
-            x="16"
-            y="138"
-            fill="#e5fe40"
-            fontSize="9"
-            fontWeight="700"
-            letterSpacing="1.2"
-            fontFamily="var(--font-mono)"
-          >
-            98% ON-TIME · ZERO CREDIT SCORE
-          </text>
-        </g>
+              {isFront ? (
+                <span
+                  ref={sheenRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-10 opacity-0 transition-opacity duration-200"
+                  style={{
+                    background:
+                      "radial-gradient(240px circle at 50% 35%, rgba(255,255,255,0.10), transparent 65%)",
+                  }}
+                />
+              ) : null}
 
-        {/* Front Hero Card — Brushed Obsidian-Gold 24K Assay Card */}
-        <g transform="translate(76 92)">
-          <rect
-            x="5"
-            y="5"
-            width="308"
-            height="194"
-            rx="22"
-            fill="#000000"
-            fillOpacity="0.65"
-          />
-          <rect
-            x="0"
-            y="0"
-            width="308"
-            height="194"
-            rx="22"
-            fill="url(#tola-obsidian-card)"
-            stroke="url(#tola-gold-sheen)"
-            strokeWidth="1.4"
-          />
-          <rect x="1" y="1" width="306" height="192" rx="21" fill="url(#tola-assay-grid)" />
+              {/* Top row */}
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] font-medium tracking-[0.04em] text-[#d4d4dc]">
+                  {card.tag}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] font-medium text-[#f4f4f6]">
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: card.accentDot }}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {idx === 0
+                      ? confirmed
+                        ? "Dual-signed"
+                        : "1 of 2 signed"
+                      : idx === 1
+                        ? confirmed
+                          ? "Active QR"
+                          : "Pending sign"
+                        : "Verified"}
+                  </span>
+                </span>
+              </div>
 
-          {/* Top hallmark row */}
-          <text
-            x="22"
-            y="31"
-            fill="#e8c05a"
-            fontSize="10"
-            fontWeight="700"
-            letterSpacing="2"
-            fontFamily="var(--font-mono)"
-          >
-            {finenessLabel}
-          </text>
+              {/* Middle */}
+              <div className="relative z-10 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <EmvAssayChip tone={card.chipTone} />
+                    <ContactlessWaveIcon />
+                  </div>
+                  <span className="text-white/55" aria-hidden="true">
+                    {idx === 1 ? (
+                      <QrCode className="size-5" strokeWidth={1.5} />
+                    ) : idx === 2 ? (
+                      <FileCheck2 className="size-5" strokeWidth={1.5} />
+                    ) : (
+                      <CheckCheck className="size-5" strokeWidth={1.5} />
+                    )}
+                  </span>
+                </div>
 
-          {/* Sealed paccha badge */}
-          <rect
-            x="194"
-            y="16"
-            width="92"
-            height="22"
-            rx="11"
-            fill="rgba(229,254,64,0.12)"
-            stroke="#9fb21f"
-            strokeWidth="0.9"
-          />
-          <circle cx="206" cy="27" r="3" fill="#e5fe40" />
-          <text
-            x="215"
-            y="30.5"
-            fill="#e5fe40"
-            fontSize="8.5"
-            fontWeight="700"
-            letterSpacing="1.1"
-            fontFamily="var(--font-mono)"
-          >
-            ED25519 SEAL
-          </text>
+                <div>
+                  <p className="num font-mono text-[23px] leading-none font-bold tracking-[-0.02em] text-white">
+                    {card.title}
+                  </p>
+                  <p className="mt-1 text-[12px] leading-snug text-[#b8b8c0]">{card.subtitle}</p>
+                </div>
+              </div>
 
-          {/* Bullion EMV assay chip */}
-          <g transform="translate(22 52)">
-            <rect
-              x="0"
-              y="0"
-              width="38"
-              height="28"
-              rx="5"
-              fill="url(#tola-gold-sheen)"
-              fillOpacity="0.24"
-              stroke="#e8c05a"
-              strokeWidth="1"
-            />
-            <line x1="13" y1="0" x2="13" y2="28" stroke="#e8c05a" strokeOpacity="0.65" strokeWidth="0.8" />
-            <line x1="25" y1="0" x2="25" y2="28" stroke="#e8c05a" strokeOpacity="0.65" strokeWidth="0.8" />
-            <line x1="0" y1="14" x2="38" y2="14" stroke="#e8c05a" strokeOpacity="0.65" strokeWidth="0.8" />
-          </g>
+              {/* Bottom ledger serial & status */}
+              <div className="relative z-10 flex flex-col gap-1 border-t border-white/10 pt-2">
+                <p className="num truncate font-mono text-[11px] tracking-[0.04em] text-[#84848e]">
+                  {card.serialLine}
+                </p>
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span className="text-[#b8b8c0]">{card.footerLeft}</span>
+                  <span className="font-semibold text-white">{card.footerRight}</span>
+                </div>
+              </div>
+            </>
+          );
 
-          {/* Hero scale weight */}
-          <text
-            x="22"
-            y="124"
-            fill="#ffffff"
-            fontSize="32"
-            fontWeight="800"
-            letterSpacing="-0.8"
-            fontFamily="var(--font-mono)"
-          >
-            {weightLabel}
-          </text>
-          <text
-            x="22"
-            y="144"
-            fill="#c7c7c7"
-            fontSize="10.5"
-            letterSpacing="0.8"
-            fontFamily="var(--font-mono)"
-          >
-            ZPLP-1 ZERO-PAN LOCK · 36.640 g FINE
-          </text>
+          const sharedClassName = cn(
+            "group absolute inset-x-0 top-0 flex aspect-[1.586/1] w-full flex-col justify-between overflow-hidden rounded-[10px] border border-white/[0.12] p-4 text-left text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+            card.surfaceClass,
+          );
 
-          {/* Bottom dual-signature bar */}
-          <line x1="22" y1="160" x2="286" y2="160" stroke="rgba(255,255,255,0.10)" strokeWidth="1" />
-          <text
-            x="22"
-            y="179"
-            fill="#e8c05a"
-            fontSize="9"
-            fontWeight="700"
-            letterSpacing="1.4"
-            fontFamily="var(--font-mono)"
-          >
-            TOLA LEDGER
-          </text>
-          <text
-            x="286"
-            y="179"
-            textAnchor="end"
-            fill="#e5fe40"
-            fontSize="9"
-            fontWeight="700"
-            letterSpacing="1.1"
-            fontFamily="var(--font-mono)"
-          >
-            ✓ JEWELLER · ✓ KARIGAR
-          </text>
-        </g>
-      </svg>
+          if (!isFront) {
+            return (
+              <m.div
+                key={card.id}
+                aria-hidden="true"
+                className={sharedClassName}
+                style={{ zIndex, transformOrigin: "center bottom" }}
+                initial={false}
+                animate={reduced ? { opacity: 0.9 } : { y, scale, rotate, opacity }}
+                transition={spring.default}
+              >
+                {cardBody}
+              </m.div>
+            );
+          }
+
+          return (
+            <m.button
+              key={card.id}
+              type="button"
+              onClick={() => select((idx + 1) % cards.length)}
+              aria-label={`Inspect ${card.tag}: ${card.title}. Click to cycle cards.`}
+              className={sharedClassName}
+              style={{ zIndex, transformOrigin: "center bottom" }}
+              initial={false}
+              animate={reduced ? { opacity: 1 } : { y, scale, rotate, opacity: 1 }}
+              whileTap={reduced ? undefined : { scale: 0.985 }}
+              transition={spring.default}
+            >
+              {cardBody}
+            </m.button>
+          );
+        })}
+      </div>
+
+      {/* Unified segmented card selector bar */}
+      <div
+        className="grid grid-cols-3 gap-1.5 rounded-[10px] border border-[var(--hairline)] bg-[var(--card)] p-1.5"
+        role="tablist"
+        aria-label="Inspect Tola counter cards"
+      >
+        {(
+          [
+            { idx: 0, label: "Gold Lock" },
+            { idx: 1, label: "Rule 55 QR" },
+            { idx: 2, label: "Passport" },
+          ] as const
+        ).map((tab) => {
+          const isSelected = active === tab.idx;
+          return (
+            <button
+              key={tab.idx}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => select(tab.idx)}
+              className={cn(
+                "neopop-press min-h-[44px] rounded-[7px] px-2 font-mono text-[11.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                isSelected
+                  ? "bg-[var(--card-3)] text-[var(--fg)]"
+                  : "bg-transparent text-[var(--ink-3)] hover:text-[var(--fg)]",
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -314,9 +352,6 @@ export interface TolaHallmarkSealProps {
   className?: string;
 }
 
-/**
- * Geometric stamped gold hallmark SVG emblem for trust anchors and sealed states.
- */
 export function TolaHallmarkSeal({
   size = 48,
   label = "Tola cryptographic hallmark seal",
@@ -333,32 +368,32 @@ export function TolaHallmarkSeal({
       aria-label={label}
       className={cn("shrink-0", className)}
     >
-      <rect x="2" y="2" width="60" height="60" rx="14" fill="#121212" stroke="#e8c05a" strokeWidth="1.5" />
-      <rect x="7" y="7" width="50" height="50" rx="10" stroke="#e8c05a" strokeOpacity="0.32" strokeDasharray="3 3" />
-      <path d="M32 14v8" stroke="#e8c05a" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M16 22h32" stroke="#e8c05a" strokeWidth="2.2" strokeLinecap="round" />
+      <rect x="2" y="2" width="60" height="60" rx="10" fill="#0a0a0c" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
+      <rect x="7" y="7" width="50" height="50" rx="7" stroke="#e8c776" strokeOpacity="0.28" strokeDasharray="3 3" />
+      <path d="M32 14v8" stroke="#e8c776" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M16 22h32" stroke="#e8c776" strokeWidth="2.2" strokeLinecap="round" />
       <path
         d="M21 22l-4.5 11.5M21 22l4.5 11.5M43 22l-4.5 11.5M43 22l4.5 11.5"
-        stroke="#e8c05a"
+        stroke="#e8c776"
         strokeOpacity="0.65"
         strokeWidth="1.6"
         strokeLinecap="round"
       />
       <path
         d="M15.5 39.5l3.5 3.5 6.5-7.2"
-        stroke="#e5fe40"
+        stroke="#d7ee5c"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M38.5 39.5l3.5 3.5 6.5-7.2"
-        stroke="#e5fe40"
+        stroke="#d7ee5c"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M24 50h16" stroke="#e8c05a" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M24 50h16" stroke="#e8c776" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }

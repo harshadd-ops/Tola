@@ -22,10 +22,10 @@ export function PhoneCaption({ step }: { step: StoryStepDef }) {
   return (
     <p
       data-testid="stage-phone-caption"
-      className="mt-3 max-w-[390px] border-l-2 border-[var(--tola-gold-border)] pl-3 text-[12.5px] leading-relaxed text-[var(--fg-2)]"
+      className="mt-3 max-w-[330px] border-l border-[var(--hairline-strong)] pl-3 text-[12.5px] leading-relaxed text-[var(--fg-2)]"
     >
-      <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--ink-3)] uppercase">
-        In English ·{" "}
+      <span className="font-mono text-[11px] font-medium text-[var(--ink-3)]">
+        In English:{" "}
       </span>
       {PHONE_CAPTION[step.id]}
     </p>

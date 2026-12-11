@@ -234,32 +234,32 @@ export function Stage() {
           <button
             type="button"
             onClick={() => scrollToPov("console")}
-            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[14px] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[10px] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
               !isPhoneTurn
-                ? "border-[var(--tola-gold-border)] bg-[var(--gold-bg)] text-[var(--tola-gold-ink)]"
-                : "border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg-2)]"
+                ? "border-[var(--fg)]/35 bg-[var(--card-2)] text-[var(--fg)]"
+                : "border-[var(--hairline)] bg-[var(--card)] text-[var(--fg-2)]"
             }`}
           >
             <span className="flex min-w-0 items-center gap-1.5 truncate">
               <LeftIcon className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="truncate">{step.id === "S11" ? "Bank View" : "Shop Owner"}</span>
             </span>
-            {!isPhoneTurn ? <span className="shrink-0 font-mono text-[10px] uppercase">ACTIVE</span> : null}
+            {!isPhoneTurn ? <span className="shrink-0 font-mono text-[10px] text-[var(--tola-gold-ink)] uppercase">ACTIVE</span> : null}
           </button>
           <button
             type="button"
             onClick={() => scrollToPov("phone")}
-            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[14px] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[10px] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
               isPhoneTurn
-                ? "border-[var(--paccha-border)] bg-[var(--vault-bg)] text-[var(--paccha-text)]"
-                : "border-[var(--hairline-strong)] bg-[var(--card-2)] text-[var(--fg-2)]"
+                ? "border-[var(--fg)]/35 bg-[var(--card-2)] text-[var(--fg)]"
+                : "border-[var(--hairline)] bg-[var(--card)] text-[var(--fg-2)]"
             }`}
           >
             <span className="flex min-w-0 items-center gap-1.5 truncate">
               <Smartphone className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="truncate">Karigar Phone</span>
             </span>
-            {isPhoneTurn ? <span className="shrink-0 font-mono text-[10px] uppercase">TURN</span> : null}
+            {isPhoneTurn ? <span className="shrink-0 font-mono text-[10px] text-[var(--paccha-text)] uppercase">TURN</span> : null}
           </button>
         </div>
 
@@ -271,27 +271,25 @@ export function Stage() {
             style={{ opacity: isPhoneTurn ? 0.84 : 1 }}
             data-testid="stage-console"
           >
-            {/* Unmistakable Shop Owner Perspective Banner */}
+            {/* Shop Owner Perspective Banner (Clean CRED neutral hairline, zero colored borders/fills) */}
             <div
               data-testid="stage-console-pov"
-              className={`mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[16px] border px-3.5 py-2.5 transition-colors ${
+              className={`mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 transition-colors ${
                 !isPhoneTurn
-                  ? "border-[var(--tola-gold-border)] bg-[var(--gold-bg)]"
-                  : "border-[var(--hairline-strong)] bg-[var(--card-2)]"
+                  ? "border-[var(--hairline-strong)] bg-[var(--card-2)]"
+                  : "border-[var(--hairline)] bg-[var(--card)]"
               }`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
-                  className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${
-                    !isPhoneTurn
-                      ? "border-[var(--tola-gold-border)] bg-[var(--card)] text-[var(--tola-gold-ink)]"
-                      : "border-[var(--hairline)] bg-[var(--card)] text-[var(--ink-3)]"
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--hairline)] bg-[var(--card)] ${
+                    !isPhoneTurn ? "text-[var(--tola-gold-ink)]" : "text-[var(--ink-3)]"
                   }`}
                 >
                   <LeftIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-mono text-[10.5px] font-bold tracking-[0.12em] text-[var(--fg)] uppercase">
+                  <p className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[var(--fg)] uppercase">
                     {leftPov.role}
                   </p>
                   <p className="truncate text-xs text-[var(--fg-2)]">{leftPov.person}</p>
@@ -334,27 +332,25 @@ export function Stage() {
             className="flex scroll-mt-20 flex-col items-center gap-3 min-[1180px]:sticky min-[1180px]:top-[72px]"
             data-testid="stage-phone"
           >
-            {/* Unmistakable Karigar Phone Perspective Banner */}
+            {/* Karigar Phone Perspective Banner (Clean CRED neutral hairline, zero colored borders/fills) */}
             <div
               data-testid="stage-phone-pov"
-              className={`flex w-full max-w-[390px] flex-wrap items-center justify-between gap-2 rounded-[16px] border px-3.5 py-2.5 transition-colors ${
+              className={`flex w-full max-w-[330px] flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 transition-colors ${
                 isPhoneTurn
-                  ? "border-[var(--paccha-border)] bg-[var(--vault-bg)]"
-                  : "border-[var(--hairline-strong)] bg-[var(--card-2)]"
+                  ? "border-[var(--hairline-strong)] bg-[var(--card-2)]"
+                  : "border-[var(--hairline)] bg-[var(--card)]"
               }`}
             >
               <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${
-                    isPhoneTurn
-                      ? "border-[var(--paccha-border)] bg-[var(--card)] text-[var(--paccha-text)]"
-                      : "border-[var(--hairline)] bg-[var(--card)] text-[var(--ink-3)]"
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--hairline)] bg-[var(--card)] ${
+                    isPhoneTurn ? "text-[var(--paccha-text)]" : "text-[var(--ink-3)]"
                   }`}
                 >
                   <Smartphone className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-mono text-[10.5px] font-bold tracking-[0.12em] text-[var(--fg)] uppercase">
+                  <p className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[var(--fg)] uppercase">
                     KARIGAR&apos;S PHONE
                   </p>
                   <p className="truncate text-xs text-[var(--fg-2)]">Rafiq · Free Passbook (Bengali)</p>
@@ -365,13 +361,10 @@ export function Stage() {
               </StatusPill>
             </div>
 
-            <div
-              className={`w-full max-w-[390px] rounded-[56px] transition-shadow duration-300 ${
-                isPhoneTurn ? "ring-2 ring-[var(--paccha-border)] ring-offset-2 ring-offset-[var(--bg)]" : ""
-              }`}
-            >
+            <div className="flex w-fit max-w-full justify-center">
               <PhoneFrame
                 time={step.timeLabel}
+                highlighted={isPhoneTurn}
                 caption="Rafiq's Phone · Free Bengali Gold Passbook (Simulated)"
               >
                 {state && ready ? <KarigarPhone /> : null}

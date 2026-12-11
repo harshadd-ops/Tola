@@ -55,6 +55,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 .agents/
+.cursor/
 **/.hypothesis/
 
 # Local pitch-deck generation scratch (canonical assets live in docs/assets/ and docs/00-overview/)

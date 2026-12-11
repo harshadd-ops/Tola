@@ -17,19 +17,19 @@ const LOCALE_OPTIONS: ReadonlyArray<{ code: Locale; label: string; englishName: 
 ];
 
 const PRIMARY_LINKS = [
-  { href: "/stage", label: "stage", match: "/stage" },
-  { href: "/jeweller", label: "jeweller", match: "/jeweller" },
-  { href: "/karigar", label: "karigar", match: "/karigar" },
-  { href: "/ledger", label: "ledger", match: "/ledger" },
+  { href: "/stage", label: "Stage", match: "/stage" },
+  { href: "/jeweller", label: "Jeweller", match: "/jeweller" },
+  { href: "/karigar", label: "Karigar", match: "/karigar" },
+  { href: "/ledger", label: "Ledger", match: "/ledger" },
 ] as const;
 
 const FOOTER_LINKS = [
-  { href: "/stage", label: "stage" },
-  { href: "/jeweller", label: "jeweller" },
-  { href: "/karigar", label: "karigar" },
-  { href: "/ledger", label: "ledger" },
-  { href: "/privacy", label: "privacy (dpdp)" },
-  { href: "/terms", label: "terms and scope" },
+  { href: "/stage", label: "Stage" },
+  { href: "/jeweller", label: "Jeweller" },
+  { href: "/karigar", label: "Karigar" },
+  { href: "/ledger", label: "Ledger" },
+  { href: "/privacy", label: "Privacy (DPDP)" },
+  { href: "/terms", label: "Terms and scope" },
 ] as const;
 
 const FOCUSABLE_SELECTOR =
@@ -85,9 +85,7 @@ export function SiteNav() {
     }
 
     const prevBodyOverflow = document.body.style.overflow;
-    const prevDocOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
 
     const focusTimer = window.requestAnimationFrame(() => {
       const drawer = drawerRef.current;
@@ -134,14 +132,13 @@ export function SiteNav() {
       window.cancelAnimationFrame(focusTimer);
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevDocOverflow;
     };
   }, [menuOpen]);
 
   return (
     <>
       <header className="material-nav safe-top sticky top-0 z-40 border-b border-[var(--hairline)] py-1">
-        <div className="mx-auto flex min-h-[52px] max-w-[1200px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5 md:px-10">
+        <div className="mx-auto flex min-h-[52px] max-w-[1320px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5 md:px-10">
           <NextLink
             href="/"
             aria-label="tola home"
@@ -261,9 +258,9 @@ export function SiteNav() {
               size="sm"
               data-testid="nav-play"
               className="hidden min-h-[44px] sm:inline-flex"
-              iconRight={<ArrowRight className="size-3.5" strokeWidth={2} />}
+              iconRight={<ArrowRight className="size-3.5" strokeWidth={1.75} />}
             >
-              live demo
+              Live demo
             </NeoButton>
             <button
               ref={toggleBtnRef}
@@ -411,33 +408,24 @@ export function SiteNav() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-[var(--hairline)] bg-[var(--pop-black)]">
-      <div className="mx-auto max-w-[1200px] px-5 py-14 md:px-10 md:py-16">
+      <div className="mx-auto max-w-[1320px] px-5 py-14 md:px-10 md:py-16">
         <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
           <div className="min-w-0">
             <NextLink
               href="/"
               aria-label="tola home"
-              className="inline-flex items-center gap-3 no-underline"
+              className="inline-flex items-center gap-3.5 no-underline"
             >
-              <TolaMark size={32} className="shrink-0" />
-              <span
-                className="text-[clamp(2.25rem,4vw,3.25rem)] leading-none font-bold text-[var(--fg)] lowercase"
-                style={{
-                  fontFamily: "var(--font-display)",
-                  letterSpacing: "-0.03em",
-                  fontVariationSettings: '"opsz" 144, "SOFT" 0, "WONK" 0',
-                }}
-              >
-                tola
+              <TolaMark size={34} className="shrink-0" />
+              <span className="font-sans text-[clamp(1.65rem,3vw,2.25rem)] leading-none font-bold tracking-[0.14em] text-[var(--fg)] uppercase">
+                TOLA
               </span>
             </NextLink>
 
-            <div className="mt-5 flex flex-wrap items-center gap-y-2 font-mono text-[12px] text-[var(--ink-3)]">
-              <span>online gold khata</span>
-              <span className="mx-3 h-3 w-px bg-[var(--hairline-strong)]" aria-hidden="true" />
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12px] text-[var(--ink-3)]">
+              <span>Online gold khata</span>
               <span>10-sec scale entry</span>
-              <span className="mx-3 h-3 w-px bg-[var(--hairline-strong)]" aria-hidden="true" />
-              <span>instant rule 55 QR</span>
+              <span>Instant Rule 55 QR</span>
             </div>
           </div>
 

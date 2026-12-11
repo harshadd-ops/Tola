@@ -59,15 +59,15 @@ export function StoryRail() {
           </Tooltip>
 
           <nav aria-label="Story progress" className="hidden min-w-0 flex-1 items-center gap-3 sm:flex">
-            <ol className="flex flex-1 items-center gap-2.5">
+            <ol className="flex flex-1 items-end gap-2.5">
               {CHAPTERS.map((ch) => {
                 const steps = STORY_STEPS.filter((s) => s.chapter === ch.id);
                 const active = step.chapter === ch.id;
                 return (
-                  <li key={ch.id} className={`relative flex min-w-0 flex-col justify-end ${active ? "flex-[1.6]" : "flex-1"}`}>
+                  <li key={ch.id} className={`flex min-w-0 flex-col gap-1 ${active ? "flex-[1.6]" : "flex-1"}`}>
                     <span
-                      className={`pointer-events-none absolute top-0 right-0 left-0 truncate font-mono text-[10px] font-semibold tracking-[0.12em] uppercase ${
-                        active ? "text-[var(--tola-gold-ink)]" : "text-[var(--ink-3)]"
+                      className={`truncate font-mono text-[11px] font-semibold tracking-[0.02em] ${
+                        active ? "text-[var(--tola-gold-ink)]" : "text-[var(--fg-2)]"
                       }`}
                     >
                       {ch.label}
@@ -84,10 +84,10 @@ export function StoryRail() {
                             aria-label={`${s.id}: ${s.title}`}
                             aria-current={isHere ? "step" : undefined}
                             data-testid={`rail-step-${s.id}`}
-                            className="group relative min-h-[44px] flex-1 cursor-pointer"
+                            className="group relative flex min-h-[44px] flex-1 cursor-pointer items-center"
                           >
                             <span
-                              className={`absolute inset-x-0 bottom-2 h-1.5 overflow-clip bg-[var(--hairline-strong)] transition-transform group-hover:scale-y-[1.33] ${
+                              className={`relative h-1.5 w-full overflow-clip bg-[var(--hairline-strong)] transition-transform group-hover:scale-y-[1.33] ${
                                 isHere ? "ring-1 ring-[var(--tola-gold-border)]" : ""
                               }`}
                             >

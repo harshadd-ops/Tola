@@ -66,7 +66,7 @@ export function IssueScene() {
 
           {local.issueRejectedReason && sigs === 1 && (
             <div
-              className="mt-4 flex items-start gap-2.5 rounded-[16px] border border-[var(--variance-flag)]/50 bg-[var(--freeze-bg)] p-3.5 text-xs text-[var(--variance-flag)]"
+              className="mt-4 flex items-start gap-2.5 rounded-[10px] border border-[var(--hairline-strong)] bg-[var(--card-2)] p-3.5 text-xs text-[var(--orange-sunshine)]"
               data-testid="issue-rejected-banner"
             >
               <TriangleExclamationFill width={14} height={14} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -124,7 +124,7 @@ export function IssueScene() {
           data-testid="issue-transit-pass-ready"
         >
           <div className="flex min-w-0 items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[var(--tola-gold-border)] bg-[var(--card)] text-[var(--tola-gold-ink)]">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--card)] text-[var(--tola-gold-ink)]">
               <QrCode width={18} height={18} aria-hidden="true" />
             </span>
             <div className="min-w-0">

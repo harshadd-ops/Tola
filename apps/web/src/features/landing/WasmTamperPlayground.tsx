@@ -79,16 +79,16 @@ export function WasmTamperPlayground() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-3">
             <StatusPill tone={!state.ready ? "neutral" : chainValid ? "sealed" : "danger"}>
-              {!state.ready ? "INITIALIZING" : chainValid ? "VERIFIED" : "TAMPER DETECTED"}
+              {!state.ready ? "Initializing" : chainValid ? "Verified" : "Tamper detected"}
             </StatusPill>
             <span className="num font-mono text-[12px] text-[var(--ink-3)]">
-              39.6 KB rust wasm ({state.elapsedMs} ms)
+              39.6 KB Rust WASM ({state.elapsedMs} ms)
             </span>
           </div>
-          <h3 className="mt-3 text-lg font-semibold tracking-tight text-[var(--fg)]">
-            alter 1 milligram and watch the sha-256 chain break locally
+          <h3 className="mt-3 text-lg font-semibold tracking-[-0.01em] text-[var(--fg)]">
+            Alter 1 milligram and watch the SHA-256 chain break locally
           </h3>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--fg-2)]">
+          <p className="mt-1 text-[13.5px] leading-[1.6] text-[var(--fg-2)]">
             Executed inside your browser against RFC 8785 canonical JSON with zero server round-trip.
           </p>
         </div>
@@ -100,13 +100,13 @@ export function WasmTamperPlayground() {
           onClick={() => setTampered((v) => !v)}
           iconLeft={
             tampered ? (
-              <RotateCcw className="size-3.5" strokeWidth={2} />
+              <RotateCcw className="size-3.5" strokeWidth={1.75} />
             ) : (
-              <ShieldAlert className="size-3.5" strokeWidth={2} />
+              <ShieldAlert className="size-3.5" strokeWidth={1.75} />
             )
           }
         >
-          {tampered ? "restore 40.000 g" : "tamper -1 mg (39.999 g)"}
+          {tampered ? "Restore 40.000 g" : "Tamper -1 mg (39.999 g)"}
         </NeoButton>
       </div>
 

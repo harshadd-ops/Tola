@@ -147,9 +147,9 @@ export function WeekScene() {
         <div className="flex flex-col gap-5">
           {/* 99% Normal Days vs 1% Exception Clarity Strip */}
           <div className="grid gap-3 sm:grid-cols-2" data-testid="week-99-1-summary">
-            <VelvetCard variant="default" padding="sm" className="border-[var(--paccha-border)]/45 bg-[var(--vault-bg)]">
+            <VelvetCard variant="raised" padding="sm">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-[var(--paccha-text)] uppercase">
+                <p className="font-mono text-[11px] font-semibold tracking-[0.04em] text-[var(--paccha-text)] uppercase">
                   NORMAL 99% FLOW · AUTO-CLEARED
                 </p>
                 <StatusPill tone="sealed">{normalRowsCount} OF {run.rows.length} OK</StatusPill>
@@ -161,10 +161,9 @@ export function WeekScene() {
             <VelvetCard
               variant="default"
               padding="sm"
-              className={resolved ? "border-[var(--paccha-border)]/45 bg-[var(--vault-bg)]" : "border-[var(--tola-gold-border)] bg-[var(--gold-bg)]"}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-[var(--tola-gold-ink)] uppercase">
+                <p className="font-mono text-[11px] font-semibold tracking-[0.04em] text-[var(--tola-gold-ink)] uppercase">
                   RARE 1% EXCEPTION · CALM CHECK
                 </p>
                 <StatusPill tone={resolved ? "sealed" : "gold"}>

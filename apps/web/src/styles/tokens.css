@@ -12,66 +12,72 @@ html.dark,
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  /* ---------- CRED-NeoPOP Core Dark Vault Palette ---------- */
-  --pop-void: #09090b;
-  --pop-black: #0d0d0f;
-  --bg: #0d0d0f;
-  --card: #141417;
-  --card-2: #1c1c21;
-  --card-3: #26262c;
-  --pop-border: #3f3f46;
+  /* ---------- CRED Pitch-Black Obsidian Vault Palette ---------- */
+  --pop-void: #000000;
+  --pop-black: #000000;
+  --bg: #000000;
+  --card: #0a0a0c;
+  --card-2: #111115;
+  --card-3: #18181d;
+  --pop-border: rgba(255, 255, 255, 0.22);
   --hairline: rgba(255, 255, 255, 0.08);
-  --hairline-strong: rgba(255, 255, 255, 0.16);
-  --top-edge-catch: rgba(255, 255, 255, 0.06);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --top-edge-catch: rgba(255, 255, 255, 0.07);
 
   /* High-contrast text & muted surface separation */
   --fg: #ffffff;
-  --fg-2: #d4d4d8;
-  --ink-muted: #8e8e98;
-  --surface-muted: #1c1c21;
+  --fg-2: #b8b8c0;
+  --ink-muted: #84848e;
+  --surface-muted: #111115;
   --muted: var(--ink-muted);
   --muted-foreground: var(--ink-muted);
   --dim: #52525b;
 
-  /* ---------- Tola Sovereign Accents ---------- */
+  /* ---------- Tola Minimalist Accents (No Colored Text Backgrounds) ---------- */
   --tola-gold: #e5bc5b;
   --tola-gold-hi: #f2d27a;
   --tola-gold-deep: #d4af37;
-  --tola-gold-ink: #e5bc5b;
-  --tola-gold-border: #b58e2a;
-  --tola-gold-shadow: #735812;
-  --gold-bg: rgba(229, 188, 91, 0.10);
+  --tola-gold-ink: #e8c776;
+  --tola-gold-border: rgba(255, 255, 255, 0.16);
+  --tola-gold-shadow: #6e5518;
+  --gold-bg: rgba(255, 255, 255, 0.04);
+
+  /* Brand mark adaptive tokens (Dark Vault) */
+  --tola-mark-ink: #ffffff;
+  --tola-mark-gold: #e5bc5b;
+  --tola-mark-tile: #000000;
+  --tola-mark-tile-border: rgba(255, 255, 255, 0.14);
 
   --neo-paccha: #e5fe40;
-  --paccha-ink: #0d0d0f;
-  --paccha-text: #e5fe40;
-  --paccha-border: #9fb21f;
-  --paccha-shadow: #728014;
-  --vault-bg: rgba(229, 254, 64, 0.10);
+  --paccha-ink: #000000;
+  --paccha-text: #d7ee5c;
+  --paccha-border: rgba(255, 255, 255, 0.16);
+  --paccha-shadow: #5f6c10;
+  --vault-bg: rgba(255, 255, 255, 0.04);
 
   --neo-white-bg: #ffffff;
-  --neo-white-fg: #0d0d0f;
-  --neo-white-border: #bdbdbd;
-  --neo-white-shadow: #8a8a94;
+  --neo-white-fg: #000000;
+  --neo-white-border: #ffffff;
+  --neo-white-shadow: #6f6f78;
   --pop-white: var(--neo-white-bg);
   --pop-white-border: var(--neo-white-border);
   --pop-white-shadow: var(--neo-white-shadow);
 
-  --orange-sunshine: #ff914d;
-  --freeze-bg: rgba(255, 145, 77, 0.12);
+  --orange-sunshine: #f2a069;
+  --freeze-bg: rgba(255, 255, 255, 0.04);
 
   --danger: #ff5a5a;
-  --danger-text: #ff7070;
-  --danger-border: #b91c1c;
+  --danger-text: #ff7a7a;
+  --danger-border: rgba(255, 90, 90, 0.35);
   --danger-shadow: #7f1d1d;
-  --danger-bg: rgba(255, 90, 90, 0.12);
+  --danger-bg: rgba(255, 255, 255, 0.04);
 
-  --assay-blue: #7cc4ff;
-  --assay-bg: rgba(124, 196, 255, 0.12);
+  --assay-blue: #d4d4dc;
+  --assay-bg: rgba(255, 255, 255, 0.04);
 
-  --surface-glass: rgba(20, 20, 23, 0.76);
-  --nav: rgba(13, 13, 15, 0.84);
-  --scrim: rgba(0, 0, 0, 0.72);
+  --surface-glass: rgba(10, 10, 12, 0.88);
+  --nav: rgba(0, 0, 0, 0.88);
+  --scrim: rgba(0, 0, 0, 0.82);
 
   /* Approved architectural slabs */
   --slab-light: linear-gradient(180deg, #2a2a30 0%, #141417 55%, #09090b 100%);
@@ -156,9 +162,9 @@ html[data-theme="dark"] {
   --text-muted: var(--ink-muted);
   --text-on-gold: #0d0d0f;
   --border-subtle: var(--hairline);
-  --border-strong: var(--pop-border);
-  --border-gold: var(--tola-gold-border);
-  --gold-hairline: rgba(229, 188, 91, 0.28);
+  --border-strong: var(--hairline-strong);
+  --border-gold: var(--hairline-strong);
+  --gold-hairline: var(--hairline-strong);
 
   /* Ledger Semantics */
   --tick-pending: var(--ink-muted);
@@ -188,13 +194,13 @@ html[data-theme="dark"] {
   --shadow-sheet: 0 -1px 0 var(--hairline-strong), 0 -24px 64px -24px rgba(0, 0, 0, 0.86);
   --shadow-gold: 5px 5px 0 0 var(--tola-gold-shadow);
 
-  /* Radii & Grease-Proof Touch Targets */
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 24px;
-  --r-xl: 32px;
+  /* Radii & Grease-Proof Touch Targets (Clean CRED Architectural Geometry — zero bubble bloat) */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 16px;
   --r-pill: 9999px;
-  --r-device: 52px;
+  --r-device: 32px;
   --tap-min: 44px;
   --tap-karigar: 56px;
   --tap-pin-pad: 64px;
@@ -266,7 +272,7 @@ html[data-theme="dark"] {
   --track-display: -0.025em;
   --track-h2: -0.015em;
   --track-body: 0;
-  --track-label: 0.08em;
+  --track-label: 0.01em;
   --track-mono: -0.01em;
 
   /* ---------- Motion & Curves ---------- */
@@ -313,16 +319,22 @@ html[data-theme="light"] {
   --tola-gold-hi: #f2d27a;
   --tola-gold-deep: #855700;
   --tola-gold-ink: #855700;
-  --tola-gold-border: #111114;
+  --tola-gold-border: rgba(17, 17, 20, 0.18);
   --tola-gold-shadow: #111114;
-  --gold-bg: #fbf3dc;
+  --gold-bg: rgba(17, 17, 20, 0.04);
+
+  /* Brand mark adaptive tokens (Alabaster Light, WCAG 2.2 AA verified) */
+  --tola-mark-ink: #111114;
+  --tola-mark-gold: #9a6700;
+  --tola-mark-tile: #f6f4ef;
+  --tola-mark-tile-border: rgba(17, 17, 20, 0.14);
 
   --neo-paccha: #e5fe40;
   --paccha-ink: #111114;
   --paccha-text: #2d5a00;
-  --paccha-border: #111114;
+  --paccha-border: rgba(17, 17, 20, 0.18);
   --paccha-shadow: #111114;
-  --vault-bg: #ebf6d0;
+  --vault-bg: rgba(17, 17, 20, 0.04);
 
   --neo-white-bg: #111114;
   --neo-white-fg: #ffffff;
@@ -333,16 +345,16 @@ html[data-theme="light"] {
   --pop-white-shadow: var(--neo-white-shadow);
 
   --orange-sunshine: #a83e00;
-  --freeze-bg: #fff2e8;
+  --freeze-bg: rgba(17, 17, 20, 0.04);
 
   --danger: #b91c1c;
   --danger-text: #991b1b;
-  --danger-border: #7f1d1d;
+  --danger-border: rgba(185, 28, 28, 0.28);
   --danger-shadow: #450a0a;
-  --danger-bg: #fef2f2;
+  --danger-bg: rgba(17, 17, 20, 0.04);
 
-  --assay-blue: #1d4ed8;
-  --assay-bg: #eff6ff;
+  --assay-blue: #27272a;
+  --assay-bg: rgba(17, 17, 20, 0.04);
 
   --surface-glass: rgba(255, 255, 255, 0.86);
   --nav: rgba(246, 244, 239, 0.90);
@@ -449,7 +461,7 @@ html[data-theme="light"] {
   --shadow-card: 0 1px 2px rgba(17, 17, 20, 0.05), 0 10px 26px -10px rgba(17, 17, 20, 0.09);
   --shadow-card-hover: 0 1px 2px rgba(17, 17, 20, 0.06), 0 16px 36px -12px rgba(17, 17, 20, 0.14);
   --shadow-surface: 0 1px 2px rgba(17, 17, 20, 0.05), 0 28px 64px -28px rgba(17, 17, 20, 0.14);
-  --shadow-device: 0 2px 4px rgba(0, 0, 0, 0.08), 0 40px 80px -28px rgba(17, 17, 20, 0.28);
+  --shadow-device: 0 2px 4px rgba(0, 0, 0, 0.06), 0 22px 48px -22px rgba(17, 17, 20, 0.22);
   --shadow-sheet: 0 -1px 0 var(--hairline-strong), 0 -24px 64px -24px rgba(17, 17, 20, 0.18);
   --shadow-gold: 5px 5px 0 0 var(--tola-gold-shadow);
 

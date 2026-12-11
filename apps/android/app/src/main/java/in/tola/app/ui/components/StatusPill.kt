@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,8 +38,8 @@ enum class StatusPillTone {
 }
 
 /**
- * 24dp high-contrast semantic badge pill.
- * Live pulse indicator animates ONLY when `pulse == true` (real hardware telemetry).
+ * Minimalist CRED-style status tag: neutral surface, 1dp neutral hairline,
+ * zero colored box backgrounds on text; semantic state carried by a crisp 5dp dot.
  */
 @Composable
 fun StatusPill(
@@ -50,27 +51,42 @@ fun StatusPill(
 ) {
     val colors = TolaTheme.colors
 
-    val (bg, fg, border) = when (tone) {
-        StatusPillTone.SEALED -> Triple(colors.vaultBg, colors.pacchaText, colors.pacchaBorder.copy(alpha = 0.55f))
-        StatusPillTone.GOLD -> Triple(colors.goldBg, colors.tolaGoldInk, colors.tolaGoldBorder.copy(alpha = 0.55f))
-        StatusPillTone.LIVE -> Triple(colors.freezeBg, colors.orangeSunshine, colors.orangeSunshine.copy(alpha = 0.50f))
-        StatusPillTone.DANGER -> Triple(colors.dangerBg, colors.dangerText, colors.danger.copy(alpha = 0.50f))
-        StatusPillTone.ASSAY -> Triple(colors.assayBg, colors.assayBlue, colors.assayBlue.copy(alpha = 0.50f))
-        StatusPillTone.NEUTRAL -> Triple(colors.card3, colors.fg2, colors.hairlineStrong)
+    val dotColor = when (tone) {
+        StatusPillTone.SEALED -> colors.pacchaText
+        StatusPillTone.GOLD -> colors.tolaGoldInk
+        StatusPillTone.LIVE -> colors.orangeSunshine
+        StatusPillTone.DANGER -> colors.dangerText
+        StatusPillTone.ASSAY -> colors.fg2
+        StatusPillTone.NEUTRAL -> colors.muted
     }
+
+    val fg = when (tone) {
+        StatusPillTone.GOLD -> colors.tolaGoldInk
+        StatusPillTone.DANGER -> colors.dangerText
+        else -> colors.fg
+    }
+
+    val shape = RoundedCornerShape(6.dp)
 
     Row(
         modifier = modifier
             .heightIn(min = 24.dp)
-            .clip(CircleShape)
-            .background(bg, CircleShape)
-            .border(width = 1.dp, color = border, shape = CircleShape)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .clip(shape)
+            .background(colors.card2, shape)
+            .border(width = 1.dp, color = colors.hairlineStrong, shape = shape)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (pulse) {
-            TelemetryPulseDot(color = fg)
+            TelemetryPulseDot(color = dotColor)
+        } else if (tone != StatusPillTone.NEUTRAL) {
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(dotColor, CircleShape),
+            )
         }
         Text(
             text = if (isIndic) text else text.uppercase(),

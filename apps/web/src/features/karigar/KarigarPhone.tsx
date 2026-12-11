@@ -60,18 +60,12 @@ function VaultActionCard({
   tone?: "flag" | "gold" | "sealed";
   testId?: string;
 }) {
-  const variant = tone === "gold" ? "gold" : "default";
-  const borderOverride =
-    tone === "flag"
-      ? "border-[var(--orange-sunshine)]/60"
-      : tone === "sealed"
-        ? "border-[var(--paccha-border)]/50 bg-[var(--vault-bg)]"
-        : "";
+  const variant = tone === "gold" || tone === "sealed" ? "raised" : "default";
   return (
     <VelvetCard
       variant={variant}
       padding="sm"
-      className={`rounded-[20px] ${borderOverride}`}
+      className="rounded-[10px]"
       data-testid={testId}
     >
       {children}
@@ -451,7 +445,7 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
             role="status"
             aria-live="polite"
             data-testid="phone-listen-summary"
-            className="mt-3 flex items-start justify-between gap-2 rounded-[16px] border border-[var(--paccha-border)]/45 bg-[var(--vault-bg)] px-3 py-2.5 text-xs"
+            className="mt-3 flex items-start justify-between gap-2 rounded-[10px] border border-[var(--hairline-strong)] bg-[var(--card-2)] px-3 py-2.5 text-xs"
           >
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-bold tracking-[0.12em] text-[var(--paccha-text)] uppercase">
@@ -476,7 +470,7 @@ export function KarigarPhone({ followServer = false }: { followServer?: boolean 
 
         {/* Compact inline Rule 55 Safe-Transit QR preview drawer */}
         {showQrDrawer && (
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-[16px] border border-[var(--gold-hairline)] bg-[var(--card-2)] px-3 py-2.5 text-xs">
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-[10px] border border-[var(--hairline-strong)] bg-[var(--card-2)] px-3 py-2.5 text-xs">
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-bold tracking-[0.12em] text-[var(--tola-gold-ink)] uppercase">
                 RULE 55 SAFE-TRANSIT
@@ -970,7 +964,7 @@ function PassportPhone({ followServer }: { followServer: boolean }) {
             <m.div
               role="dialog"
               aria-label="Share your Work Passport"
-              className="absolute -inset-x-4 bottom-[-1rem] z-40 rounded-t-[26px] border-t border-[var(--gold-hairline)] bg-[var(--card)] p-5 shadow-[var(--shadow-sheet)]"
+              className="absolute -inset-x-4 bottom-[-1rem] z-40 rounded-t-[16px] border-t border-[var(--hairline-strong)] bg-[var(--card)] p-5 shadow-[var(--shadow-sheet)]"
               initial={reduced ? { opacity: 0 } : { y: "100%" }}
               animate={reduced ? { opacity: 1 } : { y: 0 }}
               exit={reduced ? { opacity: 0 } : { y: "100%" }}

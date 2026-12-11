@@ -11,18 +11,26 @@ export interface StatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const TONE_CLASSES: Record<StatusPillTone, string> = {
-  sealed: "bg-[var(--vault-bg)] text-[var(--paccha-text)] border-[var(--paccha-border)]/45",
-  gold: "bg-[var(--gold-bg)] text-[var(--tola-gold-ink)] border-[var(--tola-gold-border)]/45",
-  live: "bg-[var(--freeze-bg)] text-[var(--orange-sunshine)] border-[var(--orange-sunshine)]/40",
-  danger: "bg-[var(--danger-bg)] text-[var(--danger-text)] border-[var(--danger)]/40",
-  assay: "bg-[var(--assay-bg)] text-[var(--assay-blue)] border-[var(--assay-blue)]/40",
-  neutral: "bg-[var(--card-3)] text-[var(--fg-2)] border-[var(--hairline-strong)]",
+  sealed: "bg-[var(--card-2)] text-[var(--fg)] border-[var(--hairline-strong)]",
+  gold: "bg-[var(--card-2)] text-[var(--tola-gold-ink)] border-[var(--hairline-strong)]",
+  live: "bg-[var(--card-2)] text-[var(--fg)] border-[var(--hairline-strong)]",
+  danger: "bg-[var(--card-2)] text-[var(--danger-text)] border-[var(--hairline-strong)]",
+  assay: "bg-[var(--card-2)] text-[var(--fg-2)] border-[var(--hairline-strong)]",
+  neutral: "bg-[var(--card-2)] text-[var(--fg-2)] border-[var(--hairline-strong)]",
+};
+
+const DOT_CLASSES: Record<StatusPillTone, string> = {
+  sealed: "bg-[var(--paccha-text)]",
+  gold: "bg-[var(--tola-gold-ink)]",
+  live: "bg-[var(--orange-sunshine)]",
+  danger: "bg-[var(--danger-text)]",
+  assay: "bg-[var(--fg-2)]",
+  neutral: "bg-[var(--ink-3)]",
 };
 
 /**
- * High-contrast semantic badge pill.
- * Live pulse dot is rendered ONLY when `pulse` is explicitly true (live hardware telemetry).
- * Use `multiline` for longer verification/status explanations that need clean wrapping.
+ * Clean CRED-minimalist status label: neutral surface, 1px neutral hairline,
+ * zero colored pill backgrounds on text. Semantic state is carried by a crisp 5px dot & text tone.
  */
 export function StatusPill({
   tone = "neutral",
@@ -35,19 +43,21 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex gap-1.5 border font-sans text-[11px] font-bold",
+        "inline-flex gap-1.5 border font-sans text-[11.5px] font-medium tracking-[0.015em]",
         multiline
-          ? "h-auto min-h-[32px] items-start rounded-[10px] px-3 py-1.5 text-left leading-snug tracking-normal normal-case whitespace-normal"
-          : "h-6 items-center rounded-full px-2.5 leading-none tracking-[0.12em] uppercase whitespace-nowrap",
+          ? "h-auto min-h-[32px] items-start rounded-[8px] px-3 py-1.5 text-left leading-snug whitespace-normal"
+          : "h-6 items-center rounded-[6px] px-2.5 leading-none whitespace-nowrap",
         TONE_CLASSES[tone],
         className,
       )}
       {...rest}
     >
-      {pulse ? (
+      {tone !== "neutral" || pulse ? (
         <span
           className={cn(
-            "animate-pulse-dot inline-block size-1.5 shrink-0 rounded-full bg-current",
+            "inline-block size-1.5 shrink-0 rounded-full",
+            DOT_CLASSES[tone],
+            pulse && "animate-pulse-dot",
             multiline && "mt-1.5",
           )}
           aria-hidden="true"

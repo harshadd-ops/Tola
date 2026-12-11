@@ -1,5 +1,5 @@
 import { Check, Minus, X } from "lucide-react";
-import { StatusPill, VelvetCard } from "@/components/ui";
+import { VelvetCard } from "@/components/ui";
 
 type SupportLevel = "yes" | "partial" | "no";
 
@@ -59,19 +59,22 @@ const ROWS: readonly ComparisonRow[] = [
 const DIFFERENTIATORS = [
   {
     index: "01",
-    title: "Two-sided, not owner-only",
+    tag: "Two-sided architecture",
+    title: "Shared receipt, not owner-only",
     detail:
       "Every jewellery ERP gives only the shop owner a login. Tola gives both the jeweller and the karigar the exact same confirmed receipt — eliminating month-end friction without policing.",
   },
   {
     index: "02",
+    tag: "Metallurgy native",
     title: "Built for real gold counters",
     detail:
       "Unlike general rupee ledgers like Khatabook, Tola speaks 22K-to-999 fine gold, wastage norms, scrap returns, weighing scales, and CGST Rule 55 transit challans out of the box.",
   },
   {
     index: "03",
-    title: "Everyday khata becomes a credit file",
+    tag: "Compounding credit file",
+    title: "Everyday khata becomes proof",
     detail:
       "Every karigar works for 2–4 shops. Normal daily confirmations quietly compound into a verified Work Passport that helps him unlock 5% PM Vishwakarma and co-op bank loans.",
   },
@@ -88,7 +91,7 @@ function CellBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-[12.5px] leading-snug ${
+      className={`inline-flex items-center gap-2 text-[13px] leading-snug ${
         highlight
           ? "font-semibold text-[var(--fg)]"
           : level === "no"
@@ -98,14 +101,14 @@ function CellBadge({
     >
       {level === "yes" ? (
         <Check
-          className={`size-3.5 shrink-0 ${highlight ? "text-[var(--paccha-text)]" : "text-[var(--tola-gold-ink)]"}`}
-          strokeWidth={2.2}
+          className={`size-4 shrink-0 ${highlight ? "text-[var(--paccha-text)]" : "text-[var(--tola-gold-ink)]"}`}
+          strokeWidth={2}
           aria-hidden="true"
         />
       ) : level === "partial" ? (
-        <Minus className="size-3.5 shrink-0 text-[var(--ink-3)]" strokeWidth={2} aria-hidden="true" />
+        <Minus className="size-4 shrink-0 text-[var(--ink-3)]" strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <X className="size-3.5 shrink-0 text-[var(--ink-3)]" strokeWidth={2} aria-hidden="true" />
+        <X className="size-4 shrink-0 text-[var(--ink-3)]" strokeWidth={1.75} aria-hidden="true" />
       )}
       <span>{label}</span>
     </span>
@@ -113,15 +116,14 @@ function CellBadge({
 }
 
 /**
- * Plain-English competitive whitespace section: Paper vs Owner-Only ERPs vs Khatabook vs Tola.
- * Renders stacked cards on narrow screens (<768px) and a crisp comparison table on desktop so
- * viewports down to 320px never trigger horizontal overflow.
+ * Clean CRED-minimalist comparison table: tonal hierarchy & neutral 1px hairlines,
+ * zero colored box borders or yellow background fills.
  */
 export function CompetitorComparison() {
   return (
     <div className="flex flex-col gap-6" data-testid="competitor-comparison">
       {/* Desktop table (>= 768px) */}
-      <VelvetCard variant="raised" padding="none" className="hidden overflow-clip md:block">
+      <VelvetCard variant="default" padding="none" className="hidden overflow-clip md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">
@@ -129,24 +131,24 @@ export function CompetitorComparison() {
             </caption>
             <thead>
               <tr className="border-b border-[var(--hairline-strong)] bg-[var(--card-2)]">
-                <th scope="col" className="px-5 py-4 text-xs font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
+                <th scope="col" className="px-5 py-4 text-[12.5px] font-semibold text-[var(--ink-3)]">
                   What matters on the shop floor
                 </th>
-                <th scope="col" className="px-4 py-4 text-xs font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
+                <th scope="col" className="px-4 py-4 text-[12.5px] font-semibold text-[var(--ink-3)]">
                   Paper / WhatsApp
                 </th>
-                <th scope="col" className="px-4 py-4 text-xs font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
+                <th scope="col" className="px-4 py-4 text-[12.5px] font-semibold text-[var(--ink-3)]">
                   Jewellery ERPs
-                  <span className="mt-0.5 block font-normal tracking-normal text-[11px] normal-case text-[var(--ink-3)]">
+                  <span className="mt-0.5 block text-[11.5px] font-normal text-[var(--ink-3)]">
                     Marg, Jwelly, Online Munim
                   </span>
                 </th>
-                <th scope="col" className="px-4 py-4 text-xs font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
+                <th scope="col" className="px-4 py-4 text-[12.5px] font-semibold text-[var(--ink-3)]">
                   Khatabook / OkCredit
                 </th>
                 <th
                   scope="col"
-                  className="border-l border-[var(--gold-hairline)] bg-[var(--gold-bg)] px-5 py-4 text-xs font-bold tracking-[0.08em] text-[var(--tola-gold-ink)] uppercase"
+                  className="border-l border-[var(--hairline-strong)] bg-[var(--card-3)] px-5 py-4 text-[13px] font-bold text-[var(--fg)]"
                 >
                   Tola
                 </th>
@@ -154,20 +156,20 @@ export function CompetitorComparison() {
             </thead>
             <tbody className="divide-y divide-[var(--hairline)]">
               {ROWS.map((row) => (
-                <tr key={row.feature} className="transition-colors hover:bg-[var(--card-2)]/60">
-                  <th scope="row" className="px-5 py-3.5 text-[13.5px] font-medium text-[var(--fg)]">
+                <tr key={row.feature} className="transition-colors hover:bg-[var(--card-2)]/50">
+                  <th scope="row" className="px-5 py-4 align-middle text-[13.5px] font-medium text-[var(--fg)]">
                     {row.feature}
                   </th>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4 align-middle">
                     <CellBadge {...row.paper} />
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4 align-middle">
                     <CellBadge {...row.erp} />
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4 align-middle">
                     <CellBadge {...row.khata} />
                   </td>
-                  <td className="border-l border-[var(--gold-hairline)] bg-[var(--gold-bg)]/55 px-5 py-3.5">
+                  <td className="border-l border-[var(--hairline-strong)] bg-[var(--card-2)] px-5 py-4 align-middle">
                     <CellBadge {...row.tola} highlight />
                   </td>
                 </tr>
@@ -177,40 +179,32 @@ export function CompetitorComparison() {
         </div>
       </VelvetCard>
 
-      {/* Mobile stacked cards (< 768px — guaranteed zero horizontal overflow at 320px/360px/390px) */}
+      {/* Mobile stacked cards (< 768px) */}
       <div className="flex flex-col gap-3 md:hidden">
         {ROWS.map((row) => (
-          <VelvetCard key={row.feature} variant="raised" padding="sm">
-            <p className="text-[13.5px] font-semibold text-[var(--fg)]">{row.feature}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[var(--hairline)] pt-3">
+          <VelvetCard key={row.feature} variant="default" padding="sm">
+            <p className="text-[14px] leading-snug font-semibold text-[var(--fg)]">{row.feature}</p>
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--hairline)] pt-3">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
-                  Paper
-                </p>
+                <p className="text-[11.5px] font-medium text-[var(--ink-3)]">Paper / WhatsApp</p>
                 <div className="mt-1">
                   <CellBadge {...row.paper} />
                 </div>
               </div>
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
-                  Jewellery ERPs
-                </p>
+                <p className="text-[11.5px] font-medium text-[var(--ink-3)]">Jewellery ERPs</p>
                 <div className="mt-1">
                   <CellBadge {...row.erp} />
                 </div>
               </div>
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[var(--ink-3)] uppercase">
-                  Khatabook
-                </p>
+                <p className="text-[11.5px] font-medium text-[var(--ink-3)]">Khatabook</p>
                 <div className="mt-1">
                   <CellBadge {...row.khata} />
                 </div>
               </div>
-              <div className="min-w-0 rounded-xl border border-[var(--gold-hairline)] bg-[var(--gold-bg)] px-2.5 py-1.5">
-                <p className="font-mono text-[10px] font-bold tracking-[0.08em] text-[var(--tola-gold-ink)] uppercase">
-                  Tola
-                </p>
+              <div className="min-w-0 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--card-2)] px-2.5 py-2">
+                <p className="text-[11.5px] font-bold text-[var(--fg)]">Tola</p>
                 <div className="mt-1">
                   <CellBadge {...row.tola} highlight />
                 </div>
@@ -220,16 +214,16 @@ export function CompetitorComparison() {
         ))}
       </div>
 
-      {/* 3 crisp differentiator pillars */}
+      {/* 3 crisp differentiator cards — zero colored borders or repetitive badge spam */}
       <div className="grid gap-4 md:grid-cols-3">
         {DIFFERENTIATORS.map((item) => (
-          <VelvetCard key={item.index} variant="default" padding="md" className="flex min-w-0 flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
+          <VelvetCard key={item.index} variant="default" padding="md" className="flex min-w-0 flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
               <span className="num font-mono text-xs font-bold text-[var(--tola-gold-ink)]">{item.index}</span>
-              <StatusPill tone="neutral">WHY TOLA</StatusPill>
+              <span className="text-[12px] font-medium text-[var(--ink-3)]">{item.tag}</span>
             </div>
-            <h3 className="text-[16px] leading-snug font-semibold text-[var(--fg)]">{item.title}</h3>
-            <p className="text-[13.5px] leading-relaxed text-[var(--fg-2)]">{item.detail}</p>
+            <h3 className="text-[16px] leading-[1.35] font-semibold text-[var(--fg)]">{item.title}</h3>
+            <p className="text-[13.5px] leading-[1.6] text-[var(--fg-2)]">{item.detail}</p>
           </VelvetCard>
         ))}
       </div>
