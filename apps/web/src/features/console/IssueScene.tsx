@@ -8,6 +8,7 @@ import { Ticks } from "@/components/tola/Ticks";
 import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { eventById, order14 } from "@/lib/story";
 import { useStageLocal } from "@/stores/stage";
+import { useScaleStore } from "@/stores/scale";
 import { getPhoneLangOption, useStoryStore } from "@/stores/story";
 import { Line, Scene, useBeat } from "./Scene";
 import { ScalePanel } from "./ScalePanel";
@@ -21,6 +22,7 @@ export function IssueScene() {
   const order = order14(state);
   const r5 = eventById(state, "R5");
   const sigs = (r5 ? Number(r5.jeweller_signed) + Number(r5.karigar_signed) : 0) as 0 | 1 | 2;
+  const typedWeight = useScaleStore((s) => s.source === "manual");
   const capturedMg = done("S01") ? (state?.scale_readings["SR-S01"] ?? 40000) : null;
   const computedAllowedMg = capturedMg !== null ? Math.floor((capturedMg * (order?.norm_bp ?? 250)) / 10000) : null;
 
@@ -34,6 +36,7 @@ export function IssueScene() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
         <ScalePanel
           targetMg={40000}
+          requiredMg={40000}
           what="40 g bar"
           capturedMg={capturedMg}
           cue={cue("S01")}
@@ -62,7 +65,7 @@ export function IssueScene() {
             <Line label="Order #14" hint={order?.title ?? "Bangle pair, plain"}>
               <StatusPill tone="gold">916 (22K) declared</StatusPill>
             </Line>
-            <Line label="Gross issued" hint="Auto-filled from your scale — zero typing">
+            <Line label="Gross issued" hint={typedWeight ? "Typed by Suresh · Rafiq confirms on his phone" : "Auto-filled from your scale — zero typing"}>
               {capturedMg !== null ? <Gram mg={capturedMg} fine={916} /> : <span className="text-sm text-[var(--ink-3)]">Waiting for scale</span>}
             </Line>
             <Line label="Agreed wastage" hint="Plain work, 2.50% of gross, saved on both sides" strong>

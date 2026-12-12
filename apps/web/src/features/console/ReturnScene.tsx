@@ -42,6 +42,7 @@ export function ReturnScene() {
             <ScalePanel
               key="piece"
               targetMg={38120}
+              requiredMg={38120}
               what="bangle pair"
               capturedMg={null}
               cue={cue("S04") && voiceIn}
@@ -52,6 +53,7 @@ export function ReturnScene() {
             <ScalePanel
               key="scrap"
               targetMg={500}
+              requiredMg={500}
               what="scrap"
               capturedMg={null}
               cue={cue("S04")}

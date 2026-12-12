@@ -424,7 +424,7 @@ export async function fetchOrderDetail(orderIdOrCode: string) {
 
 export async function postScaleReading(params: {
   weight_mg: number;
-  source?: "simulated" | "serial" | "manual_dual";
+  source?: "simulated" | "serial" | "manual" | "manual_dual";
   device_id?: string;
   order_id?: string;
   occurred_at?: string;

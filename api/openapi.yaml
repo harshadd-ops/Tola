@@ -277,7 +277,7 @@ paths:
     post:
       tags: [scale]
       operationId: createScaleReading
-      summary: Ingest a scale reading (serial / BLE / display OCR / simulated / manual_dual)
+      summary: Ingest a scale reading (serial / BLE / display OCR / simulated / manual / manual_dual)
       x-tola-api-id: API-05
       x-tola-track: both
       parameters:
@@ -1502,7 +1502,7 @@ components:
         weight_display: { type: string, examples: ['40.000 g'] }
         scale_device_id: { type: [string, 'null'], format: uuid, description: E-18 }
         for_trade: { type: boolean, description: Copied from E-18; false for simulated and bench rig }
-        source: { type: string, enum: [serial, ble, display_ocr, simulated, manual_dual] }
+        source: { type: string, enum: [serial, ble, display_ocr, simulated, manual, manual_dual], description: 'manual = typed by the jeweller from the scale display; the karigar co-sign is the check' }
         device_id: { type: string }
         device_label: { type: [string, 'null'] }
         stable: { type: boolean }
@@ -1517,7 +1517,7 @@ components:
       properties:
         shop_id: { type: string, format: uuid }
         weight_mg: { $ref: '#/components/schemas/Milligrams' }
-        source: { type: string, enum: [serial, ble, display_ocr, simulated, manual_dual] }
+        source: { type: string, enum: [serial, ble, display_ocr, simulated, manual, manual_dual], description: 'manual = typed by the jeweller from the scale display; the karigar co-sign is the check' }
         scale_device_id: { type: string, format: uuid }
         device_id: { type: string, maxLength: 120 }
         device_label: { type: string, maxLength: 120 }

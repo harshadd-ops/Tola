@@ -1,6 +1,10 @@
 import { create } from "zustand";
 
-export type ScaleSource = "simulated" | "serial" | "manual_dual";
+/**
+ * `manual` = the jeweller typed the weight (or read it off the scale display); the karigar's
+ * co-signature on his phone is the check. We never connect to a stamped trade balance directly.
+ */
+export type ScaleSource = "simulated" | "serial" | "manual" | "manual_dual";
 
 export interface ScaleSample {
   mg: number;
@@ -45,6 +49,7 @@ export interface ScaleState {
   pushReading: (mg: number, atMs?: number) => void;
   captureCurrent: () => number | null;
   setManualDualReading: (jewellerMg: number, karigarMg: number) => boolean;
+  setTypedReading: (mg: number) => boolean;
   setStableReading: (mg: number, source?: ScaleSource) => void;
   resetScale: () => void;
   reset: () => void;
@@ -122,6 +127,21 @@ export const useScaleStore = create<ScaleState>((set, get) => ({
       currentMg: jewellerMg,
       stable: true,
       capturedMg: jewellerMg,
+    });
+    return true;
+  },
+
+  setTypedReading: (mg) => {
+    if (!Number.isInteger(mg) || mg <= 0) {
+      return false;
+    }
+    set({
+      source: "manual",
+      samples: [{ mg, atMs: Date.now() }],
+      readingsMg: [mg],
+      currentMg: mg,
+      stable: true,
+      capturedMg: mg,
     });
     return true;
   },

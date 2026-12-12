@@ -12,7 +12,7 @@ import { spring } from "@/lib/springs";
 
 export type PersonaArchetype = "saraf" | "karigar" | "munim" | "ostagar" | "verifier";
 export type AvatarHaloState = "idle" | "speaking" | "signed" | "rejected";
-export type ScaleSourceKind = "serial" | "ble" | "display_ocr" | "bench_rig" | "manual_dual" | "simulated";
+export type ScaleSourceKind = "serial" | "ble" | "display_ocr" | "bench_rig" | "manual" | "manual_dual" | "simulated";
 
 export interface PersonaAvatarProps {
   archetype: PersonaArchetype;
@@ -174,6 +174,10 @@ const SCALE_SOURCE_META: Record<
   bench_rig: {
     label: "ESP32 Bench Rig · Not For Trade",
     dotColor: "var(--ink-3)",
+  },
+  manual: {
+    label: "Typed by jeweller · karigar confirms",
+    dotColor: "var(--tola-gold-ink)",
   },
   manual_dual: {
     label: "Manual Dual-Blind Entry",

@@ -184,7 +184,7 @@ export function LiveIssueCounter() {
   const [issueError, setIssueError] = useState<string | null>(null);
   const scaleSource = useScaleStore((s) => s.source);
   const effectiveScaleSource =
-    scaleSource === "serial" ? "serial" : scaleSource === "manual_dual" ? "manual_dual" : "simulated";
+    scaleSource === "serial" || scaleSource === "manual" || scaleSource === "manual_dual" ? scaleSource : "simulated";
   const [transitPass, setTransitPass] = useState<{
     challan_serial: string;
     qr_verify_token: string;
@@ -314,7 +314,7 @@ export function LiveIssueCounter() {
           <VelvetCard variant="raised" padding="md">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="eyebrow block" htmlFor="issue-scale-device">Legal Metrology balance</label>
-              <ScaleSourceChip source={effectiveScaleSource} zeroPanVerified />
+              <ScaleSourceChip source={effectiveScaleSource} zeroPanVerified={effectiveScaleSource !== "manual"} />
             </div>
             <select
               id="issue-scale-device"
