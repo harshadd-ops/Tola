@@ -47,7 +47,7 @@ export function formatSignedGrams(mg: number, includeUnit = true): string {
 }
 
 /**
- * Compute integer fine-gold milligrams: `floor((grossMg * fineness + 500) / 1000)`.
+ * Compute integer fine-gold milligrams: `floor(grossMg * fineness / 1000)`, matching ledger-core.
  */
 export function fineMg(grossMg: number, fineness = 916): number {
   assertIntMg(grossMg);
@@ -56,8 +56,54 @@ export function fineMg(grossMg: number, fineness = 916): number {
   }
   const sign = grossMg < 0 ? -1 : 1;
   const abs = Math.abs(grossMg);
-  return sign * Math.floor((abs * fineness + 500) / 1000);
+  return sign * Math.floor((abs * fineness) / 1000);
 }
+
+/** BIS IS 1417 hallmark grades in ppt. 9K (375) was added in July 2025. */
+export const BIS_HALLMARK_GRADES: Readonly<Record<number, string>> = {
+  995: "24KS",
+  958: "23K",
+  916: "22K",
+  833: "20K",
+  750: "18K",
+  585: "14K",
+  375: "9K",
+};
+
+export function isBisHallmarkGrade(fineness: number): boolean {
+  return Object.prototype.hasOwnProperty.call(BIS_HALLMARK_GRADES, fineness);
+}
+
+/**
+ * Bazaar purity label from an integer ppt: `22K (916)`, `24K (999)`, `78% touch (780)`.
+ * Integer-only (no floats): tenths come from `fineness % 10`.
+ */
+export function purityLabel(fineness: number): string {
+  if (!Number.isInteger(fineness) || fineness <= 0 || fineness > 1000) {
+    throw new RangeError(`Invalid fineness: ${fineness}`);
+  }
+  if (fineness >= 999) return `24K (${fineness})`;
+  const grade = BIS_HALLMARK_GRADES[fineness];
+  if (grade) return `${grade} (${fineness})`;
+  const whole = Math.trunc(fineness / 10);
+  const tenth = fineness % 10;
+  return `${tenth === 0 ? whole : `${whole}.${tenth}`}% touch (${fineness})`;
+}
+
+/** Purity choices offered at the counter: bullion, every BIS grade, and common old-gold touches. */
+export const PURITY_CHOICES: ReadonlyArray<{ value: number; group: string }> = [
+  { value: 999, group: "Bullion" },
+  { value: 995, group: "BIS hallmark" },
+  { value: 958, group: "BIS hallmark" },
+  { value: 916, group: "BIS hallmark" },
+  { value: 833, group: "BIS hallmark" },
+  { value: 750, group: "BIS hallmark" },
+  { value: 585, group: "BIS hallmark" },
+  { value: 375, group: "BIS hallmark" },
+  { value: 800, group: "Old gold / custom touch" },
+  { value: 780, group: "Old gold / custom touch" },
+  { value: 700, group: "Old gold / custom touch" },
+];
 
 /**
  * Format fine gold in milligrams (`36.640 g fine`).

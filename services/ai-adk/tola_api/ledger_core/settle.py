@@ -99,8 +99,14 @@ def compute_settlement(
     kharchi_deduction_paise: int = 0,
     tds_paise: int = 0,
     msme_udyam_registered: bool = False,
+    carried_shortfall_fine_override_mg: int | None = None,
+    closing_fine_override_mg: int | None = None,
 ) -> SettlementSummary:
-    """Compute period gold balance and rupee labour + GST/kharchi/TDS payable."""
+    """Compute period gold balance and rupee labour + GST/kharchi/TDS payable.
+
+    When orders in the period have different purities, the caller sums fine gold per order and
+    passes it through the `*_override_mg` arguments, because one pooled `fineness` would be wrong.
+    """
     require_non_neg_int(opening_gold_with_karigar_mg, "opening_gold_with_karigar_mg")
     require_non_neg_int(issued_mg, "issued_mg")
     require_non_neg_int(returned_net_gold_mg, "returned_net_gold_mg")
@@ -122,7 +128,11 @@ def compute_settlement(
         - allowed_wastage_mg
         - approved_adjustment_mg
     )
-    carried_shortfall_fine_mg = signed_fine_mg(carried_shortfall_mg, fineness)
+    carried_shortfall_fine_mg = (
+        carried_shortfall_fine_override_mg
+        if carried_shortfall_fine_override_mg is not None
+        else signed_fine_mg(carried_shortfall_mg, fineness)
+    )
     open_orders_mg = opening_gold_with_karigar_mg
     closing_gold_with_karigar_mg = open_orders_mg + carried_shortfall_mg
     closing_fine_mg = signed_fine_mg(closing_gold_with_karigar_mg, fineness)
@@ -150,9 +160,13 @@ def compute_settlement(
         carried_shortfall_fine_mg=carried_shortfall_fine_mg,
         open_orders_mg=open_orders_mg,
         closing_gold_with_karigar_mg=closing_gold_with_karigar_mg,
-        closing_fine_mg=fine_mg(closing_gold_with_karigar_mg, fineness)
-        if closing_gold_with_karigar_mg >= 0
-        else closing_fine_mg,
+        closing_fine_mg=closing_fine_override_mg
+        if closing_fine_override_mg is not None
+        else (
+            fine_mg(closing_gold_with_karigar_mg, fineness)
+            if closing_gold_with_karigar_mg >= 0
+            else closing_fine_mg
+        ),
         labour_inr=labour_inr,
         labour_paise=labour_paise,
         gst_rate_bp=gst_rate_bp if karigar_gst_registered else 0,

@@ -15,7 +15,8 @@ class Shop(Base):  # E-01
     name: Mapped[str] = mapped_column(String(120))
     city: Mapped[str] = mapped_column(String(64), default="Bengaluru")
     address: Mapped[str] = mapped_column(String(200), default="")
-    gstin: Mapped[str] = mapped_column(String(15))
+    # Nullable: micro-shops under the GST threshold have no GSTIN and get a job-work delivery memo.
+    gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
     upi_vpa: Mapped[str] = mapped_column(String(120), default="shetty.demo@upi")
     default_lang: Mapped[str] = mapped_column(String(8), default="en")
 

@@ -174,6 +174,8 @@ def build_state(db: Session) -> dict[str, Any]:
                 "orders_this_week": len(mine),
                 "open_orders": [o.code for o in open_orders],
                 "open_mg": sum(o.target_gross_mg for o in open_orders),
+                # Pure gold summed order by order, so 916, 750 and old-gold touch never get pooled.
+                "open_fine_mg": sum(fine_mg(o.target_gross_mg, o.fineness) for o in open_orders),
                 "carried_mg": carried if kid == "p-rafiq" else 0,
                 "flagged": [o.code for o in mine if o.status in {"FLAGGED", "DISPUTED"}],
             }

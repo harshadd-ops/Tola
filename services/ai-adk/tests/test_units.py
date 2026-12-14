@@ -29,9 +29,9 @@ def test_canonical_unit_figures() -> None:
 
 
 def test_order_14_return_and_rework_invariants() -> None:
-    assert fine_mg(38_120, 916) == 34_918
+    assert fine_mg(38_120, 916) == 34_917  # floor, same as ledger-core and tests/vectors
     assert fine_mg(500, 916) == 458
-    assert fine_mg(38_620, 916) == 35_376
+    assert fine_mg(38_620, 916) == 35_375
     assert fine_mg(130, 916) == 119
     assert format_grams(38_620) == "38.620 g"
 

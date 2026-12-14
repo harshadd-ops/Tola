@@ -19,6 +19,7 @@ export function Gram({
   size = "md",
   signed = false,
   fine,
+  fineMgValue,
   tone,
   strike = false,
   className = "",
@@ -28,6 +29,8 @@ export function Gram({
   signed?: boolean;
   /** Show the fine-gold line under the figure, from this fineness (‰). */
   fine?: number;
+  /** Pure gold already summed by the server (mixed purities). Takes priority over `fine`. */
+  fineMgValue?: number;
   tone?: "flag" | "ok" | "muted" | "gold" | "danger";
   /** Superseded figure: kept visible, struck through, never deleted (F-06). */
   strike?: boolean;
@@ -58,9 +61,9 @@ export function Gram({
         {text}
         <span className="ml-[0.18em] text-[0.58em] font-semibold text-[var(--ink-3)]">g</span>
       </span>
-      {fine !== undefined && (
+      {(fineMgValue !== undefined || fine !== undefined) && (
         <span className="num mt-1 font-mono text-xs font-medium text-[var(--tola-gold-ink)]">
-          {formatGrams(fineMg(mg, fine), false)} g fine
+          {formatGrams(fineMgValue ?? fineMg(mg, fine ?? 916), false)} g fine
         </span>
       )}
     </span>

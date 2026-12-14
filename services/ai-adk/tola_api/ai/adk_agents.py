@@ -1085,7 +1085,7 @@ def issue_event_transit_pass(db: Session, event_id: str) -> dict[str, Any]:
         challan_serial=f"R55-{ev.seq:04d}-{ev.id[-4:].upper()}",
         shop_id=shop.id if shop else "shop-shetty",
         shop_name=shop.name if shop else "Shetty Jewellers",
-        shop_gstin=(shop.gstin or "29AABCS1429B1Z5") if shop else "29AABCS1429B1Z5",
+        shop_gstin=shop.gstin if shop else "29AABCS1429B1Z5",
         shop_state_code="KA",
         karigar_id=ev.karigar_id,
         karigar_name=karigar.name if karigar else ev.karigar_id,
@@ -1306,7 +1306,7 @@ def _match_karigar(name_raw: str, karigars: list[Person]) -> tuple[str | None, s
 
 
 def _parse_purity_and_mode(text: str) -> tuple[int | None, str, str]:
-    """Detect purity ppt (916/999/750) and wastage mode using integer math."""
+    """Detect purity ppt (bullion, all 7 BIS grades, or a % touch) and wastage mode, integers only."""
     low = text.lower()
     touch_match = re.search(r"(\d{2})(?:\.(\d))?\s*\+\s*(\d{1,2}(?:\.\d)?)", low)
     if touch_match:
@@ -1316,12 +1316,28 @@ def _parse_purity_and_mode(text: str) -> tuple[int | None, str, str]:
         ppt = 916 if abs(ppt_raw - 916) <= 6 else (750 if abs(ppt_raw - 750) <= 5 else ppt_raw)
         base_str = f"{whole}.{tenths}" if touch_match.group(2) else str(whole)
         return ppt, "ExtraTouchPpt", f"Touch {base_str}+{touch_match.group(3)}"
-    if any(tok in low for tok in ("22k", "916", "91.6")):
-        return 916, "PercentOfGross", ""
-    if any(tok in low for tok in ("24k", "999", "995", "fine")):
-        return 999, "PercentOfFine", ""
-    if any(tok in low for tok in ("18k", "750", "75.0")):
-        return 750, "PercentOfGross", ""
+    # "78% touch", "touch 80", "80.5%": old-gold remakes and custom touch (not BIS grades).
+    pct_match = re.search(r"(?:touch\s*)?(\d{2})(?:\.(\d))?\s*%|touch\s*(\d{2})(?:\.(\d))?", low)
+    if pct_match:
+        whole = int(pct_match.group(1) or pct_match.group(3))
+        tenths = int(pct_match.group(2) or pct_match.group(4) or "0")
+        ppt = whole * 10 + tenths
+        if 1 <= ppt <= 1000:
+            return ppt, "PercentOfGross", f"{whole}{'.' + str(tenths) if tenths else ''}% touch"
+    # Karat or ppt tokens. Order matters: check "24ks"/995 before generic 24k/999.
+    karat_table: tuple[tuple[tuple[str, ...], int, str], ...] = (
+        (("24ks", "995"), 995, "PercentOfFine"),
+        (("24k", "999", "fine"), 999, "PercentOfFine"),
+        (("23k", "958"), 958, "PercentOfGross"),
+        (("22k", "916", "91.6"), 916, "PercentOfGross"),
+        (("20k", "833", "83.3"), 833, "PercentOfGross"),
+        (("18k", "750", "75.0"), 750, "PercentOfGross"),
+        (("14k", "585", "58.5"), 585, "PercentOfGross"),
+        (("9k", "375", "37.5"), 375, "PercentOfGross"),
+    )
+    for tokens, ppt, mode in karat_table:
+        if any(re.search(rf"(?<![0-9a-z.]){re.escape(tok)}(?![0-9])", low) for tok in tokens):
+            return ppt, mode, ""
     return None, "unknown", ""
 
 
@@ -1474,23 +1490,23 @@ def run_onboarding_parse(
     if not rows and raw_text.strip():
         rows = _deterministic_parse_lines(raw_text, karigars)
     elif not rows and image_b64:
-        # Offline/cached graceful fallback when photo uploaded without live Gemini key
+        # OCR unavailable: never invent a karigar, weight or purity. Hand back one empty row
+        # for the jeweller to type from the photo, which is kept beside it as proof.
         rows = [
             _build_draft_row(
                 1,
-                f"Uploaded photo ({filename or 'parchi.jpg'}) — offline preview",
-                "Rafiq Sheikh",
-                "40.000",
-                "22K",
-                "Requires live Gemini key or manual entry to transcribe handwritten photo",
+                f"Uploaded photo ({filename or 'parchi.jpg'}): type the entry from the photo",
+                "",
+                "",
+                "",
+                "",
                 "",
                 karigars,
             )
         ]
         rows[0]["needs_review"] = True
-        rows[0]["flag_reason"] = (
-            "Offline mode: set AI_FALLBACK_MODE=live + GOOGLE_API_KEY for photo OCR, or paste CSV text."
-        )
+        rows[0]["ocr_unavailable"] = True
+        rows[0]["flag_reason"] = "OCR_UNAVAILABLE: read the photo and type the weight and purity."
 
     flagged_count = sum(1 for r in rows if r["needs_review"])
     ready_count = len(rows) - flagged_count

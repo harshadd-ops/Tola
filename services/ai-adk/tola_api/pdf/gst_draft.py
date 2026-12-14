@@ -89,7 +89,7 @@ def _parties(
     y: float,
     shop_name: str,
     jeweller_name: str,
-    shop_gstin: str,
+    shop_gstin: str | None,
     karigar_name: str,
     karigar_gst_registered: bool,
     karigar_gstin: str | None,
@@ -102,7 +102,11 @@ def _parties(
     c.setFillColor(INK)
     c.setFont("Helvetica", 10)
     c.drawString(MARGIN, y - 15, shop_name)
-    c.drawString(MARGIN, y - 29, f"{jeweller_name} · GSTIN {shop_gstin}")
+    c.drawString(
+        MARGIN,
+        y - 29,
+        f"{jeweller_name} · GSTIN {shop_gstin}" if shop_gstin else f"{jeweller_name} · Not GST-registered",
+    )
     c.drawString(MARGIN + 255, y - 15, karigar_name)
     k_tax_line = (
         f"GST-registered · {karigar_gstin or 'GSTIN on file'}"
@@ -125,7 +129,7 @@ def render_gst_draft_pdf(
     karigar_name: str,
     issued_gross_mg: int,
     returned_gross_mg: int,
-    purity_karat: int,
+    purity_text: str,
     purity_fineness: int,
     carry_forward_mg: int,
     carry_forward_fine_mg: int,
@@ -133,7 +137,7 @@ def render_gst_draft_pdf(
     gst_paise: int,
     total_invoice_paise: int,
     payment_intent_id: str,
-    shop_gstin: str = "29AABCS1429B1Z5",
+    shop_gstin: str | None = "29AABCS1429B1Z5",
     karigar_gst_registered: bool = True,
     karigar_gstin: str | None = None,
     goods_description: str = "Gold for job-work ornament",
@@ -183,7 +187,7 @@ def render_gst_draft_pdf(
             ("HSN Outward / Return (CA to confirm)", "7108 (Unwrought) -> 7113 (Article)"),
             (
                 "Purity declared & Taxable Value (Rule 55(1)(c))",
-                f"{purity_karat}K ({purity_fineness}) · {_inr(gold_value_paise)}",
+                f"{purity_text} · {_inr(gold_value_paise)}",
             ),
             (f"Issued to job worker ({period_start}, from scale)", _grams(issued_gross_mg)),
             (f"Received back ({period_end}: piece + scrap)", _grams(returned_gross_mg)),

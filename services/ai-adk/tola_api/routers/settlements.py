@@ -16,7 +16,7 @@ from tola_api.ai.lyzr_client import run_lyzr_agent
 from tola_api.ai.templates import template_settlement_narrative
 from tola_api.db import get_db
 from tola_api.ledger_core.settle import compute_settlement
-from tola_api.ledger_core.units import bp_of, tds_194c_paise
+from tola_api.ledger_core.units import bp_of, purity_label, signed_fine_mg, tds_194c_paise
 from tola_api.models import (
     Dispute,
     KarigarProfile,
@@ -138,6 +138,32 @@ def create_settlement(
     gst_reg = bool(profile.gst_registered) if profile else False
     tds_val = tds_194c_paise(labour_paise, is_individual_huf=True)
 
+    # Mixed purities (e.g. a 916 order and a 750 order) cannot share one pooled fineness:
+    # conserve fine gold order by order instead. Single-purity periods keep the pooled maths.
+    fineness_set = sorted({o.fineness for o in [*closed_orders, *open_orders]})
+    mixed_purity = len(fineness_set) > 1
+    carried_fine_override: int | None = None
+    closing_fine_override: int | None = None
+    if mixed_purity:
+        adj_by_order: dict[str, int] = {}
+        for d in disputes:
+            adj_by_order[d.order_id] = adj_by_order.get(d.order_id, 0) + (d.Allowance_mg or 0)
+        carried_fine_override = sum(
+            signed_fine_mg(
+                o.target_gross_mg
+                - (o.return_net_gold_mg or 0)
+                - (o.return_scrap_mg or 0)
+                - (o.return_dust_mg or 0)
+                - bp_of(o.target_gross_mg, o.norm_bp)
+                - adj_by_order.get(o.id, 0),
+                o.fineness,
+            )
+            for o in closed_orders
+        )
+        closing_fine_override = carried_fine_override + sum(
+            signed_fine_mg(o.target_gross_mg, o.fineness) for o in open_orders
+        )
+
     summary = compute_settlement(
         karigar_id=karigar_id,
         period_start=(body.period_start if body else "2026-10-12"),
@@ -156,6 +182,8 @@ def create_settlement(
         kharchi_deduction_paise=kharchi_paise,
         tds_paise=tds_val,
         msme_udyam_registered=bool(profile and profile.msme_udyam_id),
+        carried_shortfall_fine_override_mg=carried_fine_override,
+        closing_fine_override_mg=closing_fine_override,
     )
 
     sid = f"SET-{karigar_id.upper()}-{uuid.uuid4().hex[:6].upper()}"
@@ -176,7 +204,9 @@ def create_settlement(
         karigar_id=karigar_id,
         period_start=summary.period_start,
         period_end=summary.period_end,
-        summary_json=json.dumps(summary.to_expected_dict()),
+        summary_json=json.dumps(
+            {**summary.to_expected_dict(), **({"fineness_mix": fineness_set} if mixed_purity else {})}
+        ),
         narrative=narrative,
         jeweller_approved=False,
         karigar_approved=False,
@@ -354,7 +384,8 @@ def get_gst_draft_pdf(settlement_id: str, db: Session = Depends(get_db)) -> Resp
     issued_mg = int(summary.get("issued_mg", 40000))
     returned_mg = int(summary.get("returned_net_gold_mg", 38120)) + int(summary.get("scrap_mg", 500))
     fineness = int(summary.get("fineness", 916))
-    purity_karat = 22 if fineness >= 910 else (18 if fineness >= 745 else 24)
+    mix = summary.get("fineness_mix") or [fineness]
+    purity_text = " + ".join(purity_label(int(f)) for f in mix)
     gst_reg = bool(summary.get("karigar_gst_registered", profile.gst_registered if profile else True))
     labour_paise = int(summary.get("labour_paise", 480000))
     gst_paise_val = int(summary.get("gst_paise", 24000 if gst_reg else 0))
@@ -371,7 +402,7 @@ def get_gst_draft_pdf(settlement_id: str, db: Session = Depends(get_db)) -> Resp
         karigar_name=karigar.name if karigar else stl.karigar_id,
         issued_gross_mg=issued_mg,
         returned_gross_mg=returned_mg,
-        purity_karat=purity_karat,
+        purity_text=purity_text,
         purity_fineness=fineness,
         carry_forward_mg=int(summary.get("carried_shortfall_mg", 250)),
         carry_forward_fine_mg=int(summary.get("carried_shortfall_fine_mg", 229)),

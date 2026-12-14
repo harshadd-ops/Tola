@@ -24,7 +24,7 @@ def require_non_neg_int(value: object, name: str = "value") -> int:
 def fine_mg(gross_mg: int, fineness: int) -> int:
     """Convert gross weight in mg at fineness (‰, e.g. 916 for 22K) to fine gold mg.
 
-    Uses half-up integer rounding: `(gross_mg * fineness + 500) // 1000`.
+    Floors, matching ledger-core (`math.rs`) and PROJECT_BRIEF: `(gross_mg * fineness) // 1000`.
     Canonical check:
     - `fine_mg(40000, 916) == 36640`
     - `fine_mg(380, 916) == 348`
@@ -35,7 +35,7 @@ def fine_mg(gross_mg: int, fineness: int) -> int:
     require_int(fineness, "fineness")
     if not (1 <= fineness <= 1000):
         raise ValueError(f"fineness must be in 1..1000, got {fineness}")
-    return (gross_mg * fineness + 500) // 1000
+    return (gross_mg * fineness) // 1000
 
 
 def signed_fine_mg(mg: int, fineness: int) -> int:
@@ -56,6 +56,41 @@ def bp_of(mg: int, bp: int) -> int:
     if bp > 10000:
         raise ValueError(f"bp must be in 0..10000, got {bp}")
     return (mg * bp) // 10000
+
+
+# BIS IS 1417 hallmark grades (ppt -> karat label). 9K (375) was added in July 2025.
+BIS_HALLMARK_GRADES: dict[int, str] = {
+    995: "24KS",
+    958: "23K",
+    916: "22K",
+    833: "20K",
+    750: "18K",
+    585: "14K",
+    375: "9K",
+}
+
+
+def is_bis_hallmark_grade(fineness: int) -> bool:
+    """True when `fineness` is one of the 7 BIS IS 1417 hallmark grades."""
+    return fineness in BIS_HALLMARK_GRADES
+
+
+def purity_label(fineness: int) -> str:
+    """Bazaar label for a fineness in ppt: `22K (916)`, `24K (999)`, `78% touch (780)`.
+
+    Non-hallmark purities (old-gold remakes, custom tunch) are shown as % touch from integers only.
+    """
+    require_int(fineness, "fineness")
+    if not (1 <= fineness <= 1000):
+        raise ValueError(f"fineness must be in 1..1000, got {fineness}")
+    if fineness >= 999:
+        return f"24K ({fineness})"
+    grade = BIS_HALLMARK_GRADES.get(fineness)
+    if grade:
+        return f"{grade} ({fineness})"
+    whole, tenth = divmod(fineness, 10)
+    pct = f"{whole}" if tenth == 0 else f"{whole}.{tenth}"
+    return f"{pct}% touch ({fineness})"
 
 
 def gst_paise(labour_paise: int, rate_bp: int = 500) -> int:

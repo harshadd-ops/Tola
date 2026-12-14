@@ -9,6 +9,15 @@ pub const ONE_TOLA_MG: i64 = 11_664;
 /// Exact metric carat: 1.00 ct = 200 mg (100 cent = 200 mg => 1 cent = 2 mg).
 pub const MG_PER_CARAT: i64 = 200;
 
+/// The 7 BIS IS 1417 hallmark grades in ppt (24KS, 23K, 22K, 20K, 18K, 14K, 9K).
+/// 9K (375) was added in July 2025. Anything else (999 bullion, 780 old-gold touch) is not a hallmark target.
+pub const BIS_HALLMARK_GRADES_PPT: [i32; 7] = [995, 958, 916, 833, 750, 585, 375];
+
+/// True when `fineness_ppt` is one of the BIS IS 1417 hallmark grades.
+pub fn is_bis_hallmark_grade(fineness_ppt: i32) -> bool {
+    BIS_HALLMARK_GRADES_PPT.contains(&fineness_ppt)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum WastageMode {
     /// Allowed loss = `floor(issued_net_mg * norm_bps / 10_000)` (Canonical Order #14).

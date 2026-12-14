@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     demo_reset_token: str = ""
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080"
     seed_dir: Path = _resolve_default_seed_dir()
+    # Original parchi photos kept as proof (content-addressed by SHA-256, EXIF stripped).
+    parchi_photo_dir: Path = Path("./parchi-photos")
 
 
 settings = Settings()

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::math::{bps_floor_mg, fine_mg, signed_fine_mg, MathError, WastageMode};
+use crate::math::{bps_floor_mg, fine_mg, is_bis_hallmark_grade, signed_fine_mg, MathError, WastageMode};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReconcileInput {
@@ -115,7 +115,9 @@ pub fn reconcile_order(inp: &ReconcileInput) -> Result<ReconcileResult, MathErro
         .ok_or(MathError::Overflow)?;
 
     let tunch_mismatch = assayed_ppt != inp.declared_ppt;
-    let bis_xrf_reject_risk = assayed_ppt < (inp.declared_ppt - 5);
+    // The hallmarking centre's XRF tolerance only matters for pieces declared at a BIS grade;
+    // a 780-touch old-gold remake or 999 bullion is never sent for hallmarking at that grade.
+    let bis_xrf_reject_risk = is_bis_hallmark_grade(inp.declared_ppt) && assayed_ppt < (inp.declared_ppt - 5);
 
     // When purity matches and mode is PercentOfGross/Setharam, fine variance = signed_fine_mg(net_variance_gross)
     // preserving Canonical Story Order #14 (`250 mg` gross @ `916` -> `229 mg` fine!) with symmetric negative rounding.

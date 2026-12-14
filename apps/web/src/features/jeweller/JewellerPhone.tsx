@@ -277,6 +277,7 @@ export function JewellerPhone({
   const copy = COPY[lang];
 
   const totalOpenMg = karigars.reduce((acc, k) => acc + k.open_mg, 0);
+  const totalOpenFineMg = karigars.reduce((acc, k) => acc + (k.open_fine_mg ?? fineMg(k.open_mg, 916)), 0);
   const totalCarriedMg = karigars.reduce((acc, k) => acc + k.carried_mg, 0);
   const flaggedCodes = karigars.flatMap((k) => k.flagged);
   const pendingOrders = orders.filter((o) => isPendingOrder(o.status));
@@ -391,7 +392,7 @@ export function JewellerPhone({
                 <Gram mg={totalOpenMg} size="lg" />
               </div>
               <p className="mt-1 font-mono text-[11px] text-[var(--ink-3)]">
-                {formatGrams(fineMg(totalOpenMg, 916), false)} g fine · {orders.length} orders
+                {formatGrams(totalOpenFineMg, false)} g fine · {orders.length} orders
               </p>
             </div>
             <StatusPill tone={topTone} className="mt-0.5 shrink-0">
@@ -648,7 +649,7 @@ export function JewellerPhone({
                       <div className="shrink-0 text-right">
                         <p className="num font-mono text-sm font-bold text-[var(--fg)]">{formatGrams(k.open_mg)}</p>
                         <p className="num font-mono text-[10.5px] text-[var(--tola-gold-ink)]">
-                          {formatGrams(fineMg(k.open_mg, 916), false)} g fine
+                          {formatGrams(k.open_fine_mg ?? fineMg(k.open_mg, 916), false)} g fine
                         </p>
                       </div>
                     </div>

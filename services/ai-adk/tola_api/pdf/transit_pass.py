@@ -48,7 +48,7 @@ def build_transit_pass_payload(
     challan_serial: str,
     shop_id: str,
     shop_name: str,
-    shop_gstin: str,
+    shop_gstin: str | None,
     shop_state_code: str,
     karigar_id: str,
     karigar_name: str,
@@ -101,6 +101,10 @@ def build_transit_pass_payload(
         "issued_date": dt.isoformat(),
         "return_due_by": return_due,
     }
+    if not shop_gstin:
+        # Non-GST micro-shop: same signed custody record, titled as a job-work delivery memo.
+        # (Only added for unregistered shops, so existing GST-shop pass hashes stay unchanged.)
+        unsigned_core["document_type"] = "JOB_WORK_DELIVERY_MEMO"
     jcs_bytes = canonical_bytes(unsigned_core)
     payload_hash_hex = hashlib.sha256(jcs_bytes).hexdigest()
     server_kp = derive_server_keypair(settings.tola_server_signing_key)
@@ -134,10 +138,13 @@ def render_transit_pass_pdf(pass_data: dict[str, Any]) -> bytes:
 
     c.setFillColor(GOLD_INK)
     c.setFont("Helvetica-Bold", 9.5)
+    is_memo = pass_data.get("document_type") == "JOB_WORK_DELIVERY_MEMO"
     c.drawString(
         margin + 12,
         height - 62,
-        "CGST SEC. 143 & RULE 55 DELIVERY CHALLAN · SAFE-TRANSIT PASS (ORIGINAL FOR CONSIGNEE)",
+        "JOB-WORK DELIVERY MEMO (NON-GST MICRO-ESTABLISHMENT) · SAFE-TRANSIT PASS"
+        if is_memo
+        else "CGST SEC. 143 & RULE 55 DELIVERY CHALLAN · SAFE-TRANSIT PASS (ORIGINAL FOR CONSIGNEE)",
     )
     c.setFillColor(INK)
     c.setFont("Helvetica-Bold", 16)
@@ -176,7 +183,12 @@ def render_transit_pass_pdf(pass_data: dict[str, Any]) -> bytes:
     y = height - 154
     left_w = width - 2 * margin - qr_size - 20
     party_rows = [
-        ("Principal (Consignor Shop)", f"{pass_data['shop_name']} (GSTIN: {pass_data['shop_gstin']})"),
+        (
+            "Principal (Consignor Shop)",
+            f"{pass_data['shop_name']} (GSTIN: {pass_data['shop_gstin']})"
+            if not is_memo
+            else f"{pass_data['shop_name']} (Not GST-registered)",
+        ),
         ("Job Worker (Artisan / Karigar)", f"{pass_data['karigar_name']} ({pass_data['karigar_id']})"),
         (
             "HSN & Movement Nature",

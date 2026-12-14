@@ -113,6 +113,8 @@ export function JewellerDashboard() {
 
   const flags = s.karigars.flatMap((k) => k.flagged);
   const totalOpenMg = s.karigars.reduce((acc, k) => acc + k.open_mg, 0);
+  // Pure gold summed per order by the server (each order at its own purity); 22K fallback for old payloads.
+  const totalOpenFineMg = s.karigars.reduce((acc, k) => acc + (k.open_fine_mg ?? fineMg(k.open_mg, 916)), 0);
   const totalCarriedMg = s.karigars.reduce((acc, k) => acc + k.carried_mg, 0);
   const orders: ApiOrder[] = (
     liveOrders ??
@@ -176,7 +178,7 @@ export function JewellerDashboard() {
               <span className="ml-1.5 text-[0.42em] font-semibold text-[var(--ink-3)]">g</span>
             </p>
             <p className="num mt-1.5 font-mono text-xs text-[var(--fg-2)]">
-              {formatGrams(fineMg(totalOpenMg, 916), false)} g fine (916 ppt)
+              {formatGrams(totalOpenFineMg, false)} g pure gold · all purities
               {totalCarriedMg > 0 ? ` · +${formatGrams(totalCarriedMg)} carried` : ""}
             </p>
           </div>
@@ -241,7 +243,7 @@ export function JewellerDashboard() {
             </div>
             <p className="eyebrow mt-5">Gold with him on open orders</p>
             <div className="mt-1.5">
-              <Gram mg={k.open_mg} size="lg" fine={916} />
+              <Gram mg={k.open_mg} size="lg" fine={916} fineMgValue={k.open_fine_mg} />
             </div>
             <div className="mt-4 flex flex-wrap gap-1.5 pt-1">
               {k.open_orders.map((c) => (

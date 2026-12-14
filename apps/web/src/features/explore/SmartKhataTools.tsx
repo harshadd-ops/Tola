@@ -4,7 +4,7 @@ import { useState, type ChangeEvent } from "react";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Search, ShieldCheck, Upload } from "lucide-react";
 import { Gram } from "@/components/tola/Gram";
 import { NeoButton, SegmentedControl, StatusPill, VelvetCard } from "@/components/ui";
-import { formatGrams } from "@/lib/units";
+import { formatGrams, parseGramsToMg, purityLabel } from "@/lib/units";
 
 type ToolTab = "watchdog" | "onboarding";
 
@@ -46,6 +46,14 @@ interface DraftRow {
   note: string;
   needs_review: boolean;
   flag_reason: string;
+  photo_sha256?: string;
+  ocr_unavailable?: boolean;
+}
+
+interface ParchiPhoto {
+  photo_sha256: string;
+  url: string;
+  size_bytes: number;
 }
 
 interface OnboardingResponse {
@@ -56,6 +64,18 @@ interface OnboardingResponse {
   requires_dual_confirm: boolean;
   summary: { total_rows: number; ready_rows: number; needs_review_rows: number };
   rows: DraftRow[];
+  /** Original parchi photo, EXIF-stripped and kept as proof next to the draft. */
+  parchi_photo?: ParchiPhoto;
+}
+
+/** Flags left on a row after the jeweller fixes something. A row is ready only when none remain. */
+function remainingFlags(r: DraftRow): string[] {
+  return [
+    r.weight_mg === null ? "Type the weight from the parchi photo" : "",
+    r.purity_ppt === null ? "Pick the purity" : "",
+    !r.matched_karigar_id ? `Map karigar '${r.karigar_name || "blank"}' before signing` : "",
+    r.kharchi_inr > 0 ? `Separate cash kharchi ₹${r.kharchi_inr.toLocaleString("en-IN")}` : "",
+  ].filter(Boolean);
 }
 
 const SAMPLE_PARCHI_CSV = [
@@ -177,21 +197,34 @@ export function SmartKhataTools() {
     }
   };
 
+  const updateRowWeight = (rowNo: number, grams: string) => {
+    let mg: number | null = null;
+    try {
+      const parsed = parseGramsToMg(grams);
+      mg = parsed > 0 ? parsed : null;
+    } catch {
+      mg = null;
+    }
+    setEditedRows((prev) =>
+      prev.map((r) => {
+        if (r.row_no !== rowNo) return r;
+        const next = { ...r, weight_mg: mg, weight_g_raw: grams };
+        const flags = remainingFlags(next);
+        return { ...next, needs_review: flags.length > 0, flag_reason: flags.join(" | ") };
+      }),
+    );
+  };
+
   const updateRowPurity = (rowNo: number, purity: number) => {
     setEditedRows((prev) =>
       prev.map((r) => {
         if (r.row_no !== rowNo) return r;
-        const stillUnknownKarigar = !r.matched_karigar_id;
-        const stillHasKharchi = r.kharchi_inr > 0;
-        const remainingFlags = [
-          stillUnknownKarigar ? `Map karigar '${r.karigar_name}' before signing` : "",
-          stillHasKharchi ? `Separate cash kharchi ₹${r.kharchi_inr.toLocaleString("en-IN")}` : "",
-        ].filter(Boolean);
+        const flags = remainingFlags({ ...r, purity_ppt: purity });
         return {
           ...r,
           purity_ppt: purity,
-          needs_review: remainingFlags.length > 0,
-          flag_reason: remainingFlags.join(" | "),
+          needs_review: flags.length > 0,
+          flag_reason: flags.join(" | "),
         };
       }),
     );
@@ -402,6 +435,28 @@ export function SmartKhataTools() {
                 </span>
               </div>
 
+              {draft.parchi_photo && (
+                <figure
+                  className="flex flex-col gap-3 rounded-[14px] border border-[var(--hairline-strong)] bg-[var(--card-2)] p-3 sm:flex-row sm:items-start"
+                  data-testid="parchi-photo-proof"
+                >
+                  <img
+                    src={draft.parchi_photo.url}
+                    alt="Original parchi photo kept as proof"
+                    className="max-h-56 w-full rounded-[10px] border border-[var(--hairline)] object-contain sm:w-64"
+                  />
+                  <figcaption className="min-w-0 text-xs text-[var(--fg-2)]">
+                    <p className="font-semibold text-[var(--fg)]">Original parchi kept as proof</p>
+                    <p className="mt-1">
+                      Every entry from this photo carries its fingerprint. If there is ever a doubt, open the photo.
+                    </p>
+                    <p className="num mt-2 font-mono text-[11px] break-all text-[var(--ink-3)]">
+                      SHA-256 {draft.parchi_photo.photo_sha256}
+                    </p>
+                  </figcaption>
+                </figure>
+              )}
+
               <div className="flex flex-col gap-2.5">
                 {editedRows.map((row) => (
                   <div
@@ -415,13 +470,13 @@ export function SmartKhataTools() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-[var(--fg)]">
-                          Row {row.row_no}: {row.karigar_name}{" "}
+                          Row {row.row_no}: {row.karigar_name || "Karigar not read"}{" "}
                           <span className="num font-mono text-[var(--tola-gold-ink)]">
                             · {row.weight_mg ? formatGrams(row.weight_mg) : row.weight_g_raw || "—"}
                           </span>
                         </p>
                         <p className="mt-0.5 font-mono text-[11px] text-[var(--ink-3)]">
-                          Purity: {row.purity_ppt ? `${row.purity_ppt} ppt` : "Unclear"} · Mode: {row.wastage_mode}
+                          Purity: {row.purity_ppt ? purityLabel(row.purity_ppt) : "Unclear"} · Mode: {row.wastage_mode}
                           {row.note ? ` · ${row.note}` : ""}
                         </p>
                       </div>
@@ -441,14 +496,26 @@ export function SmartKhataTools() {
                       </p>
                     )}
 
+                    {(row.ocr_unavailable || row.weight_mg === null) && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <label className="font-mono text-[11px] text-[var(--ink-3)]" htmlFor={`draft-weight-${row.row_no}`}>
+                          Weight from photo (g):
+                        </label>
+                        <input
+                          id={`draft-weight-${row.row_no}`}
+                          inputMode="decimal"
+                          placeholder="40.000"
+                          defaultValue={row.weight_mg === null ? "" : formatGrams(row.weight_mg, false)}
+                          onBlur={(e) => updateRowWeight(row.row_no, e.target.value)}
+                          className="num h-9 w-28 rounded-[8px] border border-[var(--pop-border)] bg-[var(--card)] px-2 font-mono text-sm text-[var(--fg)]"
+                        />
+                      </div>
+                    )}
+
                     {row.purity_ppt === null && (
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[11px] text-[var(--ink-3)]">Quick-pick purity:</span>
-                        {[
-                          { ppt: 916, lbl: "22K (916)" },
-                          { ppt: 999, lbl: "24K Fine (999)" },
-                          { ppt: 750, lbl: "18K (750)" },
-                        ].map((opt) => (
+                        {[916, 999, 833, 750, 780].map((ppt) => ({ ppt, lbl: purityLabel(ppt) })).map((opt) => (
                           <button
                             key={opt.ppt}
                             type="button"

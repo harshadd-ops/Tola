@@ -12,7 +12,7 @@ import { Ticks } from "@/components/tola/Ticks";
 import { TransitQrCard } from "@/components/tola/TransitQrCard";
 import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, VelvetCard } from "@/components/ui";
 import { ScalePanel } from "@/features/console/ScalePanel";
-import { fineMg, formatGrams, formatInr } from "@/lib/units";
+import { PURITY_CHOICES, fineMg, formatGrams, formatInr, isBisHallmarkGrade, purityLabel } from "@/lib/units";
 import { useScaleStore } from "@/stores/scale";
 
 export type WastageMode = "PercentOfGross" | "PercentOfFine" | "ExtraTouchPpt" | "SetharamInKind";
@@ -95,11 +95,54 @@ const FIELD_CLS =
 
 const FIELD_MONO_CLS = `${FIELD_CLS} num font-mono`;
 
-const PURITY_OPTIONS = [
-  { value: "999", label: "999 · 24K" },
-  { value: "916", label: "916 · 22K" },
-  { value: "750", label: "750 · 18K" },
-] as const;
+/** Dropdown over every lawful purity: bullion, the 7 BIS grades, and common old-gold touches. */
+function PuritySelect({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (ppt: number) => void;
+}) {
+  const known = PURITY_CHOICES.some((c) => c.value === value);
+  const groups = [...new Set(PURITY_CHOICES.map((c) => c.group))];
+  return (
+    <div>
+      <label className="eyebrow block" htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        value={known ? String(value) : "custom"}
+        onChange={(e) => {
+          if (e.target.value !== "custom") onChange(Number(e.target.value));
+        }}
+        className={FIELD_CLS}
+      >
+        {groups.map((g) => (
+          <optgroup key={g} label={g}>
+            {PURITY_CHOICES.filter((c) => c.group === g).map((c) => (
+              <option key={c.value} value={c.value}>
+                {purityLabel(c.value)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+        {!known && <option value="custom">{Number.isInteger(value) && value > 0 && value <= 1000 ? purityLabel(value) : "Custom touch"}</option>}
+      </select>
+      <p className="mt-1.5 text-xs text-[var(--ink-3)]">
+        {isBisHallmarkGrade(value)
+          ? "BIS hallmark grade. Hallmark check applies at retail."
+          : value >= 999
+            ? "Fine bullion."
+            : "Not a BIS grade: old-gold remake, custom or exempt job work."}
+      </p>
+    </div>
+  );
+}
 
 const PAN_PRESET_OPTIONS = [
   { value: "20000", label: "20 g" },
@@ -347,6 +390,7 @@ export function LiveIssueCounter() {
             capturedMg={capturedMg}
             onCapture={(mg) => setCapturedMg(mg)}
             cue={capturedMg === null}
+            fineness={fineness}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -406,19 +450,7 @@ export function LiveIssueCounter() {
             />
           </div>
 
-          <div>
-            <span className="eyebrow block">Purity preset (tunch)</span>
-            <div className="mt-2">
-              <SegmentedControl
-                ariaLabel="Declared purity preset"
-                size="sm"
-                fullWidth
-                options={PURITY_OPTIONS}
-                value={fineness === 999 || fineness === 916 || fineness === 750 ? String(fineness) : "916"}
-                onChange={(v) => setFineness(Number(v))}
-              />
-            </div>
-          </div>
+          <PuritySelect id="issue-purity" label="Purity (tunch)" value={fineness} onChange={setFineness} />
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -427,7 +459,9 @@ export function LiveIssueCounter() {
                 id="issue-fineness"
                 type="number"
                 value={fineness}
-                onChange={(e) => setFineness(Number(e.target.value) || 916)}
+                min={1}
+                max={1000}
+                onChange={(e) => setFineness(Math.min(1000, Math.max(1, Math.trunc(Number(e.target.value)) || 916)))}
                 className={FIELD_MONO_CLS}
               />
             </div>
@@ -703,19 +737,12 @@ export function LiveReturnsCounter() {
             </select>
           </div>
 
-          <div>
-            <span className="eyebrow block">Returned assay preset</span>
-            <div className="mt-2">
-              <SegmentedControl
-                ariaLabel="Returned assay purity preset"
-                size="sm"
-                fullWidth
-                options={PURITY_OPTIONS}
-                value={returnedFineness === 999 || returnedFineness === 916 || returnedFineness === 750 ? String(returnedFineness) : "916"}
-                onChange={(v) => setReturnedFineness(Number(v))}
-              />
-            </div>
-          </div>
+          <PuritySelect
+            id="return-purity"
+            label="Returned purity (tunch)"
+            value={returnedFineness}
+            onChange={setReturnedFineness}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -734,7 +761,9 @@ export function LiveReturnsCounter() {
                 id="ret-tunch"
                 type="number"
                 value={returnedFineness}
-                onChange={(e) => setReturnedFineness(Number(e.target.value) || 916)}
+                min={1}
+                max={1000}
+                onChange={(e) => setReturnedFineness(Math.min(1000, Math.max(1, Math.trunc(Number(e.target.value)) || 916)))}
                 className={FIELD_MONO_CLS}
               />
             </div>

@@ -21,6 +21,7 @@ from tola_api.ai.adk_agents import (
 )
 from tola_api.config import settings
 from tola_api.db import get_db
+from tola_api.intake.parchi_photo import ParchiPhotoError, load_parchi_photo, store_parchi_photo
 from tola_api.ledger_core.signing import derive_server_keypair
 from tola_api.models import AiTrace, LedgerEvent, Order, Person, Shop
 from tola_api.pdf.transit_pass import build_transit_pass_payload, render_transit_pass_pdf
@@ -119,12 +120,37 @@ def shop_watchdog(body: ShopWatchdogRequest, db: Session = Depends(get_db)) -> d
 def onboarding_parse(body: OnboardingParseRequest, db: Session = Depends(get_db)) -> dict[str, object]:
     if not body.raw_text.strip() and not body.image_b64:
         raise HTTPException(status_code=400, detail="Provide raw_text (CSV/parchi lines) or image_b64")
-    return run_onboarding_parse(
+    photo: dict[str, object] | None = None
+    if body.image_b64:
+        # Keep the original parchi as proof before any OCR runs; the hash travels with the draft.
+        try:
+            photo = store_parchi_photo(body.image_b64).to_dict()
+        except ParchiPhotoError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result = run_onboarding_parse(
         db,
         raw_text=body.raw_text,
         image_b64=body.image_b64,
         image_mime=body.image_mime,
         filename=body.filename,
+    )
+    if photo is not None:
+        result["parchi_photo"] = photo
+        for row in result.get("rows", []):
+            if isinstance(row, dict):
+                row["photo_sha256"] = photo["photo_sha256"]
+    return result
+
+
+@router.get("/v1/agents/parchi-photo/{sha256}")
+def get_parchi_photo(sha256: str) -> Response:
+    data = load_parchi_photo(sha256)
+    if data is None:
+        raise HTTPException(status_code=404, detail="Parchi photo not found")
+    return Response(
+        content=data,
+        media_type="image/webp",
+        headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Photo-SHA256": sha256},
     )
 
 
@@ -198,7 +224,7 @@ def get_transit_pass(token: str, db: Session = Depends(get_db)) -> dict[str, obj
             challan_serial="R55-0016-R5",
             shop_id=shop.id if shop else "shop-shetty",
             shop_name=shop.name if shop else "Shetty Jewellers",
-            shop_gstin=(shop.gstin or "29AABCS1429B1Z5") if shop else "29AABCS1429B1Z5",
+            shop_gstin=shop.gstin if shop else "29AABCS1429B1Z5",
             shop_state_code="KA",
             karigar_id=karigar_id,
             karigar_name=karigar.name if karigar else karigar_id,

@@ -386,7 +386,10 @@ mod tests {
             .unwrap();
 
             prop_assert_eq!(res.tunch_mismatch_flag, assayed_ppt != declared_ppt);
-            prop_assert_eq!(res.bis_xrf_reject_risk, assayed_ppt < (declared_ppt - 5));
+            prop_assert_eq!(
+                res.bis_xrf_reject_risk,
+                crate::math::is_bis_hallmark_grade(declared_ppt) && assayed_ppt < (declared_ppt - 5)
+            );
 
             if assayed_ppt != declared_ppt
                 || matches!(wastage_mode, WastageMode::PercentOfFine | WastageMode::ExtraTouchPpt)

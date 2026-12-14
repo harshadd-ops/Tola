@@ -35,6 +35,7 @@ export function ScalePanel({
   cue,
   testId = "scale",
   requiredMg,
+  fineness = 916,
 }: {
   targetMg: number;
   /** What sits on the pan, e.g. "40.000 g 22K bar". */
@@ -49,6 +50,8 @@ export function ScalePanel({
    * (Order #14) cannot drift.
    */
   requiredMg?: number;
+  /** Purity of the gold on the pan (ppt), for the pure-gold line. */
+  fineness?: number;
 }) {
   const { currentMg, stable, source, resetScale, setSource, setTypedReading } = useScaleStore();
   const { dropOnPan, running } = useSimulatedScale(targetMg);
@@ -118,7 +121,7 @@ export function ScalePanel({
           : "Settling";
   const statusTone = locked || stable ? "sealed" : settling ? "live" : "neutral";
   const gramsText = formatGrams(shownMg, false);
-  const fineText = onPan ? `${formatGrams(fineMg(shownMg, 916), false)} g fine` : null;
+  const fineText = onPan ? `${formatGrams(fineMg(shownMg, fineness), false)} g fine` : null;
 
   return (
     <VelvetCard
@@ -163,7 +166,7 @@ export function ScalePanel({
           <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs">
             <span className="num text-[var(--ink-3)]">{shownMg.toLocaleString("en-IN")} mg</span>
             <span className="text-[var(--dim)]" aria-hidden="true">·</span>
-            <span className="num text-[var(--ink-3)]">916 ppt</span>
+            <span className="num text-[var(--ink-3)]">{fineness} ppt</span>
             {fineText && (
               <>
                 <span className="text-[var(--dim)]" aria-hidden="true">·</span>

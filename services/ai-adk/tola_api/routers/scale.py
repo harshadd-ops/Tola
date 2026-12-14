@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from tola_api.db import get_db
 from tola_api.ledger_core.units import fine_mg, format_grams, require_non_neg_int
-from tola_api.models import ScaleReading
+from tola_api.models import Order, ScaleReading
 from tola_api.seed.loader import apply_step_s01
 from tola_api.seed.story import order_id_from_code
 
@@ -66,13 +66,24 @@ async def create_scale_reading(
         db.add(reading)
         db.commit()
 
+    # Pure gold uses the order's own purity (any 1..1000 ppt), not a hardcoded 22K.
+    order = db.get(Order, reading.order_id) if reading.order_id else None
+    fineness_raw = raw_body.get("fineness_ppt")
+    if type(fineness_raw) is int and 1 <= fineness_raw <= 1000:
+        fineness = fineness_raw
+    elif order is not None:
+        fineness = order.fineness
+    else:
+        fineness = 916
+
     return {
         "id": reading.id,
         "shop_id": reading.shop_id,
         "order_id": reading.order_id,
         "weight_mg": reading.weight_mg,
         "weight_g": format_grams(reading.weight_mg),
-        "fine_mg": fine_mg(reading.weight_mg, 916),
+        "fineness_ppt": fineness,
+        "fine_mg": fine_mg(reading.weight_mg, fineness),
         "source": reading.source,
         "device_id": reading.device_id,
         "stable": reading.stable,

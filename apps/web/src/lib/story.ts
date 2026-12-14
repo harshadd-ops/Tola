@@ -122,6 +122,8 @@ export interface KarigarBalance {
   orders_this_week: number;
   open_orders: string[];
   open_mg: number;
+  /** Pure gold across open orders, summed per order at each order's own purity. */
+  open_fine_mg?: number;
   carried_mg: number;
   flagged: string[];
 }
