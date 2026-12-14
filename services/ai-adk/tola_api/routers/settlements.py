@@ -12,8 +12,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from tola_api.ai.fallback import with_fallback
-from tola_api.ai.lyzr_client import run_lyzr_agent
+from tola_api.ai.lyzr_client import is_lyzr_bridge_enabled, run_lyzr_agent
 from tola_api.ai.templates import template_settlement_narrative
+from tola_api.ai.workflows import guarded_rewrite
 from tola_api.db import get_db
 from tola_api.ledger_core.settle import compute_settlement
 from tola_api.ledger_core.units import bp_of, purity_label, signed_fine_mg, tds_194c_paise
@@ -83,11 +84,19 @@ def create_settlement(
         stl = create_settlement_draft(db)
 
         def _live() -> dict[str, Any]:
-            return run_lyzr_agent(
-                "settle",
-                {"summary": json.loads(stl.summary_json)},
-                session_id="demo-S08",
+            if is_lyzr_bridge_enabled():
+                return run_lyzr_agent(
+                    "settle",
+                    {"summary": json.loads(stl.summary_json)},
+                    session_id="demo-S08",
+                )
+            # Gemini only re-words the ledger-core note; any new number or blame is rejected.
+            text, reason = guarded_rewrite(
+                template_settlement_narrative()["narrative_en"], audience="the jeweller"
             )
+            if not text:
+                raise RuntimeError(reason)
+            return {"narrative_en": text}
 
         ai_res = with_fallback(
             cache_key="s08_settlement_narrative",

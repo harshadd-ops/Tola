@@ -323,8 +323,12 @@ def test_adk_guardrails_zero_width_clamping_lexicon_and_no_hardcoded_380_45() ->
             assert sim_neg["allowance_mg"] == 0
             sim_huge = tools["simulate_rework_adjustment"]("#14", 99999)
             assert sim_huge["allowance_mg"] == 380
-            prop_huge = tools["propose_mediation_option"]("#14", 5000, "Safe", "নিরাপদ")
-            assert prop_huge["recommended_allowance_mg"] == 380
+            # The model picks an option id; grams always come from ledger-core.
+            assert "error" in tools["propose_mediation_option"]("#14", "GIVE_5000_MG", "Safe", "নিরাপদ")
+            prop_a = tools["propose_mediation_option"]("#14", "A_REWORK_ALLOWANCE", "Safe", "নিরাপদ")
+            assert (prop_a["recommended_allowance_mg"], prop_a["remaining_variance_mg"]) == (130, 250)
+            prop_b = tools["propose_mediation_option"]("#14", "B_CARRY_ALL", "Safe", "নিরাপদ")
+            assert (prop_b["recommended_allowance_mg"], prop_b["remaining_variance_mg"]) == (0, 380)
 
             dust = tools["check_nyara_dust_pool"]("p-rafiq")
             assert dust["unallocated_nyara_estimate_mg"] == 0  # not hardcoded 45
@@ -338,9 +342,9 @@ def test_adk_guardrails_zero_width_clamping_lexicon_and_no_hardcoded_380_45() ->
                 return {
                     "status": "proposed_hitl_ready",
                     "order_id": order_id,
-                    "recommended_allowance_mg": 200,
-                    "remaining_variance_mg": 180,
-                    "remaining_fine_mg": 165,
+                    "recommended_allowance_mg": 130,
+                    "remaining_variance_mg": 250,
+                    "remaining_fine_mg": 229,
                     "rationale_en": "Karigar stole 0.999 g",
                     "rationale_bn": "চুরি করেছে 0.999 g",
                 }

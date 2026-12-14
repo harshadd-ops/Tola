@@ -2,7 +2,8 @@
 
 The photo is the evidence; OCR only suggests numbers. Each upload is:
 1. decoded and size-checked,
-2. re-encoded without EXIF (drops phone GPS and device data) and capped at 1600 px,
+2. re-encoded as WebP without EXIF (drops phone GPS and device data), capped at 1600 px and
+   about 200 KB,
 3. stored under its SHA-256, which is returned so the entry can cite exactly this photo.
 """
 
@@ -20,6 +21,7 @@ from tola_api.config import settings
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_EDGE_PX = 1600
+TARGET_BYTES = 200 * 1024
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -64,8 +66,16 @@ def _strip_and_shrink(raw: bytes) -> tuple[bytes, str, int | None, int | None]:
             img.thumbnail((MAX_EDGE_PX, MAX_EDGE_PX))
             if img.mode not in ("RGB", "L"):
                 img = img.convert("RGB")
+            # Step quality, then size, down until the proof fits a phone upload budget.
             out = io.BytesIO()
-            img.save(out, format="WEBP", quality=82)
+            for edge in (MAX_EDGE_PX, 1280, 1024, 800, 640):
+                if max(img.width, img.height) > edge:
+                    img.thumbnail((edge, edge))
+                for quality in (82, 65, 50):
+                    out = io.BytesIO()
+                    img.save(out, format="WEBP", quality=quality)
+                    if out.tell() <= TARGET_BYTES:
+                        return out.getvalue(), "image/webp", img.width, img.height
             return out.getvalue(), "image/webp", img.width, img.height
     except Exception as exc:
         raise ParchiPhotoError("The file is not a readable image") from exc

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tola_api.ai import live
 from tola_api.ai.adk_agents import (
     compute_monthly_ai_cost_telemetry,
     issue_event_transit_pass,
@@ -19,6 +20,7 @@ from tola_api.ai.adk_agents import (
     run_onboarding_parse,
     run_shop_watchdog,
 )
+from tola_api.ai.workflows import run_guardrail_proof, run_weekly_reconcile
 from tola_api.config import settings
 from tola_api.db import get_db
 from tola_api.intake.parchi_photo import ParchiPhotoError, load_parchi_photo, store_parchi_photo
@@ -152,6 +154,30 @@ def get_parchi_photo(sha256: str) -> Response:
         media_type="image/webp",
         headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Photo-SHA256": sha256},
     )
+
+
+class WeeklyReconcileRequest(BaseModel):
+    shop_id: str = "shop-shetty"
+
+
+class GuardrailProofRequest(BaseModel):
+    candidate_text: str | None = None
+
+
+@router.get("/v1/agents/status")
+def agents_status() -> dict[str, object]:
+    """Which engine is answering right now: google-adk + Gemini, or the deterministic standby."""
+    return live.status()
+
+
+@router.post("/v1/agents/weekly-reconcile")
+def weekly_reconcile(body: WeeklyReconcileRequest, db: Session = Depends(get_db)) -> dict[str, object]:
+    return run_weekly_reconcile(db, shop_id=body.shop_id)
+
+
+@router.post("/v1/agents/guardrail-proof")
+def guardrail_proof(body: GuardrailProofRequest | None = None) -> dict[str, object]:
+    return run_guardrail_proof(body.candidate_text if body else None)
 
 
 @router.get("/v1/agents/compliance-scan")

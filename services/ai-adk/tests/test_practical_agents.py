@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from unittest.mock import patch
 
@@ -77,13 +78,20 @@ def test_shop_watchdog_queries_real_balances_and_enforces_digit_guardrail() -> N
 def test_intake_alias_and_live_guardrail_fallback() -> None:
     with TestClient(app) as client:
         client.post("/v1/demo/reset", json={"to_step": "S03"})
-        with patch(
-            "tola_api.ai.adk_agents._call_gemini_json",
-            return_value={
-                "english_summary": "Order #14 bangle rework noted cleanly.",
-                "remark_clean": "Solder joint redone before final weighing.",
-                "stage_hint": "GHAAT",
-            },
+        with (
+            patch("tola_api.ai.live.live_allowed", return_value=True),
+            patch(
+                "tola_api.ai.live.run_adk_agent",
+                return_value=json.dumps(
+                    {
+                        "order_code": "#14",
+                        "english_summary": "Order #14 bangle rework noted cleanly.",
+                        "remark_clean": "Solder joint redone before final weighing.",
+                        "stage_hint": "GHAAT",
+                        "reason_code": "REWORK",
+                    }
+                ),
+            ),
         ):
             res = client.post(
                 "/v1/agents/intake",
@@ -95,9 +103,10 @@ def test_intake_alias_and_live_guardrail_fallback() -> None:
             )
             assert res.status_code == 200
             d = res.json()
-            assert d["mode"] == "gemini-live"
+            assert d["mode"] == "google-adk-live"
             assert d["guardrail_status"] == "PASS"
             assert d["draft"]["order_code"] == "#14"
+            assert d["draft"]["reason_code"] == "REWORK"
             assert d["draft"]["stage_code"] == "GHAAT"
             assert d["draft"]["has_lac_or_stone_flag"] is True
 

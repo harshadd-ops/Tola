@@ -11,8 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from tola_api.ai.fallback import with_fallback
-from tola_api.ai.lyzr_client import run_lyzr_agent
+from tola_api.ai.lyzr_client import is_lyzr_bridge_enabled, run_lyzr_agent
 from tola_api.ai.templates import template_reconcile_explanation
+from tola_api.ai.workflows import guarded_rewrite
 from tola_api.db import get_db
 from tola_api.ledger_core.reconcile import reconcile_order, robust_z_score_x100
 from tola_api.models import Dispute, Order, Person, ReconciliationRun
@@ -115,11 +116,16 @@ def create_reconciliation_run(
         run = apply_step_s05(db)
 
         def _live() -> dict[str, Any]:
-            return run_lyzr_agent(
-                "reconcile",
-                {"rows": json.loads(run.rows_json)},
-                session_id="demo-S05",
-            )
+            if is_lyzr_bridge_enabled():
+                return run_lyzr_agent(
+                    "reconcile",
+                    {"rows": json.loads(run.rows_json)},
+                    session_id="demo-S05",
+                )
+            text, reason = guarded_rewrite(template_reconcile_explanation(), audience="the jeweller")
+            if not text:
+                raise RuntimeError(reason)
+            return {"explanation_en": text}
 
         def _tpl() -> dict[str, Any]:
             return {"explanation_en": template_reconcile_explanation()}

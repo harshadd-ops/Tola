@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from tola_api.ai import live
 from tola_api.config import settings
 from tola_api.db import get_db
 from tola_api.ledger_core.chain import GENESIS_HASH
@@ -35,6 +36,7 @@ def get_health(db: Session = Depends(get_db)) -> dict[str, object]:
         "service": "tola-demo-api",
         "version": "0.1.0",
         "ai_mode": settings.ai_fallback_mode,
+        "ai": live.status(),
         "db": "ok",
         "current_step": st.value if st else "S01",
         "chain_heads": chain_heads,

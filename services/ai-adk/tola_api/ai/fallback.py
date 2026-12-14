@@ -9,6 +9,7 @@ from concurrent.futures import TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from tola_api.ai import live
 from tola_api.ai.cache import read_ai_cache
 from tola_api.config import settings
 
@@ -38,8 +39,8 @@ def with_fallback(
         return FallbackResult(value=val, source="template", latency_ms=elapsed)
 
     if mode == "live" and live_fn is not None:
-        has_keys = bool(settings.lyzr_api_key or settings.sarvam_api_key)
-        if has_keys:
+        has_keys = bool(settings.lyzr_api_key or settings.sarvam_api_key or live.resolve_gemini_api_key())
+        if has_keys and not live.breaker_open():
             try:
                 with ThreadPoolExecutor(max_workers=1) as pool:
                     fut = pool.submit(live_fn)

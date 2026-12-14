@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
+from tola_api.ai import live
 from tola_api.config import settings
 from tola_api.db import Base, SessionLocal, engine, ensure_sqlite_schema
 from tola_api.models import Shop
@@ -19,6 +20,7 @@ from tola_api.routers import (
     disputes,
     events,
     health,
+    intake,
     ledger,
     orders,
     passport,
@@ -34,6 +36,8 @@ from tola_api.seed.loader import reset_to_step
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # One Gemini API key for google-adk + google-genai, never Vertex AI (no GCP project needed).
+    live.sync_gemini_env()
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_schema(engine)
     with SessionLocal() as db:
@@ -71,6 +75,7 @@ def create_app() -> FastAPI:
     application.include_router(ledger.router)
     application.include_router(voice.router)
     application.include_router(agents.router)
+    application.include_router(intake.router)
     application.include_router(reconciliation.router)
     application.include_router(disputes.router)
     application.include_router(settlements.router)

@@ -17,6 +17,7 @@ dependencies = [
   "google-adk>=1.0.0",
   "sarvamai==0.1.37",
   "reportlab==5.0.1",
+  "openpyxl>=3.1.5",
 ]
 
 [project.optional-dependencies]
