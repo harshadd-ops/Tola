@@ -10,7 +10,7 @@ import { Gram } from "@/components/tola/Gram";
 import { MassBalanceWaterfall } from "@/components/tola/MassBalanceWaterfall";
 import { Ticks } from "@/components/tola/Ticks";
 import { TransitQrCard } from "@/components/tola/TransitQrCard";
-import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, VelvetCard } from "@/components/ui";
+import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, TolaSelect, VelvetCard, type TolaSelectOption } from "@/components/ui";
 import { ScalePanel } from "@/features/console/ScalePanel";
 import { PURITY_CHOICES, fineMg, formatGrams, formatInr, isBisHallmarkGrade, purityLabel } from "@/lib/units";
 import { useScaleStore } from "@/stores/scale";
@@ -91,7 +91,7 @@ async function extractApiError(res: Response, fallback: string): Promise<string>
 }
 
 const FIELD_CLS =
-  "mt-1.5 h-12 w-full rounded-[12px] border border-[var(--pop-border)] bg-[var(--card-2)] px-3.5 text-base sm:text-sm text-[var(--fg)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--neo-paccha)]";
+  "mt-1.5 h-12 w-full rounded-[12px] border-[1.5px] border-[var(--pop-border)] bg-[var(--card-2)] px-3.5 text-base sm:text-sm text-[var(--fg)] transition-[border-color,background-color,box-shadow] focus-visible:border-[var(--tola-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]";
 
 const FIELD_MONO_CLS = `${FIELD_CLS} num font-mono`;
 
@@ -108,31 +108,40 @@ function PuritySelect({
   onChange: (ppt: number) => void;
 }) {
   const known = PURITY_CHOICES.some((c) => c.value === value);
-  const groups = [...new Set(PURITY_CHOICES.map((c) => c.group))];
+  const options: TolaSelectOption[] = [
+    ...PURITY_CHOICES.map((c) => ({
+      value: String(c.value),
+      label: purityLabel(c.value),
+      group: c.group,
+    })),
+    ...(!known
+      ? [
+          {
+            value: "custom",
+            label:
+              Number.isInteger(value) && value > 0 && value <= 1000
+                ? purityLabel(value)
+                : "Custom touch",
+            group: "Custom touch",
+          },
+        ]
+      : []),
+  ];
   return (
     <div>
       <label className="eyebrow block" htmlFor={id}>
         {label}
       </label>
-      <select
+      <TolaSelect
         id={id}
+        ariaLabel={label}
         value={known ? String(value) : "custom"}
-        onChange={(e) => {
-          if (e.target.value !== "custom") onChange(Number(e.target.value));
+        onChange={(nextVal) => {
+          if (nextVal !== "custom") onChange(Number(nextVal));
         }}
-        className={FIELD_CLS}
-      >
-        {groups.map((g) => (
-          <optgroup key={g} label={g}>
-            {PURITY_CHOICES.filter((c) => c.group === g).map((c) => (
-              <option key={c.value} value={c.value}>
-                {purityLabel(c.value)}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-        {!known && <option value="custom">{Number.isInteger(value) && value > 0 && value <= 1000 ? purityLabel(value) : "Custom touch"}</option>}
-      </select>
+        options={options}
+        className="mt-1.5"
+      />
       <p className="mt-1.5 text-xs text-[var(--ink-3)]">
         {isBisHallmarkGrade(value)
           ? "BIS hallmark grade. Hallmark check applies at retail."
@@ -359,23 +368,23 @@ export function LiveIssueCounter() {
               <label className="eyebrow block" htmlFor="issue-scale-device">Legal Metrology balance</label>
               <ScaleSourceChip source={effectiveScaleSource} zeroPanVerified={effectiveScaleSource !== "manual"} />
             </div>
-            <select
+            <TolaSelect
               id="issue-scale-device"
+              ariaLabel="Legal Metrology balance"
               value={deviceId}
-              onChange={(e) => setDeviceId(e.target.value)}
-              className={FIELD_CLS}
-            >
-              {devices.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.make_model}
-                  {d.for_trade
+              onChange={setDeviceId}
+              options={devices.map((d) => ({
+                value: d.id,
+                label: `${d.make_model}${
+                  d.for_trade
                     ? ` (Cert ${d.verification_cert_ref})`
                     : d.make_model.includes("NOT FOR TRADE")
                       ? ""
-                      : " (NOT FOR TRADE)"}
-                </option>
-              ))}
-            </select>
+                      : " (NOT FOR TRADE)"
+                }`,
+              }))}
+              className="mt-1.5"
+            />
             {selectedScale && !selectedScale.for_trade && (
               <p className="mt-2.5 flex items-center gap-1.5 text-xs text-[var(--variance-flag)]">
                 <TriangleExclamationFill width={13} height={13} className="shrink-0" aria-hidden="true" />
@@ -410,33 +419,34 @@ export function LiveIssueCounter() {
 
         <VelvetCard variant="default" padding="md" className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label className="eyebrow block" htmlFor="issue-karigar">Karigar</label>
-              <select
+              <TolaSelect
                 id="issue-karigar"
+                ariaLabel="Karigar"
                 value={karigarId}
-                onChange={(e) => setKarigarId(e.target.value)}
-                className={FIELD_CLS}
-              >
-                {karigars.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.name} ({k.gst_registered ? "GST reg" : "Unregistered < ₹20L"})
-                  </option>
-                ))}
-              </select>
+                onChange={setKarigarId}
+                options={karigars.map((k) => ({
+                  value: k.id,
+                  label: `${k.name} (${k.gst_registered ? "GST reg" : "Unregistered < ₹20L"})`,
+                }))}
+                className="mt-1.5"
+              />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="eyebrow block" htmlFor="issue-type">Work type & norm</label>
-              <select
+              <TolaSelect
                 id="issue-type"
+                ariaLabel="Work type and norm"
                 value={orderType}
-                onChange={(e) => setOrderType(e.target.value as "plain" | "studded" | "antique")}
-                className={FIELD_CLS}
-              >
-                <option value="plain">Plain (2.50%)</option>
-                <option value="studded">Studded / Kundan (3.50%)</option>
-                <option value="antique">Antique / Nakshi (4.00%)</option>
-              </select>
+                onChange={(v) => setOrderType(v as "plain" | "studded" | "antique")}
+                options={[
+                  { value: "plain", label: "Plain (2.50%)" },
+                  { value: "studded", label: "Studded / Kundan (3.50%)" },
+                  { value: "antique", label: "Antique / Nakshi (4.00%)" },
+                ]}
+                className="mt-1.5"
+              />
             </div>
           </div>
 
@@ -505,17 +515,20 @@ export function LiveIssueCounter() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
               <label className="text-[var(--ink-3)]" htmlFor="issue-wastage-mode">Wastage regime</label>
-              <select
+              <TolaSelect
                 id="issue-wastage-mode"
+                ariaLabel="Wastage regime"
+                size="sm"
+                fullWidth={false}
                 value={wastageMode}
-                onChange={(e) => setWastageMode(e.target.value as WastageMode)}
-                className="h-11 w-full rounded-[10px] border border-[var(--pop-border)] bg-[var(--card)] px-3 text-base text-[var(--fg)] focus-visible:outline-2 focus-visible:outline-[var(--neo-paccha)] sm:w-auto sm:text-sm"
-              >
-                <option value="PercentOfGross">Gross weight allowance ({(normBp / 100).toFixed(2)}%)</option>
-                <option value="PercentOfFine">24K fine-gold allowance</option>
-                <option value="ExtraTouchPpt">Zaveri Fine Hisab (+touch ‰)</option>
-                <option value="SetharamInKind">Coimbatore zero-cash Setharam</option>
-              </select>
+                onChange={(v) => setWastageMode(v as WastageMode)}
+                options={[
+                  { value: "PercentOfGross", label: `Gross weight allowance (${(normBp / 100).toFixed(2)}%)` },
+                  { value: "PercentOfFine", label: "24K fine-gold allowance" },
+                  { value: "ExtraTouchPpt", label: "Zaveri Fine Hisab (+touch ‰)" },
+                  { value: "SetharamInKind", label: "Coimbatore zero-cash Setharam" },
+                ]}
+              />
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
               <span className="text-[var(--ink-3)]">GST status</span>
@@ -759,12 +772,13 @@ export function LiveReturnsCounter() {
         <VelvetCard variant="default" padding="md" className="flex flex-col gap-4">
           <div>
             <label className="eyebrow block" htmlFor="ret-order">Select order</label>
-            <select
+            <TolaSelect
               id="ret-order"
+              ariaLabel="Select order"
               value={orderId}
-              onChange={(e) => {
-                const next = orders.find((o) => o.id === e.target.value);
-                setOrderId(e.target.value);
+              onChange={(nextId) => {
+                const next = orders.find((o) => o.id === nextId);
+                setOrderId(nextId);
                 setCapturedPieceMg(null);
                 setRecorded(null);
                 setReturnError(null);
@@ -773,14 +787,12 @@ export function LiveReturnsCounter() {
                   setReturnedFineness(next.fineness || 916);
                 }
               }}
-              className={FIELD_CLS}
-            >
-              {orders.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.code} · {o.title} ({o.karigar_name}) · {o.status}
-                </option>
-              ))}
-            </select>
+              options={orders.map((o) => ({
+                value: o.id,
+                label: `${o.code} · ${o.title} (${o.karigar_name}) · ${o.status}`,
+              }))}
+              className="mt-1.5"
+            />
           </div>
 
           <PuritySelect
@@ -1452,18 +1464,20 @@ export function LiveReconcileCounter() {
         <VelvetCard variant="raised" padding="md">
           <p className="eyebrow">Log mid-week kharchi advance (deducted at settlement)</p>
           <div className="mt-4 flex flex-wrap items-end gap-4">
-            <div className="min-w-0 flex-1 sm:min-w-[200px] sm:flex-none">
+            <div className="min-w-0 flex-1 sm:min-w-[240px] sm:flex-none">
               <label className="eyebrow block" htmlFor="kh-karigar">Karigar</label>
-              <select
+              <TolaSelect
                 id="kh-karigar"
+                ariaLabel="Karigar"
                 value={kharchiKarigar}
-                onChange={(e) => setKharchiKarigar(e.target.value)}
-                className={FIELD_CLS}
-              >
-                <option value="p-rafiq">Rafiq Sheikh (GST-reg)</option>
-                <option value="p-manju">Manjunath Achar (Unregistered)</option>
-                <option value="p-subrata">Subrata Pal (Unregistered)</option>
-              </select>
+                onChange={setKharchiKarigar}
+                options={[
+                  { value: "p-rafiq", label: "Rafiq Sheikh (GST-reg)" },
+                  { value: "p-manju", label: "Manjunath Achar (Unregistered)" },
+                  { value: "p-subrata", label: "Subrata Pal (Unregistered)" },
+                ]}
+                className="mt-1.5"
+              />
             </div>
             <div className="w-full sm:w-36">
               <label className="eyebrow block" htmlFor="kh-amt">Advance (₹)</label>

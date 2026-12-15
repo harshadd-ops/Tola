@@ -9,6 +9,7 @@ import {
   SegmentedControl,
   StatusPill,
   TolaHallmarkSeal,
+  TolaSelect,
   VelvetCard,
 } from "@/components/ui";
 import { Gram } from "@/components/tola/Gram";
@@ -148,16 +149,19 @@ export function PassportBuilderPage() {
             <label className="eyebrow block" htmlFor="pp-karigar">
               KARIGAR PROFILE
             </label>
-            <select
+            <TolaSelect
               id="pp-karigar"
+              ariaLabel="Karigar profile"
+              size="sm"
               value={karigarId}
-              onChange={(e) => setKarigarId(e.target.value)}
-              className="mt-2 h-11 w-full rounded-[14px] border border-[var(--hairline-strong)] bg-[var(--card-2)] px-3.5 text-base font-medium text-[var(--fg)] sm:text-sm"
-            >
-              <option value="p-rafiq">Rafiq Sheikh (PMV-WB-HWH-2024-018492)</option>
-              <option value="p-manju">Manjunath Achar</option>
-              <option value="p-subrata">Subrata Pal</option>
-            </select>
+              onChange={setKarigarId}
+              options={[
+                { value: "p-rafiq", label: "Rafiq Sheikh (PMV-WB-HWH-2024-018492)" },
+                { value: "p-manju", label: "Manjunath Achar" },
+                { value: "p-subrata", label: "Subrata Pal" },
+              ]}
+              className="mt-2"
+            />
           </div>
 
           <div>

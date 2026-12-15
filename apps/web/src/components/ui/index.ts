@@ -30,3 +30,6 @@ export type { BullionAssayCardStackProps, TolaHallmarkSealProps } from "./VaultV
 
 export { CountUp } from "./CountUp";
 export type { CountUpProps } from "./CountUp";
+
+export { TolaSelect } from "./TolaSelect";
+export type { TolaSelectProps, TolaSelectOption } from "./TolaSelect";

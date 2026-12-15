@@ -92,9 +92,25 @@ button:disabled,
   caret-color: var(--fg);
 }
 
-option {
+select option {
   background-color: var(--card-2);
   color: var(--fg);
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+select option:checked {
+  background-color: var(--tola-gold);
+  color: var(--text-on-gold);
+  font-weight: 700;
+}
+
+select optgroup {
+  background-color: var(--card);
+  color: var(--tola-gold-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .light input,
