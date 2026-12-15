@@ -59,19 +59,21 @@ SARVAM_GOLDSMITH_KEYTERMS: Final[tuple[str, ...]] = (
 )
 
 SPEAKER_BY_LANG: Final[dict[str, str]] = {
-    "bn": "anushka",
-    "bn-IN": "anushka",
-    "kn": "anushka",
-    "kn-IN": "anushka",
-    "hi": "anushka",
-    "hi-IN": "anushka",
-    "mr": "anushka",
-    "mr-IN": "anushka",
-    "ta": "anushka",
-    "ta-IN": "anushka",
-    "en": "anushka",
-    "en-IN": "anushka",
+    "bn": "roopa_bn_conversational",
+    "bn-IN": "roopa_bn_conversational",
+    "kn": "chaitra_kn_conversation",
+    "kn-IN": "chaitra_kn_conversation",
+    "hi": "aditya_hi_conversational",
+    "hi-IN": "aditya_hi_conversational",
+    "mr": "ishita_mr_conversational",
+    "mr-IN": "ishita_mr_conversational",
+    "ta": "gokul_ta_narration",
+    "ta-IN": "gokul_ta_narration",
+    "en": "roopa_en_conversational",
+    "en-IN": "roopa_en_conversational",
 }
+
+V3_FALLBACK_SPEAKER: Final[str] = "priya"
 
 LANG_CODE_MAP: Final[dict[str, str]] = {
     "bn": "bn-IN",
@@ -97,16 +99,18 @@ def synthesize_speech(
     from sarvamai import SarvamAI  # type: ignore[import-untyped]
 
     lang_code = LANG_CODE_MAP.get(lang, lang if "-" in lang else "bn-IN")
-    speaker = SPEAKER_BY_LANG.get(lang, "anushka")
+    v4_speaker = SPEAKER_BY_LANG.get(lang, "roopa_bn_conversational")
     sample_rate = 8000 if for_ivr_8khz else 24000
     client = SarvamAI(api_subscription_key=settings.sarvam_api_key)
 
     last_err: Exception | None = None
-    for attempt, model_id in enumerate(("bulbul:v3",)):
+    for attempt, (model_id, speaker) in enumerate(
+        (("bulbul:v4-flash", v4_speaker), ("bulbul:v3", V3_FALLBACK_SPEAKER))
+    ):
         try:
             tts = client.text_to_speech.convert(
                 text=text,
-                target_language_code=lang_code,
+                language_code=lang_code,
                 model=model_id,
                 speaker=speaker,
                 pace=pace,
@@ -130,18 +134,18 @@ def transcribe_speech(audio_bytes: bytes, lang: str = "bn") -> str:
     lang_code = LANG_CODE_MAP.get(lang, lang if "-" in lang else "bn-IN")
     client = SarvamAI(api_subscription_key=settings.sarvam_api_key)
 
-    # Try saaras:v4 with domain keyterms first; fall back to saaras:v3 if SDK version omits keyterms
+    # Try saaras:v4 with domain keyterms first; fall back to saaras:v3 if needed
     try:
         stt = client.speech_to_text.transcribe(
-            file=io.BytesIO(audio_bytes),
+            file=("voice.webm", io.BytesIO(audio_bytes)),
             model="saaras:v4",
             language_code=lang_code,
-            prompt=", ".join(SARVAM_GOLDSMITH_KEYTERMS),
+            keyterms=list(SARVAM_GOLDSMITH_KEYTERMS),
         )
         return str(stt.transcript)
-    except TypeError:
+    except Exception:
         stt = client.speech_to_text.transcribe(
-            file=io.BytesIO(audio_bytes),
+            file=("voice.webm", io.BytesIO(audio_bytes)),
             model="saaras:v3",
             language_code=lang_code,
         )

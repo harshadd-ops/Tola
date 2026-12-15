@@ -88,6 +88,8 @@ export function JewellerDashboard() {
   const [activeTab, setActiveTab] = useState<OrderTab>("all");
   const [phoneLang, setPhoneLang] = useState<JewellerPhoneLang>("en");
 
+  const [orderRefreshTick, setOrderRefreshTick] = useState(0);
+
   useEffect(() => {
     fetch("/v1/orders")
       .then((r) => (r.ok ? r.json() : null))
@@ -101,7 +103,7 @@ export function JewellerDashboard() {
         if (d?.devices) setDevices(d.devices as ScaleDeviceDto[]);
       })
       .catch(() => undefined);
-  }, [s?.done.length]);
+  }, [s?.done.length, orderRefreshTick]);
 
   if (!s) {
     return (
@@ -348,7 +350,7 @@ export function JewellerDashboard() {
         </VelvetCard>
       )}
 
-      <SmartKhataTools />
+      <SmartKhataTools onOrderSent={() => setOrderRefreshTick((t) => t + 1)} />
         </div>
 
         {/* Dedicated Jeweller Mobile Companion (under /jeweller only) */}

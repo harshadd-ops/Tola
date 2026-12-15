@@ -612,6 +612,23 @@ export function LiveReturnsCounter() {
   const [returnedFineness, setReturnedFineness] = useState(916);
   const [huidLot, setHuidLot] = useState("");
   const [busy, setBusy] = useState(false);
+  const [voiceText, setVoiceText] = useState("");
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceResult, setVoiceResult] = useState<{
+    trace_id: string;
+    mode: string;
+    guardrail_status: string;
+    draft: {
+      order_code: string;
+      stage_code: string;
+      reason_code: string;
+      english_summary: string;
+      remark_clean: string;
+      scale_mismatch_warning: string;
+      spoken_weights_mg_ignored: number[];
+    };
+  } | null>(null);
   const submitLock = useRef(false);
   const [returnError, setReturnError] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<{
@@ -693,6 +710,35 @@ export function LiveReturnsCounter() {
     } finally {
       submitLock.current = false;
       setBusy(false);
+    }
+  };
+
+  const extractVoiceNote = async (overrideText?: string) => {
+    const text = (overrideText ?? voiceText).trim();
+    if (!text || voiceBusy) return;
+    setVoiceBusy(true);
+    setVoiceError(null);
+    try {
+      const res = await fetch("/v1/agents/intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: text, lang: "bn" }),
+      });
+      if (!res.ok) {
+        setVoiceError(`Voice intake extraction failed (HTTP ${res.status}).`);
+        return;
+      }
+      const data = await res.json();
+      setVoiceResult(data);
+      const matched = orders.find((o) => o.code === data?.draft?.order_code);
+      if (matched) {
+        setOrderId(matched.id);
+        setReturnedFineness(matched.fineness || 916);
+      }
+    } catch (err) {
+      setVoiceError(err instanceof Error ? err.message : "Network error reaching voice intake agent.");
+    } finally {
+      setVoiceBusy(false);
     }
   };
 
@@ -883,6 +929,72 @@ export function LiveReturnsCounter() {
           )}
         </VelvetCard>
       </div>
+
+      <VelvetCard variant="raised" padding="md" className="mt-6" data-testid="live-voice-intake-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="eyebrow">NOISY VOICE-TO-DRAFT INTAKE · GOOGLE ADK</p>
+            <p className="mt-1 text-sm font-semibold text-[var(--fg)]">
+              Extract order, stage &amp; rework reason from a Bengali/Hindi note — scale still owns 100% of grams
+            </p>
+          </div>
+          <NeoButton
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              const sample = "dada solder korte giye #14 e 130 mg beshi kete geche";
+              setVoiceText(sample);
+              setVoiceError(null);
+            }}
+            data-testid="live-voice-intake-sample"
+          >
+            Load Bengali sample
+          </NeoButton>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <input
+            type="text"
+            value={voiceText}
+            onChange={(e) => setVoiceText(e.target.value)}
+            placeholder="e.g. dada solder korte giye #14 e 130 mg beshi kete geche"
+            aria-label="Voice note transcript for intake extraction"
+            className="min-h-[44px] min-w-[240px] flex-1 rounded-[12px] border border-[var(--pop-border)] bg-[var(--card-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--ink-3)]"
+          />
+          <NeoButton
+            variant="gold"
+            size="md"
+            disabled={voiceBusy || !voiceText.trim()}
+            onClick={() => void extractVoiceNote()}
+            data-testid="live-voice-intake-run"
+          >
+            {voiceBusy ? "Extracting…" : "Extract Note (ADK)"}
+          </NeoButton>
+        </div>
+        {voiceError && (
+          <p role="alert" className="mt-2 text-xs font-medium text-[var(--danger-text)]">
+            {voiceError}
+          </p>
+        )}
+        {voiceResult && (
+          <div className="mt-3 flex flex-col gap-2 rounded-[14px] border border-[var(--hairline-strong)] bg-[var(--card-2)] p-3 text-xs" data-testid="live-voice-intake-result">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone="gold">Order {voiceResult.draft.order_code}</StatusPill>
+              <StatusPill tone="neutral">Stage {voiceResult.draft.stage_code}</StatusPill>
+              <StatusPill tone="neutral">Reason {voiceResult.draft.reason_code}</StatusPill>
+              <StatusPill tone="sealed">{voiceResult.mode}</StatusPill>
+              <StatusPill tone={voiceResult.guardrail_status === "PASS" ? "sealed" : "danger"}>
+                Guardrail: {voiceResult.guardrail_status}
+              </StatusPill>
+            </div>
+            <p className="text-[var(--fg)]">{voiceResult.draft.english_summary}</p>
+            {voiceResult.draft.scale_mismatch_warning && (
+              <p className="font-mono text-[11px] text-[var(--tola-gold-ink)]">
+                {voiceResult.draft.scale_mismatch_warning}
+              </p>
+            )}
+          </div>
+        )}
+      </VelvetCard>
     </CounterShell>
   );
 }
@@ -930,6 +1042,25 @@ export function LiveReconcileCounter() {
   const [kharchiMsg, setKharchiMsg] = useState<string | null>(null);
   const [settlementId, setSettlementId] = useState<string | null>(null);
   const [reconciling, setReconciling] = useState(false);
+  const [exposureBusy, setExposureBusy] = useState(false);
+  const [exposureError, setExposureError] = useState<string | null>(null);
+  const [exposureScan, setExposureScan] = useState<{
+    orders_checked: number;
+    writes_to_ledger: boolean;
+    auto_cleared: Array<{ order_code: string; karigar_name: string; variance_mg: number }>;
+    flagged: Array<{
+      order_code: string;
+      karigar_name: string;
+      variance_mg: number;
+      mode?: string;
+      guardrail_status?: string;
+      note_en?: string | null;
+      note_bn?: string | null;
+      suggested_allowance_mg?: number;
+      remaining_variance_mg?: number;
+      needs_both_signatures?: boolean;
+    }>;
+  } | null>(null);
   const [adkBusyOrder, setAdkBusyOrder] = useState<string | null>(null);
   const [kharchiBusy, setKharchiBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
@@ -964,6 +1095,28 @@ export function LiveReconcileCounter() {
     } finally {
       reconcileLock.current = false;
       setReconciling(false);
+    }
+  };
+
+  const runExposureScan = async () => {
+    if (exposureBusy) return;
+    setExposureBusy(true);
+    setExposureError(null);
+    try {
+      const res = await fetch("/v1/agents/weekly-reconcile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shop_id: "shop-shetty" }),
+      });
+      if (!res.ok) {
+        setExposureError(`Weekly ADK exposure scan failed (HTTP ${res.status})`);
+        return;
+      }
+      setExposureScan(await res.json());
+    } catch (err) {
+      setExposureError(err instanceof Error ? err.message : "Failed to run weekly ADK exposure scan");
+    } finally {
+      setExposureBusy(false);
     }
   };
 
@@ -1064,6 +1217,16 @@ export function LiveReconcileCounter() {
             </span>
           </NeoButton>
           <NeoButton
+            variant="ghost"
+            size="md"
+            disabled={exposureBusy}
+            onClick={() => void runExposureScan()}
+            iconLeft={<ShieldCheck width={14} height={14} />}
+            data-testid="live-weekly-exposure-scan"
+          >
+            {exposureBusy ? "Scanning exposure…" : "Weekly ADK Exposure Scan"}
+          </NeoButton>
+          <NeoButton
             variant="white"
             size="md"
             disabled={drafting}
@@ -1101,6 +1264,76 @@ export function LiveReconcileCounter() {
             className="border-[var(--danger)]/45 bg-[var(--danger-bg)] text-xs font-medium text-[var(--danger-text)]"
           >
             {reconcileError}
+          </VelvetCard>
+        )}
+
+        {exposureError && (
+          <VelvetCard
+            role="alert"
+            variant="raised"
+            padding="sm"
+            className="border-[var(--danger)]/45 bg-[var(--danger-bg)] text-xs font-medium text-[var(--danger-text)]"
+          >
+            {exposureError}
+          </VelvetCard>
+        )}
+
+        {exposureScan && (
+          <VelvetCard variant="raised" padding="md" data-testid="weekly-exposure-result">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="eyebrow">SATURDAY / MONDAY EXPOSURE AGENT · LOOPAGENT</p>
+                <StatusPill tone="sealed">
+                  {exposureScan.auto_cleared.length} auto-cleared (0 LLM calls)
+                </StatusPill>
+                <StatusPill tone={exposureScan.flagged.length > 0 ? "danger" : "sealed"}>
+                  {exposureScan.flagged.length} flagged
+                </StatusPill>
+              </div>
+              <span className="font-mono text-xs text-[var(--ink-3)]">
+                writes_to_ledger = {String(exposureScan.writes_to_ledger)}
+              </span>
+            </div>
+            {exposureScan.flagged.length > 0 ? (
+              <div className="mt-3 flex flex-col gap-2.5">
+                {exposureScan.flagged.map((f) => (
+                  <div
+                    key={f.order_code}
+                    className="rounded-[14px] border border-[var(--variance-flag)]/45 bg-[var(--freeze-bg)] p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--fg)]">
+                        {f.order_code} · {f.karigar_name} · +{formatGrams(f.variance_mg)}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {f.mode && <StatusPill tone="gold">{f.mode}</StatusPill>}
+                        {f.guardrail_status && (
+                          <StatusPill tone={f.guardrail_status === "PASS" ? "sealed" : "danger"}>
+                            Guardrail {f.guardrail_status}
+                          </StatusPill>
+                        )}
+                      </div>
+                    </div>
+                    {f.note_en && <p className="mt-2 text-[var(--fg)]">{f.note_en}</p>}
+                    {f.note_bn && (
+                      <p lang="bn" className="mt-1 whitespace-pre-line text-[var(--fg-2)]">
+                        {f.note_bn}
+                      </p>
+                    )}
+                    {typeof f.suggested_allowance_mg === "number" && (
+                      <p className="mt-2 font-mono text-[11px] text-[var(--ink-3)]">
+                        Option A: {formatGrams(f.suggested_allowance_mg)} rework allowance ·{" "}
+                        {formatGrams(f.remaining_variance_mg ?? 0)} carried in metal · Both humans must co-sign
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-[var(--paccha-text)]">
+                All {exposureScan.orders_checked} returned order(s) cleared within norm.
+              </p>
+            )}
           </VelvetCard>
         )}
 
