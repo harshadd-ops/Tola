@@ -7,6 +7,7 @@ import { Smartphone } from "lucide-react";
 import { PersonaAvatar } from "@/components/tola/Avatars";
 import { PhoneFrame } from "@/components/tola/Devices";
 import { Gram } from "@/components/tola/Gram";
+import { WipInventoryShieldCard } from "@/components/tola/WipInventoryShieldCard";
 import { ListGroup, ListRow, NeoButton, SlantedTabs, StatusPill, VelvetCard, type StatusPillTone } from "@/components/ui";
 import {
   JEWELLER_LANG_OPTIONS,
@@ -218,6 +219,18 @@ export function JewellerDashboard() {
             </NeoButton>
           </div>
         </div>
+
+        <div
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-3 text-xs text-[var(--ink-3)]"
+          data-testid="dash-commercial-privacy-strip"
+        >
+          <span>
+            <strong className="font-mono text-[var(--tola-gold-ink)]">₹10/day</strong> (₹299/mo · up to 3 karigars · Karigar app ₹0 forever)
+          </span>
+          <span>
+            CGST Sec 143 milligram bailment only · Zero retail sales bills · Zero govt portal auto-push
+          </span>
+        </div>
       </VelvetCard>
 
       {/* Karigar Balance Cards */}
@@ -263,6 +276,9 @@ export function JewellerDashboard() {
           </VelvetCard>
         ))}
       </div>
+
+      {/* Live WIP Inventory Valuation & Bank Audit Shield */}
+      <WipInventoryShieldCard shopId="shop-shetty" refreshKey={orderRefreshTick + s.done.length} />
 
       {/* Orders Ledger Folder-Tab Drawer */}
       <section className="mt-10" aria-label="Orders ledger">

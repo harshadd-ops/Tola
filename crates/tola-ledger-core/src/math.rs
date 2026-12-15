@@ -40,8 +40,41 @@ pub enum MathError {
     NegativeWeight,
     #[error("non-metal deductions exceed gross weighed mass")]
     DeductionsExceedGross,
+    #[error("cadmium (KDM) solder is prohibited on BIS IS 1417 hallmark targets")]
+    CadmiumSolderProhibited,
     #[error("integer arithmetic overflow")]
     Overflow,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SolderType {
+    /// BIS IS 3095:2025 on-caratage cadmium-free plumb solder (e.g. 918 ppt for 22K).
+    Is3095Plumb,
+    /// Lower-karat cadmium-free Au-Ag-Cu-Zn tanka (650..750 ppt).
+    NonKdmAgCuZn,
+    /// Legacy cadmium (KDM) solder — banned by BIS due to toxic 767C fumes.
+    BannedCadmiumKdm,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SolderAudit {
+    pub base_mg: i64,
+    pub base_ppt: i32,
+    pub solder_mg: i64,
+    pub solder_ppt: i32,
+    pub predicted_melt_ppt: i32,
+    pub dilution_delta_ppt: i32,
+    pub kdm_blocked: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WipValuation {
+    pub open_fine_mg: i64,
+    pub rbi_benchmark_paise_per_g: i64,
+    pub shock_bps: i32,
+    pub intrinsic_value_paise: i64,
+    pub stressed_value_paise: i64,
+    pub stress_delta_paise: i64,
 }
 
 /// Floor fine-gold conversion matching `PROJECT_BRIEF.md`: `floor(weight_mg * fineness_ppt / 1000)`.
@@ -174,4 +207,83 @@ pub fn nyara_dust_split_mg(
 /// Verify multi-stage handoff mass conservation (`Stage[k].closing_mg == Stage[k+1].opening_mg`).
 pub fn verify_stage_handoff_conservation(stages: &[(i64, i64)]) -> bool {
     stages.windows(2).all(|pair| pair[0].1 == pair[1].0)
+}
+
+/// Predict composite post-melt fineness (`ppt`) under IS 3095:2025 solder mass conservation.
+///
+/// Rejects `SolderType::BannedCadmiumKdm` on BIS IS 1417 hallmark targets.
+pub fn predict_solder_melt_ppt(
+    base_mg: i64,
+    base_ppt: i32,
+    solder_mg: i64,
+    solder_ppt: i32,
+    solder_type: SolderType,
+    is_bis_target: bool,
+) -> Result<SolderAudit, MathError> {
+    if base_mg < 0 || solder_mg < 0 {
+        return Err(MathError::NegativeWeight);
+    }
+    if !(1..=1_000).contains(&base_ppt) {
+        return Err(MathError::InvalidFineness(base_ppt));
+    }
+    if solder_mg > 0 && !(1..=1_000).contains(&solder_ppt) {
+        return Err(MathError::InvalidFineness(solder_ppt));
+    }
+    if solder_type == SolderType::BannedCadmiumKdm && is_bis_target {
+        return Err(MathError::CadmiumSolderProhibited);
+    }
+    let total_mg = i128::from(base_mg)
+        .checked_add(i128::from(solder_mg))
+        .ok_or(MathError::Overflow)?;
+    let predicted_ppt = if total_mg == 0 || solder_mg == 0 {
+        base_ppt
+    } else {
+        let num = i128::from(base_mg)
+            .checked_mul(i128::from(base_ppt))
+            .and_then(|v| {
+                i128::from(solder_mg)
+                    .checked_mul(i128::from(solder_ppt))
+                    .and_then(|s| v.checked_add(s))
+            })
+            .ok_or(MathError::Overflow)?;
+        let q = num.div_euclid(total_mg);
+        i32::try_from(q).map_err(|_| MathError::Overflow)?
+    };
+    Ok(SolderAudit {
+        base_mg,
+        base_ppt,
+        solder_mg,
+        solder_ppt,
+        predicted_melt_ppt: predicted_ppt,
+        dilution_delta_ppt: predicted_ppt - base_ppt,
+        kdm_blocked: false,
+    })
+}
+
+/// Value open pure-gold WIP (`open_fine_mg`) under RBI/2025-26/47 Para 17 (`min(prev, 30d_avg)`)
+/// and stress-test under a `shock_bps` price drop (e.g. 500 = -5%, 1000 = -10%).
+pub fn compute_rbi_wip_valuation(
+    open_fine_mg: i64,
+    ibja_prev_paise_per_g: i64,
+    ibja_30d_paise_per_g: i64,
+    shock_bps: i32,
+) -> Result<WipValuation, MathError> {
+    if open_fine_mg < 0 || ibja_prev_paise_per_g < 0 || ibja_30d_paise_per_g < 0 {
+        return Err(MathError::NegativeWeight);
+    }
+    if !(0..=10_000).contains(&shock_bps) {
+        return Err(MathError::InvalidBps(shock_bps));
+    }
+    let benchmark = ibja_prev_paise_per_g.min(ibja_30d_paise_per_g);
+    let intrinsic = value_mg_in_paise(open_fine_mg, benchmark)?;
+    let drop = bps_round_half_up_paise(intrinsic, shock_bps)?;
+    let stressed = intrinsic.checked_sub(drop).ok_or(MathError::Overflow)?;
+    Ok(WipValuation {
+        open_fine_mg,
+        rbi_benchmark_paise_per_g: benchmark,
+        shock_bps,
+        intrinsic_value_paise: intrinsic,
+        stressed_value_paise: stressed,
+        stress_delta_paise: stressed - intrinsic,
+    })
 }

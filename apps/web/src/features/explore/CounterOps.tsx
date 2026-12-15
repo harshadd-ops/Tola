@@ -8,11 +8,23 @@ import { ScaleSourceChip } from "@/components/tola/Avatars";
 import { HashChip } from "@/components/tola/Chips";
 import { Gram } from "@/components/tola/Gram";
 import { MassBalanceWaterfall } from "@/components/tola/MassBalanceWaterfall";
+import { OrnamentAnatomyDrawer, type OrnamentAnatomyState } from "@/components/tola/OrnamentAnatomyDrawer";
 import { Ticks } from "@/components/tola/Ticks";
 import { TransitQrCard } from "@/components/tola/TransitQrCard";
 import { ListGroup, ListRow, NeoButton, SegmentedControl, StatusPill, TolaSelect, VelvetCard, type TolaSelectOption } from "@/components/ui";
 import { ScalePanel } from "@/features/console/ScalePanel";
-import { PURITY_CHOICES, fineMg, formatGrams, formatInr, isBisHallmarkGrade, purityLabel } from "@/lib/units";
+import {
+  PURITY_CHOICES,
+  REGIONAL_PRESETS,
+  fineMg,
+  formatGrams,
+  formatInr,
+  isBisHallmarkGrade,
+  purityLabel,
+  type RateContractMode,
+  type RegionalPreset,
+  type WeightDisplayUnit,
+} from "@/lib/units";
 import { useScaleStore } from "@/stores/scale";
 
 export type WastageMode = "PercentOfGross" | "PercentOfFine" | "ExtraTouchPpt" | "SetharamInKind";
@@ -160,6 +172,16 @@ const PAN_PRESET_OPTIONS = [
   { value: "50000", label: "50 g" },
 ] as const;
 
+const WEIGHT_UNIT_OPTIONS = [
+  { value: "g", label: "Grams (g)" },
+  { value: "tola", label: "Tola (11.664 g)" },
+] as const;
+
+const RATE_CONTRACT_OPTIONS = [
+  { value: "METAL_FOR_METAL", label: "Metal-for-Metal" },
+  { value: "RUPEE_RATE_LOCK", label: "Rupee Rate-Lock" },
+] as const;
+
 interface KarigarItem {
   id: string;
   name: string;
@@ -225,7 +247,19 @@ export function LiveIssueCounter() {
   const [title, setTitle] = useState("Studded temple necklace");
   const [orderType, setOrderType] = useState<"plain" | "studded" | "antique">("studded");
   const [fineness, setFineness] = useState(916);
-  const [stoneMg, setStoneMg] = useState(2000);
+  const [anatomy, setAnatomy] = useState<OrnamentAnatomyState>({
+    stoneMg: 2000,
+    lacWaxMg: 0,
+    doriMg: 0,
+    bareShellMg: null,
+    solderType: "IS3095_PLUMB",
+    solderPpt: 918,
+    solderMg: 0,
+  });
+  const [anatomyOpen, setAnatomyOpen] = useState(false);
+  const [unit, setUnit] = useState<WeightDisplayUnit>("g");
+  const [regionId, setRegionId] = useState<RegionalPreset["id"]>("chickpet");
+  const [rateContractMode, setRateContractMode] = useState<RateContractMode>("METAL_FOR_METAL");
   const [labourInr, setLabourInr] = useState(4500);
   const [targetMg, setTargetMg] = useState(30000);
   const [capturedMg, setCapturedMg] = useState<number | null>(null);
@@ -249,12 +283,26 @@ export function LiveIssueCounter() {
     fineness_ppt: number;
     taxable_value_paise: number;
     return_due_by: string;
+    movement_direction?: string;
+    seal_serial?: string;
+    rule138f_state_notice?: string | null;
     qr_payload_jcs?: string;
     server_sig_hex?: string;
     server_pubkey_hex?: string;
     payload_sha256?: string;
   } | null>(null);
   const [created, setCreated] = useState<{ orderCode: string; eventId: string; hash: string; sealed: boolean } | null>(null);
+
+  const activeRegion = REGIONAL_PRESETS.find((p) => p.id === regionId) ?? REGIONAL_PRESETS[0];
+  const applyRegionPreset = (id: RegionalPreset["id"]) => {
+    const preset = REGIONAL_PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    setRegionId(preset.id);
+    setFineness(preset.fineness);
+    setWastageMode(preset.wastageMode);
+    setUnit(preset.unit);
+    if (preset.expandAnatomy) setAnatomyOpen(true);
+  };
 
   useEffect(() => {
     fetch("/v1/shops/shop-shetty/karigars")
@@ -272,10 +320,14 @@ export function LiveIssueCounter() {
   const defaultBp = orderType === "studded" ? 350 : orderType === "antique" ? 400 : 250;
   const rawBp = selectedKarigar?.norms_bp[orderType];
   const normBp = typeof rawBp === "number" && rawBp > 0 && rawBp <= 1000 ? rawBp : defaultBp;
+  const totalNonGoldMg = anatomy.stoneMg + anatomy.lacWaxMg + anatomy.doriMg;
+  const netCapturedMg = capturedMg !== null ? Math.max(0, capturedMg - totalNonGoldMg) : null;
+  const kdmBlocked = anatomy.solderType === "BANNED_CADMIUM_KDM" && isBisHallmarkGrade(fineness);
+  const deductionsExceed = capturedMg !== null && totalNonGoldMg >= capturedMg;
   const wastagePreview = computeWastagePreview(capturedMg, fineness, normBp, wastageMode);
 
   const submitIssue = async () => {
-    if (capturedMg === null || submitLock.current) return;
+    if (capturedMg === null || submitLock.current || kdmBlocked || deductionsExceed) return;
     submitLock.current = true;
     setBusy(true);
     setIssueError(null);
@@ -289,7 +341,14 @@ export function LiveIssueCounter() {
           order_type: orderType,
           fineness,
           target_gross_mg: capturedMg,
-          stone_mg: stoneMg,
+          stone_mg: anatomy.stoneMg,
+          lac_wax_mg: anatomy.lacWaxMg,
+          dori_mg: anatomy.doriMg,
+          bare_shell_mg: anatomy.bareShellMg,
+          solder_mg: anatomy.solderMg,
+          solder_ppt: anatomy.solderPpt,
+          solder_type: anatomy.solderType,
+          rate_contract_mode: rateContractMode,
           labour_paise: labourInr * 100,
         }),
       });
@@ -326,7 +385,13 @@ export function LiveIssueCounter() {
           order_id: ord.id,
           karigar_id: karigarId,
           gold_mg: capturedMg,
-          stone_mg: stoneMg,
+          stone_mg: anatomy.stoneMg,
+          lac_wax_mg: anatomy.lacWaxMg,
+          dori_mg: anatomy.doriMg,
+          bare_shell_mg: anatomy.bareShellMg,
+          solder_mg: anatomy.solderMg,
+          solder_ppt: anatomy.solderPpt,
+          solder_type: anatomy.solderType,
           fineness,
           norm_bp: normBp,
           wastage_mode: wastageMode,
@@ -344,7 +409,14 @@ export function LiveIssueCounter() {
       }
 
       setCreated({ orderCode: ord.code, eventId: ev.id, hash: ev.hash ?? "", sealed: Boolean(ev.sealed) });
-      const tpRes = await fetch(`/v1/events/${encodeURIComponent(ev.id)}/transit-pass`, { method: "POST" });
+      const tpRes = await fetch(`/v1/events/${encodeURIComponent(ev.id)}/transit-pass`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          state_code: activeRegion.stateCode,
+          movement_direction: "OUTWARD_FOR_JOB_WORK",
+        }),
+      });
       if (tpRes.ok) {
         setTransitPass(await tpRes.json());
       }
@@ -359,10 +431,43 @@ export function LiveIssueCounter() {
   return (
     <CounterShell
       title="Issue gold to a karigar"
-      subtitle="Creates a real order, captures weight from the balance, locks the agreed wastage norm and stone allowance, and queues it for the karigar's voice co-signature."
+      subtitle="Creates a real order, captures weight from the balance, locks the agreed wastage norm and ornament anatomy, and queues it for the karigar's Bank-OTP-grade voice co-signature."
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <VelvetCard
+        variant="raised"
+        padding="sm"
+        className="mb-5 flex flex-wrap items-center justify-between gap-3"
+        data-testid="counter-regional-bar"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="eyebrow">60s regional preset</span>
+          <SegmentedControl
+            ariaLabel="Regional shop preset"
+            size="sm"
+            value={regionId}
+            onChange={(v) => applyRegionPreset(v as RegionalPreset["id"])}
+            options={REGIONAL_PRESETS.map((p) => ({ value: p.id, label: p.shortLabel }))}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="eyebrow" title="Statutory troy tola = 11.664 g vs colloquial 10 g bazaar rate unit">
+            Display unit
+          </span>
+          <SegmentedControl
+            ariaLabel="Weight display unit"
+            size="sm"
+            value={unit}
+            onChange={(v) => setUnit(v as WeightDisplayUnit)}
+            options={WEIGHT_UNIT_OPTIONS}
+          />
+        </div>
+        <p className="w-full text-xs text-[var(--ink-3)]" data-testid="counter-regional-note">
+          {activeRegion.note}
+        </p>
+      </VelvetCard>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <VelvetCard variant="raised" padding="md">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="eyebrow block" htmlFor="issue-scale-device">Legal Metrology balance</label>
@@ -417,7 +522,7 @@ export function LiveIssueCounter() {
           </div>
         </div>
 
-        <VelvetCard variant="default" padding="md" className="flex flex-col gap-4">
+        <VelvetCard variant="default" padding="md" className="flex min-w-0 flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0">
               <label className="eyebrow block" htmlFor="issue-karigar">Karigar</label>
@@ -462,7 +567,7 @@ export function LiveIssueCounter() {
 
           <PuritySelect id="issue-purity" label="Purity (tunch)" value={fineness} onChange={setFineness} />
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="eyebrow block" htmlFor="issue-fineness">Declared tunch (ppt)</label>
               <input
@@ -472,16 +577,6 @@ export function LiveIssueCounter() {
                 min={1}
                 max={1000}
                 onChange={(e) => setFineness(Math.min(1000, Math.max(1, Math.trunc(Number(e.target.value)) || 916)))}
-                className={FIELD_MONO_CLS}
-              />
-            </div>
-            <div>
-              <label className="eyebrow block" htmlFor="issue-stone">Stone / lac (mg)</label>
-              <input
-                id="issue-stone"
-                type="number"
-                value={stoneMg}
-                onChange={(e) => setStoneMg(Math.max(0, Number(e.target.value) || 0))}
                 className={FIELD_MONO_CLS}
               />
             </div>
@@ -497,10 +592,37 @@ export function LiveIssueCounter() {
             </div>
           </div>
 
+          <OrnamentAnatomyDrawer
+            idPrefix="issue"
+            open={anatomyOpen}
+            onToggle={() => setAnatomyOpen((o) => !o)}
+            grossMg={capturedMg}
+            fineness={fineness}
+            value={anatomy}
+            onChange={setAnatomy}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="eyebrow">Rate exposure contract</span>
+            <SegmentedControl
+              ariaLabel="Rate exposure contract"
+              size="sm"
+              value={rateContractMode}
+              onChange={(v) => setRateContractMode(v as RateContractMode)}
+              options={RATE_CONTRACT_OPTIONS}
+            />
+          </div>
+
           <VelvetCard variant="raised" padding="sm" className="flex flex-col gap-2.5 text-sm">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[var(--ink-3)]">Captured gross weight</span>
-              {capturedMg !== null ? <Gram mg={capturedMg} fine={fineness} /> : <span className="text-[var(--ink-3)]">Waiting for scale</span>}
+              <span className="text-[var(--ink-3)]">
+                {totalNonGoldMg > 0 ? "Net gold (Gross − non-gold)" : "Captured gross weight"}
+              </span>
+              {netCapturedMg !== null ? (
+                <Gram mg={netCapturedMg} unit={unit} fine={fineness} />
+              ) : (
+                <span className="text-[var(--ink-3)]">Waiting for scale</span>
+              )}
             </div>
             <div className="flex items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
               <div>
@@ -555,6 +677,10 @@ export function LiveIssueCounter() {
 
           {created ? (
             <VelvetCard variant="gold" padding="sm" className="flex flex-col gap-3" data-testid="live-issue-created">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StatusPill tone="gold">BANK-OTP BILATERAL CUSTODY ARTIFACT</StatusPill>
+                <span className="font-mono text-[11px] text-[var(--ink-3)]">Voice Hash + Ed25519</span>
+              </div>
               <div className="flex items-start gap-2">
                 <CircleCheckFill width={16} height={16} className="mt-0.5 shrink-0 text-[var(--paccha-text)]" aria-hidden="true" />
                 <p className="text-sm font-semibold text-[var(--fg)]">
@@ -569,6 +695,7 @@ export function LiveIssueCounter() {
               </div>
               {transitPass ? (
                 <TransitQrCard
+                  compact
                   challanSerial={transitPass.challan_serial}
                   verifyToken={transitPass.qr_verify_token}
                   shopName={transitPass.shop_name}
@@ -580,6 +707,9 @@ export function LiveIssueCounter() {
                   finenessPpt={transitPass.fineness_ppt}
                   taxableValuePaise={transitPass.taxable_value_paise}
                   returnDueBy={transitPass.return_due_by}
+                  movementDirection={transitPass.movement_direction}
+                  sealSerial={transitPass.seal_serial}
+                  rule138fStateNotice={transitPass.rule138f_state_notice}
                   qrPayloadJcs={transitPass.qr_payload_jcs}
                   serverSigHex={transitPass.server_sig_hex}
                   serverPubkeyHex={transitPass.server_pubkey_hex}
@@ -593,7 +723,7 @@ export function LiveIssueCounter() {
               variant="gold"
               size="md"
               fullWidth
-              disabled={capturedMg === null || busy}
+              disabled={capturedMg === null || busy || kdmBlocked || deductionsExceed}
               onClick={() => void submitIssue()}
               className="whitespace-normal text-center leading-snug"
               data-testid="live-issue-submit"
@@ -620,7 +750,17 @@ export function LiveReturnsCounter() {
   const [orderId, setOrderId] = useState("");
   const [capturedPieceMg, setCapturedPieceMg] = useState<number | null>(null);
   const [scrapMg, setScrapMg] = useState(250);
-  const [stoneMg, setStoneMg] = useState(0);
+  const [anatomy, setAnatomy] = useState<OrnamentAnatomyState>({
+    stoneMg: 0,
+    lacWaxMg: 0,
+    doriMg: 0,
+    bareShellMg: null,
+    solderType: "IS3095_PLUMB",
+    solderPpt: 918,
+    solderMg: 0,
+  });
+  const [anatomyOpen, setAnatomyOpen] = useState(false);
+  const [unit, setUnit] = useState<WeightDisplayUnit>("g");
   const [dustMg, setDustMg] = useState(0);
   const [returnedFineness, setReturnedFineness] = useState(916);
   const [huidLot, setHuidLot] = useState("");
@@ -662,7 +802,7 @@ export function LiveReturnsCounter() {
         const firstOpen = list.find((o) => o.status === "IN_PROGRESS" || o.status === "ISSUED") ?? list[0];
         if (firstOpen) {
           setOrderId(firstOpen.id);
-          setStoneMg(firstOpen.stone_mg || 0);
+          setAnatomy((prev) => ({ ...prev, stoneMg: firstOpen.stone_mg || 0 }));
           setReturnedFineness(firstOpen.fineness || 916);
         }
       })
@@ -670,12 +810,16 @@ export function LiveReturnsCounter() {
   }, []);
 
   const selectedOrder = orders.find((o) => o.id === orderId);
-  const targetReturnMg = selectedOrder ? Math.max(1000, selectedOrder.issued_gold_mg - 600 + stoneMg) : 30000;
-  const netGoldMg = capturedPieceMg !== null ? Math.max(0, capturedPieceMg - stoneMg) : null;
+  const totalReturnNonGoldMg = anatomy.stoneMg + anatomy.lacWaxMg + anatomy.doriMg;
+  const targetReturnMg = selectedOrder
+    ? Math.max(1000, selectedOrder.issued_gold_mg - 600 + totalReturnNonGoldMg)
+    : 30000;
+  const netGoldMg = capturedPieceMg !== null ? Math.max(0, capturedPieceMg - totalReturnNonGoldMg) : null;
+  const returnDeductionsExceed = capturedPieceMg !== null && totalReturnNonGoldMg >= capturedPieceMg;
   const tunchDelta = selectedOrder ? returnedFineness - selectedOrder.fineness : 0;
 
   const submitReturn = async () => {
-    if (!selectedOrder || capturedPieceMg === null || submitLock.current) return;
+    if (!selectedOrder || capturedPieceMg === null || submitLock.current || returnDeductionsExceed) return;
     submitLock.current = true;
     setBusy(true);
     setReturnError(null);
@@ -688,7 +832,9 @@ export function LiveReturnsCounter() {
           order_id: selectedOrder.id,
           karigar_id: selectedOrder.karigar_id,
           gold_mg: capturedPieceMg,
-          stone_mg: stoneMg,
+          stone_mg: anatomy.stoneMg,
+          lac_wax_mg: anatomy.lacWaxMg,
+          dori_mg: anatomy.doriMg,
           scrap_mg: scrapMg,
           dust_mg: dustMg,
           returned_fineness: returnedFineness,
@@ -712,7 +858,7 @@ export function LiveReturnsCounter() {
       }
       setRecorded({
         eventId: ev.id,
-        netMg: ev.payload?.net_gold_mg ?? (capturedPieceMg - stoneMg),
+        netMg: ev.payload?.net_gold_mg ?? (capturedPieceMg - totalReturnNonGoldMg),
         hash: ev.hash ?? "",
         tunchDiff: tunchDelta,
         sealed: Boolean(ev.sealed),
@@ -758,18 +904,30 @@ export function LiveReturnsCounter() {
   return (
     <CounterShell
       title="Weigh return, tunch & stone deduction"
-      subtitle="Captures finished piece weight, deducts stone/lac weight, logs XRF/touchstone returned tunch, credits katran & nyara dust, and links optional BIS HUID lot numbers."
+      subtitle="Captures finished piece weight, deducts stone/lac/dori weight, logs XRF/touchstone returned tunch with IS 3095 solder dilution awareness, credits katran & nyara dust, and links optional BIS HUID lots."
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <ScalePanel
-          targetMg={targetReturnMg}
-          what={selectedOrder ? `returned ${selectedOrder.code}` : "returned piece"}
-          capturedMg={capturedPieceMg}
-          onCapture={(mg) => setCapturedPieceMg(mg)}
-          cue={capturedPieceMg === null}
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <span className="eyebrow">Display unit</span>
+        <SegmentedControl
+          ariaLabel="Return weight display unit"
+          size="sm"
+          value={unit}
+          onChange={(v) => setUnit(v as WeightDisplayUnit)}
+          options={WEIGHT_UNIT_OPTIONS}
         />
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <ScalePanel
+            targetMg={targetReturnMg}
+            what={selectedOrder ? `returned ${selectedOrder.code}` : "returned piece"}
+            capturedMg={capturedPieceMg}
+            onCapture={(mg) => setCapturedPieceMg(mg)}
+            cue={capturedPieceMg === null}
+          />
+        </div>
 
-        <VelvetCard variant="default" padding="md" className="flex flex-col gap-4">
+        <VelvetCard variant="default" padding="md" className="flex min-w-0 flex-col gap-4">
           <div>
             <label className="eyebrow block" htmlFor="ret-order">Select order</label>
             <TolaSelect
@@ -783,7 +941,7 @@ export function LiveReturnsCounter() {
                 setRecorded(null);
                 setReturnError(null);
                 if (next) {
-                  setStoneMg(next.stone_mg || 0);
+                  setAnatomy((prev) => ({ ...prev, stoneMg: next.stone_mg || 0 }));
                   setReturnedFineness(next.fineness || 916);
                 }
               }}
@@ -802,17 +960,18 @@ export function LiveReturnsCounter() {
             onChange={setReturnedFineness}
           />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="eyebrow block" htmlFor="ret-stone">Stone / lac / meena (mg)</label>
-              <input
-                id="ret-stone"
-                type="number"
-                value={stoneMg}
-                onChange={(e) => setStoneMg(Math.max(0, Number(e.target.value) || 0))}
-                className={FIELD_MONO_CLS}
-              />
-            </div>
+          <OrnamentAnatomyDrawer
+            idPrefix="ret"
+            open={anatomyOpen}
+            onToggle={() => setAnatomyOpen((o) => !o)}
+            grossMg={capturedPieceMg}
+            fineness={returnedFineness}
+            value={anatomy}
+            onChange={setAnatomy}
+            showBareShell={false}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="eyebrow block" htmlFor="ret-tunch">Returned tunch / XRF (ppt)</label>
               <input
@@ -867,8 +1026,12 @@ export function LiveReturnsCounter() {
 
           <VelvetCard variant="raised" padding="sm" className="text-sm">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[var(--ink-3)]">Net returned metal (Gross − Stone)</span>
-              {netGoldMg !== null ? <Gram mg={netGoldMg} fine={returnedFineness} /> : <span className="text-[var(--ink-3)]">Waiting for scale</span>}
+              <span className="text-[var(--ink-3)]">Net returned metal (Gross − non-gold)</span>
+              {netGoldMg !== null ? (
+                <Gram mg={netGoldMg} unit={unit} fine={returnedFineness} />
+              ) : (
+                <span className="text-[var(--ink-3)]">Waiting for scale</span>
+              )}
             </div>
           </VelvetCard>
 
@@ -925,7 +1088,7 @@ export function LiveReturnsCounter() {
               variant="gold"
               size="md"
               fullWidth
-              disabled={capturedPieceMg === null || !selectedOrder || busy}
+              disabled={capturedPieceMg === null || !selectedOrder || busy || returnDeductionsExceed}
               onClick={() => void submitReturn()}
               data-testid="live-return-submit"
             >

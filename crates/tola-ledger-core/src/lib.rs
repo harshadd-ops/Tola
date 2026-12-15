@@ -22,7 +22,10 @@ mod tests {
         GENESIS_HASH,
     };
     use crate::crypto::{canonicalize_jcs_nfc, sha256_hex, sign_ed25519_from_seed};
-    use crate::math::{fine_mg, net_gold_from_gross_mg, signed_fine_mg, MathError, WastageMode};
+    use crate::math::{
+        compute_rbi_wip_valuation, fine_mg, net_gold_from_gross_mg, predict_solder_melt_ppt,
+        signed_fine_mg, MathError, SolderType, WastageMode,
+    };
     use crate::reconcile::{reconcile_order, ReconcileInput};
     use crate::scale_parser::{parse_scale_frame, ScaleFrameStatus, ScaleUnitMode};
     use crate::settle::{compute_settlement, PanEntityType, PaymentRailRoute, SettlementInput};
@@ -209,6 +212,45 @@ mod tests {
             inp.adjustments_mg = -1;
             assert_eq!(reconcile_order(&inp), Err(MathError::NegativeWeight));
         }
+    }
+
+    #[test]
+    fn solder_dilution_and_kdm_ban_and_rbi_wip_valuation() {
+        // 40,000 mg @ 916 + 1,200 mg @ 750 non-KDM Ag-Cu-Zn => 911 ppt (-5 ppt expected dilution)
+        let audit = predict_solder_melt_ppt(
+            40_000,
+            916,
+            1_200,
+            750,
+            SolderType::NonKdmAgCuZn,
+            true,
+        )
+        .unwrap();
+        assert_eq!(audit.predicted_melt_ppt, 911);
+        assert_eq!(audit.dilution_delta_ppt, -5);
+
+        // Cadmium KDM is rejected on BIS hallmark targets
+        assert_eq!(
+            predict_solder_melt_ppt(40_000, 916, 1_200, 920, SolderType::BannedCadmiumKdm, true),
+            Err(MathError::CadmiumSolderProhibited)
+        );
+        // Old-gold melt intake (non-BIS target) may still record historical KDM without panicking
+        let old_melt =
+            predict_solder_melt_ppt(40_000, 700, 1_000, 700, SolderType::BannedCadmiumKdm, false)
+                .unwrap();
+        assert_eq!(old_melt.predicted_melt_ppt, 700);
+
+        // RBI Para 17 uses min(prev, 30d_avg) and applies -10% (1000 bps) shock cleanly
+        let val = compute_rbi_wip_valuation(36_640, 1_257_800, 1_298_400, 1_000).unwrap();
+        assert_eq!(val.rbi_benchmark_paise_per_g, 1_257_800);
+        assert_eq!(val.intrinsic_value_paise, 46_085_792);
+        assert_eq!(val.stressed_value_paise, 41_477_213);
+        assert_eq!(val.stress_delta_paise, -4_608_579);
+
+        // Zero-gold empty shop has zero valuation and never divides by zero
+        let empty = compute_rbi_wip_valuation(0, 1_257_800, 1_298_400, 1_000).unwrap();
+        assert_eq!(empty.intrinsic_value_paise, 0);
+        assert_eq!(empty.stressed_value_paise, 0);
     }
 
     // -------------------------------------------------------------------------

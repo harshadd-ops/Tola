@@ -1122,8 +1122,18 @@ def run_compliance_scan(db: Session, *, shop_id: str = "shop-shetty") -> dict[st
     return {"trace_id": trace_id, "agent": seq_agent.name, **summary, "latency_ms": latency_ms}
 
 
-def issue_event_transit_pass(db: Session, event_id: str) -> dict[str, Any]:
-    """Generate a cryptographically signed CGST Rule 55 Safe-Transit Pass for an ISSUE event."""
+def issue_event_transit_pass(
+    db: Session,
+    event_id: str,
+    *,
+    state_code: str | None = None,
+    movement_direction: str | None = None,
+    seal_serial: str | None = None,
+    carrier_name: str | None = None,
+) -> dict[str, Any]:
+    """Generate a cryptographically signed CGST Rule 55 Safe-Transit Pass for an ISSUE/RETURN event."""
+    from tola_api.gold_rates import get_or_create_gold_rate, serialize_gold_rate
+
     ev = db.get(LedgerEvent, event_id)
     if not ev:
         return {"error": f"Event '{event_id}' not found"}
@@ -1134,30 +1144,44 @@ def issue_event_transit_pass(db: Session, event_id: str) -> dict[str, Any]:
     gross_mg = int(
         ev_body.get("gross_mg")
         or ev_body.get("issued_gross_mg")
+        or ev_body.get("gold_mg")
         or ev_body.get("weight_mg")
         or (order.target_gross_mg if order else 40_000)
     )
-    net_mg = int(ev_body.get("net_metal_mg") or ev_body.get("net_mg") or gross_mg)
+    net_mg = int(
+        ev_body.get("net_metal_mg")
+        or ev_body.get("net_gold_mg")
+        or ev_body.get("net_mg")
+        or gross_mg
+    )
     fineness_ppt = int(
         ev_body.get("fineness_ppt")
         or ev_body.get("fineness")
         or ev_body.get("purity_fineness")
         or (order.fineness if order else 916)
     )
+    direction = movement_direction or (
+        "RETURN_AFTER_JOB_WORK" if ev.event_type == "RETURN" else "OUTWARD_FOR_JOB_WORK"
+    )
+    rate_snap = serialize_gold_rate(get_or_create_gold_rate(db, shop.id if shop else "shop-shetty"))
     payload = build_transit_pass_payload(
         event_id=ev.id,
         challan_serial=f"R55-{ev.seq:04d}-{ev.id[-4:].upper()}",
         shop_id=shop.id if shop else "shop-shetty",
         shop_name=shop.name if shop else "Shetty Jewellers",
         shop_gstin=shop.gstin if shop else "29AABCS1429B1Z5",
-        shop_state_code="KA",
+        shop_state_code=(state_code or "KA").upper(),
         karigar_id=ev.karigar_id,
         karigar_name=karigar.name if karigar else ev.karigar_id,
         order_code=order.code if order else "#14",
         gross_mg=gross_mg,
         net_metal_mg=net_mg,
         fineness_ppt=fineness_ppt,
-        issued_date=(ev.timestamp or "2026-12-04")[:10],
+        issued_date=(ev.timestamp or "2026-12-14")[:10],
+        ibja_fine_rate_paise_per_g=int(rate_snap["active_rate_paise_g"]),
+        movement_direction=direction,
+        seal_serial=seal_serial,
+        carrier_name=carrier_name,
     )
     return payload
 

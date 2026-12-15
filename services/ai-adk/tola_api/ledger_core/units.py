@@ -113,13 +113,88 @@ def format_grams(mg: int) -> str:
     return f"{sign}{abs_mg // 1000}.{abs_mg % 1000:03d} g"
 
 
-def net_gold_from_gross_mg(gross_mg: int, stone_lac_mg: int = 0) -> int:
-    """Subtract non-gold stone, meena, or lac weight in integer milligrams."""
+def net_gold_from_gross_mg(
+    gross_mg: int,
+    stone_lac_mg: int = 0,
+    lac_mg: int = 0,
+    dori_mg: int = 0,
+) -> int:
+    """Subtract non-gold stone, lac/wax, and dori/spring weight in integer milligrams."""
     require_non_neg_int(gross_mg, "gross_mg")
     require_non_neg_int(stone_lac_mg, "stone_lac_mg")
-    if stone_lac_mg > gross_mg:
-        raise ValueError(f"stone_lac_mg ({stone_lac_mg}) cannot exceed gross_mg ({gross_mg})")
-    return gross_mg - stone_lac_mg
+    require_non_neg_int(lac_mg, "lac_mg")
+    require_non_neg_int(dori_mg, "dori_mg")
+    total_deductions = stone_lac_mg + lac_mg + dori_mg
+    if total_deductions > gross_mg:
+        raise ValueError(
+            f"non-gold deductions ({total_deductions} mg) cannot exceed gross_mg ({gross_mg} mg)"
+        )
+    return gross_mg - total_deductions
+
+
+def predict_solder_melt_ppt(
+    base_mg: int,
+    base_ppt: int,
+    solder_mg: int = 0,
+    solder_ppt: int = 918,
+    solder_type: str = "IS3095_PLUMB",
+    is_bis_target: bool | None = None,
+) -> dict[str, int | bool | str]:
+    """Predict composite post-melt fineness (ppt) under IS 3095:2025 integer mass conservation."""
+    require_non_neg_int(base_mg, "base_mg")
+    require_non_neg_int(solder_mg, "solder_mg")
+    require_int(base_ppt, "base_ppt")
+    require_int(solder_ppt, "solder_ppt")
+    if not (1 <= base_ppt <= 1000):
+        raise ValueError(f"base_ppt must be in 1..1000, got {base_ppt}")
+    if solder_mg > 0 and not (1 <= solder_ppt <= 1000):
+        raise ValueError(f"solder_ppt must be in 1..1000, got {solder_ppt}")
+    bis_target = is_bis_hallmark_grade(base_ppt) if is_bis_target is None else bool(is_bis_target)
+    if solder_type == "BANNED_CADMIUM_KDM" and bis_target:
+        raise ValueError(
+            "BANNED_KDM_SOLDER: BIS IS 1417 & IS 3095 ban Cadmium (KDM) solder on hallmark targets"
+        )
+    total_mg = base_mg + solder_mg
+    if total_mg == 0 or solder_mg == 0:
+        predicted = base_ppt
+    else:
+        predicted = (base_mg * base_ppt + solder_mg * solder_ppt) // total_mg
+    return {
+        "base_mg": base_mg,
+        "base_ppt": base_ppt,
+        "solder_mg": solder_mg,
+        "solder_ppt": solder_ppt,
+        "solder_type": solder_type,
+        "predicted_melt_ppt": predicted,
+        "dilution_delta_ppt": predicted - base_ppt,
+    }
+
+
+def compute_rbi_wip_valuation(
+    open_fine_mg: int,
+    ibja_prev_paise_per_g: int,
+    ibja_30d_paise_per_g: int,
+    shock_bps: int = 0,
+) -> dict[str, int]:
+    """Compute RBI/2025-26/47 Para 17 valuation (`min(prev, 30d_avg)`) and price-drop stress."""
+    require_non_neg_int(open_fine_mg, "open_fine_mg")
+    require_non_neg_int(ibja_prev_paise_per_g, "ibja_prev_paise_per_g")
+    require_non_neg_int(ibja_30d_paise_per_g, "ibja_30d_paise_per_g")
+    require_non_neg_int(shock_bps, "shock_bps")
+    if shock_bps > 10000:
+        raise ValueError(f"shock_bps must be in 0..10000, got {shock_bps}")
+    benchmark = min(ibja_prev_paise_per_g, ibja_30d_paise_per_g)
+    intrinsic = (open_fine_mg * benchmark + 500) // 1000
+    drop = (intrinsic * shock_bps + 5000) // 10000
+    stressed = intrinsic - drop
+    return {
+        "open_fine_mg": open_fine_mg,
+        "rbi_benchmark_paise_per_g": benchmark,
+        "shock_bps": shock_bps,
+        "intrinsic_value_paise": intrinsic,
+        "stressed_value_paise": stressed,
+        "stress_delta_paise": stressed - intrinsic,
+    }
 
 
 def nyara_dust_split_mg(recovered_fine_mg: int, karigar_share_bps: int = 5000) -> tuple[int, int]:

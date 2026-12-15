@@ -27,6 +27,7 @@ from tola_api.intake.parchi_photo import ParchiPhotoError, load_parchi_photo, st
 from tola_api.ledger_core.signing import derive_server_keypair
 from tola_api.models import AiTrace, LedgerEvent, Order, Person, Shop
 from tola_api.pdf.transit_pass import build_transit_pass_payload, render_transit_pass_pdf
+from tola_api.schemas import ArrivalCheckRequest, TransitPassCreateRequest
 
 router = APIRouter(tags=["agents"])
 
@@ -212,7 +213,11 @@ def list_traces(db: Session = Depends(get_db)) -> dict[str, object]:
 
 
 @router.post("/v1/events/{event_id}/transit-pass", status_code=201)
-def create_transit_pass(event_id: str, db: Session = Depends(get_db)) -> dict[str, object]:
+def create_transit_pass(
+    event_id: str,
+    body: TransitPassCreateRequest | None = None,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
     # Support passing "latest" or an exact event_id
     if event_id == "latest":
         latest_issue = db.scalar(
@@ -221,11 +226,58 @@ def create_transit_pass(event_id: str, db: Session = Depends(get_db)) -> dict[st
         if not latest_issue:
             raise HTTPException(status_code=404, detail="No ISSUE event found")
         event_id = latest_issue.id
-    res = issue_event_transit_pass(db, event_id)
+    res = issue_event_transit_pass(
+        db,
+        event_id,
+        state_code=body.state_code if body else None,
+        movement_direction=body.movement_direction if body else None,
+        seal_serial=body.seal_serial if body else None,
+        carrier_name=body.carrier_name if body else None,
+    )
     if "error" in res:
         raise HTTPException(status_code=404, detail=res["error"])
     _TRANSIT_PASS_CACHE[str(res["qr_verify_token"])] = res
     return res
+
+
+@router.post("/v1/transit-passes/{token}/arrival-check")
+def check_transit_arrival(
+    token: str,
+    body: ArrivalCheckRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Verify sealed-pouch arrival re-weigh against dispatch gross weight (<= 20 mg tolerance)."""
+    pass_data = dict(get_transit_pass(token, db))
+    arrival_mg = body.arrival_gross_mg
+    seal_intact = body.seal_intact
+    provided_seal = (body.seal_serial or pass_data.get("seal_serial") or "").strip().upper()
+    expected_seal = str(pass_data.get("seal_serial") or "").strip().upper()
+    seal_matched = (not expected_seal) or (not provided_seal) or (provided_seal == expected_seal)
+
+    dispatch_mg = int(pass_data["gross_mg"])
+    delta_mg = arrival_mg - dispatch_mg
+    tampered = (not seal_intact) or (not seal_matched) or (abs(delta_mg) > 20)
+
+    msg = (
+        f"Transit variance detected ({delta_mg:+d} mg, seal intact={seal_intact}). "
+        "Custody frozen for dual inspection."
+        if tampered
+        else f"Pouch cleared on arrival ({delta_mg:+d} mg within ±20 mg tolerance). Runner cleared."
+    )
+    result = {
+        "status": "TAMPER_ALERT" if tampered else "CLEARED",
+        "dispatch_gross_mg": dispatch_mg,
+        "arrival_gross_mg": arrival_mg,
+        "delta_mg": delta_mg,
+        "tolerance_mg": 20,
+        "seal_intact": seal_intact,
+        "seal_matched": seal_matched,
+        "expected_seal_serial": expected_seal,
+        "message": msg,
+    }
+    pass_data["arrival_check"] = result
+    _TRANSIT_PASS_CACHE[token] = pass_data
+    return result
 
 
 @router.get("/v1/transit-passes/{token}")

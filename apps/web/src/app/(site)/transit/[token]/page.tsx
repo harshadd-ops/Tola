@@ -4,6 +4,19 @@ import React, { use, useEffect, useState } from "react";
 import { ArrowLeft, ShieldAlert, ShieldCheck } from "lucide-react";
 import { NeoButton, StatusPill, VelvetCard } from "@/components/ui";
 import { TransitQrCard, verifyTransitPassSignature } from "@/components/tola/TransitQrCard";
+import { formatGrams, parseGramsToMg } from "@/lib/units";
+
+interface ArrivalCheckDto {
+  status: "CLEARED" | "TAMPER_ALERT";
+  dispatch_gross_mg: number;
+  arrival_gross_mg: number;
+  delta_mg: number;
+  tolerance_mg: number;
+  seal_intact: boolean;
+  seal_matched: boolean;
+  expected_seal_serial: string;
+  message: string;
+}
 
 interface TransitPassResponse {
   challan_serial: string;
@@ -17,6 +30,10 @@ interface TransitPassResponse {
   fineness_ppt: number;
   taxable_value_paise: number;
   return_due_by: string;
+  movement_direction?: string;
+  seal_serial?: string;
+  rule138f_state_notice?: string | null;
+  arrival_check?: ArrivalCheckDto | null;
   payload_sha256?: string;
   qr_payload_jcs?: string;
   server_sig_hex?: string;
@@ -47,6 +64,11 @@ export default function TransitVerifyPage({
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isFallback, setIsFallback] = useState(false);
+  const [arrivalGrams, setArrivalGrams] = useState("");
+  const [sealIntact, setSealIntact] = useState(true);
+  const [arrivalBusy, setArrivalBusy] = useState(false);
+  const [arrivalError, setArrivalError] = useState<string | null>(null);
+  const [arrivalResult, setArrivalResult] = useState<ArrivalCheckDto | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +79,10 @@ export default function TransitVerifyPage({
       try {
         const res = await fetch(`/v1/transit-passes/${encodeURIComponent(token)}`);
         if (res.ok && !cancelled) {
-          setPass((await res.json()) as TransitPassResponse);
+          const data = (await res.json()) as TransitPassResponse;
+          setPass(data);
+          setArrivalGrams(formatGrams(data.gross_mg, false));
+          setArrivalResult(data.arrival_check ?? null);
           setLoading(false);
           return;
         }
@@ -72,6 +97,7 @@ export default function TransitVerifyPage({
       if (!cancelled) {
         if (token === "TP-SHETTY-ORD14-DEMO" || token === "latest") {
           setPass(DEMO_FALLBACK_PASS);
+          setArrivalGrams(formatGrams(DEMO_FALLBACK_PASS.gross_mg, false));
           setIsFallback(true);
         } else {
           setPass(null);
@@ -83,6 +109,40 @@ export default function TransitVerifyPage({
       cancelled = true;
     };
   }, [token]);
+
+  const submitArrivalCheck = async () => {
+    if (!pass || arrivalBusy) return;
+    setArrivalError(null);
+    let arrivalMg: number;
+    try {
+      arrivalMg = parseGramsToMg(arrivalGrams);
+      if (arrivalMg < 0) throw new Error("Weight must be non-negative");
+    } catch {
+      setArrivalError("Enter a valid arrival weight in grams (up to 3 decimals, e.g. 40.000).");
+      return;
+    }
+    setArrivalBusy(true);
+    try {
+      const res = await fetch(`/v1/transit-passes/${encodeURIComponent(token)}/arrival-check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          arrival_gross_mg: arrivalMg,
+          seal_intact: sealIntact,
+          seal_serial: pass.seal_serial,
+        }),
+      });
+      if (!res.ok) {
+        setArrivalError(`Arrival verification failed (HTTP ${res.status}).`);
+        return;
+      }
+      setArrivalResult((await res.json()) as ArrivalCheckDto);
+    } catch (err) {
+      setArrivalError(err instanceof Error ? err.message : "Network error verifying arrival.");
+    } finally {
+      setArrivalBusy(false);
+    }
+  };
 
   const verification = pass
     ? verifyTransitPassSignature({
@@ -191,29 +251,113 @@ export default function TransitVerifyPage({
             </p>
           </VelvetCard>
         ) : pass ? (
-          <TransitQrCard
-            challanSerial={pass.challan_serial}
-            verifyToken={pass.qr_verify_token}
-            shopName={pass.shop_name}
-            shopGstin={pass.shop_gstin}
-            karigarName={pass.karigar_name}
-            orderCode={pass.order_code}
-            grossMg={pass.gross_mg}
-            fineMg={pass.fine_mg}
-            finenessPpt={pass.fineness_ppt}
-            taxableValuePaise={pass.taxable_value_paise}
-            returnDueBy={pass.return_due_by}
-            qrPayloadJcs={pass.qr_payload_jcs}
-            serverSigHex={pass.server_sig_hex}
-            serverPubkeyHex={pass.server_pubkey_hex}
-            payloadSha256={pass.payload_sha256}
-            verificationResult={verification ?? undefined}
-            pdfHref={
-              isFallback
-                ? undefined
-                : `/v1/transit-passes/${encodeURIComponent(pass.qr_verify_token)}/pdf`
-            }
-          />
+          <>
+            <TransitQrCard
+              challanSerial={pass.challan_serial}
+              verifyToken={pass.qr_verify_token}
+              shopName={pass.shop_name}
+              shopGstin={pass.shop_gstin}
+              karigarName={pass.karigar_name}
+              orderCode={pass.order_code}
+              grossMg={pass.gross_mg}
+              fineMg={pass.fine_mg}
+              finenessPpt={pass.fineness_ppt}
+              taxableValuePaise={pass.taxable_value_paise}
+              returnDueBy={pass.return_due_by}
+              movementDirection={pass.movement_direction}
+              sealSerial={pass.seal_serial}
+              rule138fStateNotice={pass.rule138f_state_notice}
+              qrPayloadJcs={pass.qr_payload_jcs}
+              serverSigHex={pass.server_sig_hex}
+              serverPubkeyHex={pass.server_pubkey_hex}
+              payloadSha256={pass.payload_sha256}
+              verificationResult={verification ?? undefined}
+              pdfHref={
+                isFallback
+                  ? undefined
+                  : `/v1/transit-passes/${encodeURIComponent(pass.qr_verify_token)}/pdf`
+              }
+            />
+
+            {!isFallback && (
+              <VelvetCard
+                variant="raised"
+                padding="md"
+                className="flex flex-col gap-3"
+                data-testid="transit-arrival-card"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="eyebrow">SEALED POUCH ARRIVAL RE-WEIGH CHECK-IN</p>
+                    <p className="mt-1 text-sm text-[var(--ink-3)]">
+                      Weigh the sealed pouch before unsealing ({pass.seal_serial ?? "SEAL-TOLA"}) to isolate runner transit drift from workshop ghaat.
+                    </p>
+                  </div>
+                  {arrivalResult && (
+                    <StatusPill
+                      tone={arrivalResult.status === "CLEARED" ? "sealed" : "danger"}
+                      data-testid="transit-arrival-status"
+                    >
+                      {arrivalResult.status === "CLEARED" ? "CLEARED ON ARRIVAL" : "TAMPER ALERT"}
+                    </StatusPill>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-end gap-3">
+                  <div>
+                    <label className="eyebrow block" htmlFor="arrival-grams-input">
+                      Arrival gross weight (g)
+                    </label>
+                    <input
+                      id="arrival-grams-input"
+                      type="text"
+                      value={arrivalGrams}
+                      onChange={(e) => setArrivalGrams(e.target.value)}
+                      className="mt-1 h-11 w-36 rounded-[10px] border border-[var(--pop-border)] bg-[var(--card-2)] px-3 num font-mono text-sm text-[var(--fg)]"
+                    />
+                  </div>
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[10px] border border-[var(--hairline-strong)] bg-[var(--card-2)] px-3 text-xs font-medium text-[var(--fg)]">
+                    <input
+                      type="checkbox"
+                      checked={sealIntact}
+                      onChange={(e) => setSealIntact(e.target.checked)}
+                      data-testid="arrival-seal-checkbox"
+                    />
+                    Tear-tab seal intact
+                  </label>
+                  <NeoButton
+                    variant="gold"
+                    size="md"
+                    disabled={arrivalBusy}
+                    onClick={() => void submitArrivalCheck()}
+                    data-testid="arrival-verify-btn"
+                  >
+                    {arrivalBusy ? "Verifying…" : "Verify Arrival Re-Weigh"}
+                  </NeoButton>
+                </div>
+
+                {arrivalError && (
+                  <p role="alert" className="text-xs font-medium text-[var(--danger-text)]">
+                    {arrivalError}
+                  </p>
+                )}
+
+                {arrivalResult && (
+                  <div
+                    role="status"
+                    data-testid="transit-arrival-result"
+                    className={`rounded-[12px] border p-3 text-xs font-medium ${
+                      arrivalResult.status === "CLEARED"
+                        ? "border-[var(--paccha-border)] bg-[var(--card-2)] text-[var(--paccha-text)]"
+                        : "border-[var(--danger)]/50 bg-[var(--danger-bg)] text-[var(--danger-text)]"
+                    }`}
+                  >
+                    {arrivalResult.message}
+                  </div>
+                )}
+              </VelvetCard>
+            )}
+          </>
         ) : (
           <VelvetCard
             variant="raised"

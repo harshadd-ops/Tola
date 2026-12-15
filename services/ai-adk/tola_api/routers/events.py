@@ -16,7 +16,12 @@ from tola_api.db import get_db
 from tola_api.ledger_core.canonical import canonical_bytes
 from tola_api.ledger_core.chain import GENESIS_HASH, compute_event_hash
 from tola_api.ledger_core.signing import derive_demo_keypair, sign_event_hash, verify_sig
-from tola_api.ledger_core.units import bp_of, fine_mg
+from tola_api.ledger_core.units import (
+    bp_of,
+    fine_mg,
+    net_gold_from_gross_mg,
+    predict_solder_melt_ppt,
+)
 from tola_api.models import EventSignature, LedgerEvent, Order, Person
 from tola_api.schemas import (
     EventCreateRequest,
@@ -63,20 +68,38 @@ def _apply_committed_event_to_order(
             order.fineness = int(payload["fineness"])
         if payload.get("stone_mg") is not None:
             order.stone_mg = int(payload["stone_mg"])
+        if payload.get("lac_wax_mg") is not None:
+            order.lac_wax_mg = int(payload["lac_wax_mg"])
+        if payload.get("dori_mg") is not None:
+            order.dori_mg = int(payload["dori_mg"])
+        if payload.get("bare_shell_mg") is not None:
+            order.bare_shell_mg = int(payload["bare_shell_mg"])
+        if payload.get("solder_mg") is not None:
+            order.solder_mg = int(payload["solder_mg"])
+        if payload.get("solder_ppt") is not None:
+            order.solder_ppt = int(payload["solder_ppt"])
+        if payload.get("solder_type"):
+            order.solder_type = str(payload["solder_type"])
         if order.status in ("DRAFT", "ISSUED"):
             order.status = "IN_PROGRESS"
     elif ev.event_type == "RETURN":
         gross_val = int(payload.get("gross_mg") or payload.get("gold_mg") or 0)
         stone_val = int(payload.get("stone_mg") or 0)
+        lac_val = int(payload.get("lac_wax_mg") or 0)
+        dori_val = int(payload.get("dori_mg") or 0)
         net_val = int(
             payload["net_gold_mg"]
             if payload.get("net_gold_mg") is not None
-            else max(0, gross_val - stone_val)
+            else max(0, gross_val - stone_val - lac_val - dori_val)
         )
         scrap_val = int(payload.get("scrap_mg") or 0)
         dust_val = int(payload.get("dust_mg") or 0)
         order.return_gross_mg = (order.return_gross_mg or 0) + gross_val
         order.stone_mg = (order.stone_mg or 0) + stone_val
+        if lac_val:
+            order.lac_wax_mg = (order.lac_wax_mg or 0) + lac_val
+        if dori_val:
+            order.dori_mg = (order.dori_mg or 0) + dori_val
         order.return_net_gold_mg = (order.return_net_gold_mg or 0) + net_val
         order.return_scrap_mg = (order.return_scrap_mg or 0) + scrap_val
         order.return_dust_mg = (order.return_dust_mg or 0) + dust_val
@@ -174,19 +197,58 @@ def create_event(body: EventCreateRequest, db: Session = Depends(get_db)) -> dic
         if body.wastage_mode:
             payload["wastage_mode"] = body.wastage_mode
         if ev_type == "ISSUE":
-            fine_val = fine_mg(gold_val, fineness)
+            try:
+                net_metal_mg = net_gold_from_gross_mg(
+                    gold_val, body.stone_mg, body.lac_wax_mg, body.dori_mg
+                )
+                solder_audit = predict_solder_melt_ppt(
+                    base_mg=net_metal_mg,
+                    base_ppt=fineness,
+                    solder_mg=body.solder_mg,
+                    solder_ppt=body.solder_ppt,
+                    solder_type=body.solder_type,
+                )
+            except ValueError as exc:
+                code = "BANNED_KDM_SOLDER" if "BANNED_KDM_SOLDER" in str(exc) else "DEDUCTIONS_EXCEED_GROSS"
+                raise HTTPException(status_code=422, detail={"code": code, "detail": str(exc)}) from exc
+            fine_val = fine_mg(net_metal_mg, fineness)
             allowed_base = fine_val if body.wastage_mode == "PercentOfFine" else gold_val
             payload["gold_mg"] = gold_val
             payload["fineness"] = fineness
             payload["fine_mg"] = fine_val
             payload["stone_mg"] = body.stone_mg
+            if body.lac_wax_mg:
+                payload["lac_wax_mg"] = body.lac_wax_mg
+            if body.dori_mg:
+                payload["dori_mg"] = body.dori_mg
+            if body.bare_shell_mg is not None:
+                payload["bare_shell_mg"] = body.bare_shell_mg
+            if body.solder_mg or body.solder_type != "IS3095_PLUMB":
+                payload["solder_mg"] = body.solder_mg
+                payload["solder_ppt"] = body.solder_ppt
+                payload["solder_type"] = body.solder_type
+                payload["predicted_melt_ppt"] = solder_audit["predicted_melt_ppt"]
+            if body.lac_wax_mg or body.dori_mg or body.stone_mg:
+                payload["net_metal_mg"] = net_metal_mg
             payload["norm_bp"] = norm_bp
             payload["allowed_mg"] = bp_of(allowed_base, norm_bp)
         elif ev_type == "RETURN":
-            net_mg = body.net_gold_mg if body.net_gold_mg is not None else max(0, gold_val - body.stone_mg)
+            try:
+                computed_net = net_gold_from_gross_mg(
+                    gold_val, body.stone_mg, body.lac_wax_mg, body.dori_mg
+                )
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422, detail={"code": "DEDUCTIONS_EXCEED_GROSS", "detail": str(exc)}
+                ) from exc
+            net_mg = body.net_gold_mg if body.net_gold_mg is not None else computed_net
             ret_fineness = body.returned_fineness or fineness
             payload["gross_mg"] = gold_val
             payload["stone_mg"] = body.stone_mg
+            if body.lac_wax_mg:
+                payload["lac_wax_mg"] = body.lac_wax_mg
+            if body.dori_mg:
+                payload["dori_mg"] = body.dori_mg
             payload["net_gold_mg"] = net_mg
             payload["scrap_mg"] = body.scrap_mg
             payload["dust_mg"] = body.dust_mg

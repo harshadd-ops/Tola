@@ -88,6 +88,13 @@ class Order(Base):  # E-04
     norm_bp: Mapped[int] = mapped_column(Integer)
     target_gross_mg: Mapped[int] = mapped_column(Integer)
     stone_mg: Mapped[int] = mapped_column(Integer, default=0)
+    lac_wax_mg: Mapped[int] = mapped_column(Integer, default=0)
+    dori_mg: Mapped[int] = mapped_column(Integer, default=0)
+    bare_shell_mg: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    solder_mg: Mapped[int] = mapped_column(Integer, default=0)
+    solder_ppt: Mapped[int] = mapped_column(Integer, default=918)
+    solder_type: Mapped[str] = mapped_column(String(24), default="IS3095_PLUMB")
+    rate_contract_mode: Mapped[str] = mapped_column(String(24), default="METAL_FOR_METAL")
     labour_paise: Mapped[int] = mapped_column(Integer)
     issued_on: Mapped[str] = mapped_column(String(32))
     due_date: Mapped[str] = mapped_column(String(32))
@@ -307,3 +314,15 @@ class AiTrace(Base):  # E-19 (Agentic AI auditability & HITL decision trace)
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
     human_decision: Mapped[str] = mapped_column(String(32), default="pending")
     created_at: Mapped[str] = mapped_column(String(40))
+
+
+class GoldRateSnapshot(Base):  # Centralized IBJA benchmark & optional local sarafa bhav override
+    __tablename__ = "gold_rate_snapshots"
+
+    shop_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(String(32), default="ibja_cached")
+    benchmark_date: Mapped[str] = mapped_column(String(16), default="2026-12-14")
+    ibja_999_prev_paise_g: Mapped[int] = mapped_column(Integer, default=1_257_800)
+    ibja_999_30d_avg_paise_g: Mapped[int] = mapped_column(Integer, default=1_298_400)
+    local_bhav_override_paise_g: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_at: Mapped[str] = mapped_column(String(40), default="2026-12-14T17:30:00+05:30")

@@ -6,13 +6,24 @@ import hashlib
 import json
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from tola_api.db import get_db
+from tola_api.gold_rates import (
+    get_or_create_gold_rate,
+    refresh_ibja_gold_rate,
+    serialize_gold_rate,
+    set_local_bhav_override,
+)
 from tola_api.ledger_core.signing import derive_demo_keypair
-from tola_api.ledger_core.units import fine_mg, require_non_neg_int
+from tola_api.ledger_core.units import (
+    compute_rbi_wip_valuation,
+    fine_mg,
+    net_gold_from_gross_mg,
+    require_non_neg_int,
+)
 from tola_api.models import (
     ConsentRecord,
     KarigarProfile,
@@ -25,9 +36,11 @@ from tola_api.models import (
     Shop,
     WastageNorm,
 )
+from tola_api.pdf.bank_wip_audit import render_bank_wip_audit_pdf
 from tola_api.schemas import (
     AddKarigarCreateRequest,
     ConsentToggleRequest,
+    GoldRateOverrideRequest,
     KharchiCreateRequest,
     ScaleDeviceCreateRequest,
 )
@@ -446,3 +459,163 @@ def get_karigar_workspace(karigar_id: str, db: Session = Depends(get_db)) -> dic
         "unsettled_kharchi_paise": sum(k.amount_paise for k in kharchi),
         "settlements_count": len(settlements),
     }
+
+
+def _build_wip_ltv_shield(db: Session, shop_id: str, shock_bps: int = 0) -> dict[str, object]:
+    shop = db.get(Shop, shop_id) or db.scalar(select(Shop).limit(1))
+    if not shop:
+        raise HTTPException(status_code=404, detail=f"Shop '{shop_id}' not found")
+    snap = get_or_create_gold_rate(db, shop.id)
+    rate_data = serialize_gold_rate(snap)
+    ibja_prev = int(rate_data["ibja_999_prev_paise_g"])
+    ibja_30d = int(rate_data["ibja_999_30d_avg_paise_g"])
+    # Owner local bhav override drives display valuation while RBI Para 17 stays transparent.
+    active_prev = (
+        int(rate_data["local_bhav_override_paise_g"])
+        if rate_data["local_bhav_override_paise_g"] is not None
+        else ibja_prev
+    )
+    active_30d = active_prev if rate_data["local_bhav_override_paise_g"] is not None else ibja_30d
+
+    orders = db.scalars(
+        select(Order).where(Order.shop_id == shop.id, Order.is_history.is_(False))
+    ).all()
+    open_orders = [o for o in orders if o.status in ("ISSUED", "IN_PROGRESS")]
+    persons_map = {p.id: p.name for p in db.scalars(select(Person)).all()}
+    committed_order_ids = {
+        row[0]
+        for row in db.execute(
+            select(LedgerEvent.order_id).where(
+                LedgerEvent.event_type == "ISSUE",
+                LedgerEvent.status == "committed",
+                LedgerEvent.order_id.is_not(None),
+            )
+        ).all()
+    }
+
+    open_gross_mg = 0
+    non_gold_mg_total = 0
+    open_fine_mg = 0
+    metal_for_metal_count = 0
+    metal_for_metal_fine_mg = 0
+    rupee_rate_lock_count = 0
+    rupee_rate_lock_fine_mg = 0
+    gml_eligible_fine_mg = 0
+    signed_custody_count = 0
+    lots: list[dict[str, object]] = []
+
+    for o in open_orders:
+        non_gold = (o.stone_mg or 0) + (o.lac_wax_mg or 0) + (o.dori_mg or 0)
+        net_metal = net_gold_from_gross_mg(o.target_gross_mg, min(non_gold, o.target_gross_mg))
+        f_mg = fine_mg(net_metal, o.fineness)
+        lot_val = compute_rbi_wip_valuation(f_mg, active_prev, active_30d, shock_bps)
+        contract_mode = o.rate_contract_mode or "METAL_FOR_METAL"
+        is_signed = o.id in committed_order_ids
+
+        open_gross_mg += o.target_gross_mg
+        non_gold_mg_total += non_gold
+        open_fine_mg += f_mg
+        if contract_mode == "RUPEE_RATE_LOCK":
+            rupee_rate_lock_count += 1
+            rupee_rate_lock_fine_mg += f_mg
+        else:
+            metal_for_metal_count += 1
+            metal_for_metal_fine_mg += f_mg
+        if is_signed:
+            signed_custody_count += 1
+            gml_eligible_fine_mg += f_mg
+
+        lots.append(
+            {
+                "order_id": o.id,
+                "order_code": o.code,
+                "title": o.title,
+                "karigar_id": o.karigar_id,
+                "karigar_name": persons_map.get(o.karigar_id, o.karigar_id),
+                "gross_mg": o.target_gross_mg,
+                "non_gold_mg": non_gold,
+                "net_metal_mg": net_metal,
+                "fineness_ppt": o.fineness,
+                "fine_mg": f_mg,
+                "rate_contract_mode": contract_mode,
+                "dual_signed_custody": is_signed,
+                "intrinsic_value_paise": lot_val["intrinsic_value_paise"],
+                "stressed_value_paise": lot_val["stressed_value_paise"],
+            }
+        )
+
+    agg = compute_rbi_wip_valuation(open_fine_mg, active_prev, active_30d, shock_bps)
+    # 75% statutory RBI ceiling vs 65% conservative Dec 2026 bank drawing-power norm
+    cc_dp_65_paise = (agg["stressed_value_paise"] * 6500 + 5000) // 10000
+    ltv_75_paise = (agg["stressed_value_paise"] * 7500 + 5000) // 10000
+
+    return {
+        "shop_id": shop.id,
+        "shop_name": shop.name,
+        "gold_rate": rate_data,
+        "open_orders_count": len(open_orders),
+        "signed_custody_orders_count": signed_custody_count,
+        "open_gross_mg": open_gross_mg,
+        "non_gold_deductions_mg": non_gold_mg_total,
+        "open_fine_mg": open_fine_mg,
+        "gml_270d_eligible_fine_mg": gml_eligible_fine_mg,
+        "metal_for_metal_count": metal_for_metal_count,
+        "metal_for_metal_fine_mg": metal_for_metal_fine_mg,
+        "rupee_rate_lock_count": rupee_rate_lock_count,
+        "rupee_rate_lock_fine_mg": rupee_rate_lock_fine_mg,
+        "shock_bps": shock_bps,
+        "rbi_benchmark_paise_per_g": agg["rbi_benchmark_paise_per_g"],
+        "intrinsic_value_paise": agg["intrinsic_value_paise"],
+        "stressed_value_paise": agg["stressed_value_paise"],
+        "stress_delta_paise": agg["stress_delta_paise"],
+        "bank_cc_dp_65_paise": cc_dp_65_paise,
+        "rbi_ltv_75_ceiling_paise": ltv_75_paise,
+        "lots": lots,
+    }
+
+
+@router.get("/{shop_id}/gold-rate")
+def get_shop_gold_rate(shop_id: str, db: Session = Depends(get_db)) -> dict[str, object]:
+    snap = get_or_create_gold_rate(db, shop_id)
+    return serialize_gold_rate(snap)
+
+
+@router.post("/{shop_id}/gold-rate/refresh")
+def post_refresh_gold_rate(shop_id: str, db: Session = Depends(get_db)) -> dict[str, object]:
+    return refresh_ibja_gold_rate(db, shop_id)
+
+
+@router.post("/{shop_id}/gold-rate/override")
+def post_override_gold_rate(
+    shop_id: str,
+    body: GoldRateOverrideRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    try:
+        return set_local_bhav_override(db, shop_id, body.rate_paise_per_g)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/{shop_id}/inventory-ltv-shield")
+def get_inventory_ltv_shield(
+    shop_id: str,
+    shock_bps: int = Query(default=0, ge=0, le=5000),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    return _build_wip_ltv_shield(db, shop_id, shock_bps=shock_bps)
+
+
+@router.get("/{shop_id}/bank-wip-audit.pdf")
+def download_bank_wip_audit_pdf(
+    shop_id: str,
+    shock_bps: int = Query(default=1000, ge=0, le=5000),
+    db: Session = Depends(get_db),
+) -> Response:
+    shield = _build_wip_ltv_shield(db, shop_id, shock_bps=shock_bps)
+    pdf_bytes = render_bank_wip_audit_pdf(shield)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="tola-bank-wip-audit-{shop_id}.pdf"'},
+    )

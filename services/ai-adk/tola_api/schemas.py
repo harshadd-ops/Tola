@@ -42,6 +42,12 @@ class EventCreateRequest(BaseModel):
     gold_mg: int | None = None
     gross_mg: int | None = None
     stone_mg: int = 0
+    lac_wax_mg: int = 0
+    dori_mg: int = 0
+    bare_shell_mg: int | None = None
+    solder_mg: int = 0
+    solder_ppt: int = 918
+    solder_type: Literal["IS3095_PLUMB", "NON_KDM_AG_CU_ZN", "BANNED_CADMIUM_KDM"] = "IS3095_PLUMB"
     net_gold_mg: int | None = None
     fineness: int = 916
     fineness_ppt: int | None = None
@@ -227,10 +233,36 @@ class CreateOrderBody(BaseModel):
     target_fineness_ppt: int | None = None
     target_gross_mg: int = 20000
     stone_mg: int = 0
+    lac_wax_mg: int = 0
+    dori_mg: int = 0
+    bare_shell_mg: int | None = None
+    solder_mg: int = 0
+    solder_ppt: int = 918
+    solder_type: Literal["IS3095_PLUMB", "NON_KDM_AG_CU_ZN", "BANNED_CADMIUM_KDM"] = "IS3095_PLUMB"
+    rate_contract_mode: Literal["METAL_FOR_METAL", "RUPEE_RATE_LOCK"] = "METAL_FOR_METAL"
     labour_paise: int = 240000
     issued_on: str = "2026-10-18"
     due_date: str = "2026-10-25"
     occasion: str | None = None
+
+
+class GoldRateOverrideRequest(BaseModel):
+    rate_paise_per_g: int | None = None
+
+
+class TransitPassCreateRequest(BaseModel):
+    state_code: str | None = None
+    movement_direction: Literal[
+        "OUTWARD_FOR_JOB_WORK", "RETURN_AFTER_JOB_WORK", "FOR_BIS_AHC_HALLMARKING"
+    ] | None = None
+    seal_serial: str | None = None
+    carrier_name: str | None = None
+
+
+class ArrivalCheckRequest(BaseModel):
+    arrival_gross_mg: int = Field(..., ge=0)
+    seal_intact: bool = True
+    seal_serial: str | None = None
 
 
 class KharchiCreateRequest(BaseModel):

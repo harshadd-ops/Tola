@@ -196,5 +196,109 @@ export function spokenGrams(mg: number): string {
   return `${formatGrams(mg, false)} grams`;
 }
 
+export const ONE_TOLA_MG = 11_664;
+export type WeightDisplayUnit = "g" | "tola";
+export type SolderType = "IS3095_PLUMB" | "NON_KDM_AG_CU_ZN" | "BANNED_CADMIUM_KDM";
+export type RateContractMode = "METAL_FOR_METAL" | "RUPEE_RATE_LOCK";
+
+/**
+ * Format integer milligrams as statutory troy Tola (`1 Tola = 11.664 g = 11,664 mg`)
+ * using integer arithmetic and string slicing only (read-only display projection).
+ */
+export function formatTola(mg: number, includeUnit = true): string {
+  assertIntMg(mg);
+  const sign = mg < 0 ? "−" : "";
+  const abs = Math.abs(mg);
+  const milliTola = Math.floor((abs * 1000 + Math.floor(ONE_TOLA_MG / 2)) / ONE_TOLA_MG);
+  const padded = String(milliTola).padStart(4, "0");
+  const whole = padded.slice(0, -3);
+  const frac = padded.slice(-3);
+  return includeUnit ? `${sign}${whole}.${frac} tola` : `${sign}${whole}.${frac}`;
+}
+
+/** Format integer mg in either metric grams or statutory 11.664g tola. */
+export function formatWeight(mg: number, unit: WeightDisplayUnit = "g", includeUnit = true): string {
+  return unit === "tola" ? formatTola(mg, includeUnit) : formatGrams(mg, includeUnit);
+}
+
+/**
+ * Predict composite post-melt fineness (`ppt`) under IS 3095:2025 solder mass conservation.
+ * Matches `tola-ledger-core::math::predict_solder_melt_ppt` bit-for-bit using integers only.
+ */
+export function predictSolderMeltPpt(
+  baseMg: number,
+  basePpt: number,
+  solderMg: number,
+  solderPpt: number,
+): { predictedMeltPpt: number; dilutionDeltaPpt: number } {
+  assertNonNegativeIntMg(baseMg);
+  assertNonNegativeIntMg(solderMg);
+  const total = baseMg + solderMg;
+  if (total === 0 || solderMg === 0) {
+    return { predictedMeltPpt: basePpt, dilutionDeltaPpt: 0 };
+  }
+  const predicted = Math.floor((baseMg * basePpt + solderMg * solderPpt) / total);
+  return { predictedMeltPpt: predicted, dilutionDeltaPpt: predicted - basePpt };
+}
+
+export interface RegionalPreset {
+  id: "chickpet" | "deccan" | "zaveri" | "ap_kl";
+  shortLabel: string;
+  label: string;
+  fineness: number;
+  wastageMode: "PercentOfGross" | "PercentOfFine" | "ExtraTouchPpt" | "SetharamInKind";
+  unit: WeightDisplayUnit;
+  stateCode: "KA" | "MH" | "AP" | "KL";
+  expandAnatomy: boolean;
+  note: string;
+}
+
+export const REGIONAL_PRESETS: readonly [RegionalPreset, ...RegionalPreset[]] = [
+  {
+    id: "chickpet",
+    shortLabel: "Chickpet",
+    label: "Chickpet · 916 % Gross",
+    fineness: 916,
+    wastageMode: "PercentOfGross",
+    unit: "g",
+    stateCode: "KA",
+    expandAnatomy: false,
+    note: "Bengaluru standard · BIS 916 · Gross weight allowance",
+  },
+  {
+    id: "deccan",
+    shortLabel: "Deccan 70/80",
+    label: "Deccan · 70 Touch + Tola",
+    fineness: 700,
+    wastageMode: "PercentOfGross",
+    unit: "tola",
+    stateCode: "MH",
+    expandAnatomy: true,
+    note: "North KA / MH rural · 70 Touch (700‰) · 11.664 g statutory Tola · Non-GST memo ready",
+  },
+  {
+    id: "zaveri",
+    shortLabel: "Zaveri",
+    label: "Zaveri · 916 +Touch",
+    fineness: 916,
+    wastageMode: "ExtraTouchPpt",
+    unit: "g",
+    stateCode: "MH",
+    expandAnatomy: false,
+    note: "Mumbai Fine Hisab · Extra-touch (+‰) settlement",
+  },
+  {
+    id: "ap_kl",
+    shortLabel: "AP / KL",
+    label: "AP / KL · Setharam + 138F",
+    fineness: 916,
+    wastageMode: "SetharamInKind",
+    unit: "g",
+    stateCode: "AP",
+    expandAnatomy: false,
+    note: "AP / Kerala · Zero-cash Setharam · Rule 138F (>₹10L Part-A) active",
+  },
+];
+
 export const formatMgToGrams = formatGrams;
 export const formatPaiseToInr = formatInr;
