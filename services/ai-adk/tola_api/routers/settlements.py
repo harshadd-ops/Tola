@@ -17,7 +17,7 @@ from tola_api.ai.templates import template_settlement_narrative
 from tola_api.ai.workflows import guarded_rewrite
 from tola_api.db import get_db
 from tola_api.ledger_core.settle import compute_settlement
-from tola_api.ledger_core.units import bp_of, purity_label, signed_fine_mg, tds_194c_paise
+from tola_api.ledger_core.units import bp_of, fine_mg, purity_label, signed_fine_mg, tds_194c_paise
 from tola_api.models import (
     Dispute,
     KarigarProfile,
@@ -207,6 +207,7 @@ def create_settlement(
         + (f", less kharchi INR {kharchi_paise / 100:,.2f}" if kharchi_paise else "")
         + f" -> net UPI INR {summary.net_upi_payable_paise / 100:,.2f}."
     )
+    issued_fine_mg = sum(fine_mg(o.target_gross_mg, o.fineness) for o in closed_orders)
     stl = Settlement(
         id=sid,
         shop_id=shop_id,
@@ -214,7 +215,11 @@ def create_settlement(
         period_start=summary.period_start,
         period_end=summary.period_end,
         summary_json=json.dumps(
-            {**summary.to_expected_dict(), **({"fineness_mix": fineness_set} if mixed_purity else {})}
+            {
+                **summary.to_expected_dict(),
+                "issued_fine_mg": issued_fine_mg,
+                **({"fineness_mix": fineness_set} if mixed_purity else {}),
+            }
         ),
         narrative=narrative,
         jeweller_approved=False,
@@ -395,6 +400,19 @@ def get_gst_draft_pdf(settlement_id: str, db: Session = Depends(get_db)) -> Resp
     fineness = int(summary.get("fineness", 916))
     mix = summary.get("fineness_mix") or [fineness]
     purity_text = " + ".join(purity_label(int(f)) for f in mix)
+    raw_issued_fine = summary.get("issued_fine_mg")
+    if raw_issued_fine is None and len(mix) > 1 and orders_closed:
+        closed_rows = db.scalars(
+            select(Order).where(
+                Order.shop_id == stl.shop_id,
+                Order.karigar_id == stl.karigar_id,
+                Order.is_history.is_(False),
+                Order.code.in_([str(x) for x in orders_closed]),
+            )
+        ).all()
+        if closed_rows:
+            raw_issued_fine = sum(fine_mg(o.target_gross_mg, o.fineness) for o in closed_rows)
+    issued_fine_val = int(raw_issued_fine) if raw_issued_fine is not None else None
     gst_reg = bool(summary.get("karigar_gst_registered", profile.gst_registered if profile else True))
     labour_paise = int(summary.get("labour_paise", 480000))
     gst_paise_val = int(summary.get("gst_paise", 24000 if gst_reg else 0))
@@ -419,7 +437,7 @@ def get_gst_draft_pdf(settlement_id: str, db: Session = Depends(get_db)) -> Resp
         gst_paise=gst_paise_val,
         total_invoice_paise=payable_paise,
         payment_intent_id=pi.id if pi else "PENDING-UPI",
-        shop_gstin=shop.gstin if shop else "29AABCS1429B1Z5",
+        shop_gstin=shop.gstin if shop else None,
         karigar_gst_registered=gst_reg,
         karigar_gstin=profile.gstin if profile else None,
         period_start=stl.period_start,
@@ -427,6 +445,7 @@ def get_gst_draft_pdf(settlement_id: str, db: Session = Depends(get_db)) -> Resp
         kharchi_deduction_paise=kharchi_paise,
         tds_paise=tds_val,
         net_upi_payable_paise=net_pay,
+        issued_fine_mg=issued_fine_val,
     )
     return Response(
         content=pdf_bytes,

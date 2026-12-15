@@ -175,8 +175,12 @@ def get_shop_overview(shop_id: str, db: Session = Depends(get_db)) -> dict[str, 
     if not shop:
         raise HTTPException(status_code=404, detail=f"Shop '{shop_id}' not found")
 
-    orders = db.scalars(select(Order).where(Order.is_history.is_(False))).all()
-    total_issued_mg = sum(o.target_gross_mg for o in orders if o.status != "DRAFT")
+    orders = db.scalars(
+        select(Order).where(Order.shop_id == shop.id, Order.is_history.is_(False))
+    ).all()
+    issued_orders = [o for o in orders if o.status != "DRAFT"]
+    total_issued_mg = sum(o.target_gross_mg for o in issued_orders)
+    total_issued_fine_mg = sum(fine_mg(o.target_gross_mg, o.fineness) for o in issued_orders)
     flagged_count = sum(1 for o in orders if o.status in ("FLAGGED", "DISPUTED"))
     open_count = sum(1 for o in orders if o.status in ("DRAFT", "ISSUED", "IN_PROGRESS"))
 
@@ -192,7 +196,7 @@ def get_shop_overview(shop_id: str, db: Session = Depends(get_db)) -> dict[str, 
             "active_orders_count": open_count,
             "flagged_orders_count": flagged_count,
             "total_issued_mg": total_issued_mg,
-            "total_issued_fine_mg": fine_mg(total_issued_mg, 916),
+            "total_issued_fine_mg": total_issued_fine_mg,
         },
     }
 
